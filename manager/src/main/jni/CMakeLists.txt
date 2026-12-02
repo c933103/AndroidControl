@@ -25,6 +25,9 @@ add_executable(libshizuku.so
 
 target_link_libraries(libshizuku.so log cxx::cxx)
 
+# Extracted with the native libraries, like the existing starter executable.
+add_executable(libbuilt_in_shell.so built_in_shell.cpp)
+
 if (NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
     add_custom_command(TARGET libshizuku.so POST_BUILD
             COMMAND ${CMAKE_STRIP} --remove-section=.comment "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/libshizuku.so")

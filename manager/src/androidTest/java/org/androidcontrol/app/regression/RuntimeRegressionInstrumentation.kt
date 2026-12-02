@@ -24,6 +24,11 @@ import org.androidcontrol.app.ShizukuSettings
 import org.androidcontrol.app.MainActivity
 import org.androidcontrol.app.databinding.HomeItemContainerBinding
 import org.androidcontrol.app.databinding.HomeServerStatusBinding
+import org.androidcontrol.app.databinding.HomeTerminalBinding
+import org.androidcontrol.app.home.TerminalViewHolder
+import org.androidcontrol.app.shell.BuiltInShellActivity
+import org.androidcontrol.app.shell.ShellTutorialActivity
+import android.widget.EditText
 import org.androidcontrol.app.home.ServerStatusViewHolder
 import org.androidcontrol.app.BuildConfig
 import org.androidcontrol.app.control.AndroidControlService
@@ -76,6 +81,8 @@ class RuntimeRegressionInstrumentation : Instrumentation() {
                     closeDisplay(activity)
                 }
                 "adb-settings" -> checkAdbSettingsShortcut()
+                "built-in-terminal" -> checkBuiltInTerminal(2000)
+                "built-in-terminal-root" -> checkBuiltInTerminal(0)
                 "select-target" -> selectTarget()
                 "separate-controls" -> checkSeparateControls()
                 "appops" -> checkAppOps()
@@ -921,6 +928,154 @@ class RuntimeRegressionInstrumentation : Instrumentation() {
         checkpoint("lock/unlock restored frames and input; Home remained usable")
         // Cleanup through the retained host instance, without waiting for another Activity onCreate.
         closeDisplay(activity)
+    }
+
+    private fun checkBuiltInTerminal(expectedUid: Int) {
+        // The home entries must lead to different explicit activities; tapping the
+        // built-in entry never invokes the file picker or an external terminal.
+        val opened = mutableListOf<String?>()
+        val context = object : ContextThemeWrapper(targetContext, R.style.AppTheme) {
+            override fun startActivity(intent: Intent) { opened.add(intent.component?.className) }
+        }
+        runOnMainSync {
+            val inflater = LayoutInflater.from(context)
+            for (builtIn in listOf(true, false)) {
+                val outer = HomeItemContainerBinding.inflate(inflater, null, false)
+                val inner = HomeTerminalBinding.inflate(inflater, outer.root, true)
+                TerminalViewHolder(inner, outer.root, builtIn)
+                check(outer.root.performClick())
+            }
+        }
+        check(opened == listOf(BuiltInShellActivity::class.java.name, ShellTutorialActivity::class.java.name))
+
+        // Wait for the real installed service, not a prepared rish file or fixture.
+        openManager()
+        val attachDeadline = SystemClock.uptimeMillis() + 10_000
+        while (!Shizuku.pingBinder() || runCatching { Shizuku.getUid() }.getOrDefault(-1) != expectedUid) {
+            check(SystemClock.uptimeMillis() < attachDeadline) { "Terminal backend did not attach (UID $expectedUid)" }
+            SystemClock.sleep(100)
+        }
+        val activity = startActivitySync(Intent(targetContext, BuiltInShellActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        fun await(message: String, predicate: () -> Boolean) {
+            val deadline = SystemClock.uptimeMillis() + 12_000
+            while (true) {
+                var satisfied = false
+                runOnMainSync { satisfied = predicate() }
+                if (satisfied) return
+                check(SystemClock.uptimeMillis() < deadline) { message }
+                SystemClock.sleep(80)
+            }
+        }
+        fun enabled() = activity.findViewById<View>(R.id.shell_send).isEnabled
+        fun transcript() = activity.findViewById<TextView>(R.id.shell_output).text.toString()
+        fun command(line: String) = runOnMainSync {
+            activity.findViewById<EditText>(R.id.shell_command).setText(line)
+            check(activity.findViewById<View>(R.id.shell_send).performClick())
+        }
+        try {
+            await("First open needs no follow-up setup", ::enabled)
+            command("id -u; cd /system; terminal_check=retained")
+            await("Shell did not run under the selected UID") {
+                transcript().lineSequence().any { it.trim() == expectedUid.toString() }
+            }
+            command("pwd; printf '%s\\n' \"\$terminal_check\"; printf 'stderr-✓\\n' >&2")
+            await("The same shell must retain cwd/variables and show UTF-8 stderr") {
+                val lines = transcript().lineSequence().map(String::trim).toList()
+                listOf("/system", "retained", "stderr-✓").all(lines::contains)
+            }
+            // A normal foreground child is NOT an exec replacement for the shell.
+            val probeName = "androidcontrol-terminal-observer-$expectedUid"
+            val probe = "/data/local/tmp/$probeName"
+            shell("rm -f $probe")
+            check(!controlRecordExists(probeName)) { "Observer marker already existed" }
+            // UiAutomation executes one program with arguments; it does not
+            // evaluate shell operators. Prove the plain directory read detects
+            // a marker written through this actual terminal/selected backend.
+            command("touch $probe; echo observer-probe-done")
+            await("Observer positive control did not finish") {
+                transcript().lineSequence().any { it.trim() == "observer-probe-done" }
+            }
+            check(controlRecordExists(probeName)) { "Device observer could not see the terminal's marker" }
+            shell("rm -f $probe")
+            check(!controlRecordExists(probeName)) { "Device observer did not see probe removal" }
+            val markerName = "androidcontrol-terminal-fork-$expectedUid"
+            val marker = "/data/local/tmp/$markerName"
+            shell("rm -f $marker")
+            check(!controlRecordExists(markerName)) { "End-session marker already existed" }
+            command("sh -c 'echo started-forked-command; sleep 4; echo leaked > $marker; sleep 30'")
+            await("The forked command did not start") {
+                transcript().lineSequence().any { it.trim() == "started-forked-command" }
+            }
+            runOnMainSync { check(activity.findViewById<View>(R.id.shell_session_action).performClick()) }
+            await("End must confirm shutdown, not merely disable input") {
+                !enabled() && activity.findViewById<TextView>(R.id.shell_status).text.toString() ==
+                    targetContext.getString(R.string.built_in_shell_ended)
+            }
+            SystemClock.sleep(4600)
+            check(!controlRecordExists(markerName)) {
+                "A normal forked privileged command survived End session"
+            }
+            runOnMainSync { check(activity.findViewById<View>(R.id.shell_session_action).performClick()) }
+            await("New session did not reopen") { enabled() }
+            command("pwd; exit")
+            await("New shell should use its default directory and report EOF on exit") {
+                !enabled() && transcript().lineSequence().any { it.trim() == "/data/local/tmp" }
+            }
+
+            // Force actual back-pressure by filling pipes while a foreground
+            // child keeps the shell from reading. Then leave using Finish/Back.
+            runOnMainSync { check(activity.findViewById<View>(R.id.shell_session_action).performClick()) }
+            await("Could not reopen for back-pressure test") { enabled() }
+            val exitMarkerName = "androidcontrol-terminal-dismiss-$expectedUid"
+            val exitMarker = "/data/local/tmp/$exitMarkerName"
+            val releaseName = "androidcontrol-terminal-release-$expectedUid"
+            val release = "/data/local/tmp/$releaseName"
+            shell("rm -f $exitMarker $release")
+            check(!controlRecordExists(exitMarkerName) && !controlRecordExists(releaseName)) {
+                "Dismissal marker or release gate already existed"
+            }
+            // Keep the foreground child from reading input until the observer
+            // releases it, independently of how quickly this emulator fills pipes.
+            // The finite loop also bounds a failed fixture that never releases it.
+            command("sh -c 'echo ready-to-fill-pipe; n=0; while [ \$n -lt 40 ]; do if [ -e $release ]; then echo leaked > $exitMarker; exit; fi; n=\$((n+1)); sleep 1; done'")
+            await("Blocking command did not start") {
+                transcript().lineSequence().any { it.trim() == "ready-to-fill-pipe" }
+            }
+            val filler = "#" + "x".repeat(4078)
+            var saturated = false
+            val fillDeadline = SystemClock.uptimeMillis() + 12_000
+            var accepted = 0
+            while (!saturated && SystemClock.uptimeMillis() < fillDeadline) {
+                runOnMainSync {
+                    val field = activity.findViewById<EditText>(R.id.shell_command)
+                    field.setText(filler)
+                    activity.findViewById<View>(R.id.shell_send).performClick()
+                    if (field.text.isEmpty()) accepted++
+                    saturated = field.error != null && accepted >= 16
+                }
+                // Let the worker drain to the occupied backend between writes.
+                SystemClock.sleep(22)
+            }
+            check(saturated) { "Could not fill the input path while the shell was occupied (accepted $accepted)" }
+            runOnMainSync { activity.finish() }
+            await("Terminal Activity did not finish") { activity.isDestroyed }
+            // Allow the service's bounded shutdown time before offering the
+            // child its opportunity to write; it must already be gone.
+            SystemClock.sleep(3_200)
+            shell("touch $release")
+            check(controlRecordExists(releaseName)) { "Could not release the dismissal-test gate" }
+            try {
+                SystemClock.sleep(2_200)
+                check(!controlRecordExists(exitMarkerName)) {
+                    "A command with backed-up input survived closing the terminal screen"
+                }
+            } finally {
+                shell("rm -f $release $exitMarker")
+            }
+        } finally {
+            runOnMainSync { activity.finish() }
+        }
     }
 
     private fun checkAdbSettingsShortcut() {
