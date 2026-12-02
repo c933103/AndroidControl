@@ -985,8 +985,24 @@ class RuntimeRegressionInstrumentation : Instrumentation() {
                 listOf("/system", "retained", "stderr-✓").all(lines::contains)
             }
             // A normal foreground child is NOT an exec replacement for the shell.
-            val marker = "/data/local/tmp/androidcontrol-terminal-fork-$expectedUid"
+            val probeName = "androidcontrol-terminal-observer-$expectedUid"
+            val probe = "/data/local/tmp/$probeName"
+            shell("rm -f $probe")
+            check(!controlRecordExists(probeName)) { "Observer marker already existed" }
+            // UiAutomation executes one program with arguments; it does not
+            // evaluate shell operators. Prove the plain directory read detects
+            // a marker written through this actual terminal/selected backend.
+            command("touch $probe; echo observer-probe-done")
+            await("Observer positive control did not finish") {
+                transcript().lineSequence().any { it.trim() == "observer-probe-done" }
+            }
+            check(controlRecordExists(probeName)) { "Device observer could not see the terminal's marker" }
+            shell("rm -f $probe")
+            check(!controlRecordExists(probeName)) { "Device observer did not see probe removal" }
+            val markerName = "androidcontrol-terminal-fork-$expectedUid"
+            val marker = "/data/local/tmp/$markerName"
             shell("rm -f $marker")
+            check(!controlRecordExists(markerName)) { "End-session marker already existed" }
             command("sh -c 'echo started-forked-command; sleep 4; echo leaked > $marker; sleep 30'")
             await("The forked command did not start") {
                 transcript().lineSequence().any { it.trim() == "started-forked-command" }
@@ -997,7 +1013,7 @@ class RuntimeRegressionInstrumentation : Instrumentation() {
                     targetContext.getString(R.string.built_in_shell_ended)
             }
             SystemClock.sleep(4600)
-            check(shell("test ! -e $marker && echo absent") == "absent") {
+            check(!controlRecordExists(markerName)) {
                 "A normal forked privileged command survived End session"
             }
             runOnMainSync { check(activity.findViewById<View>(R.id.shell_session_action).performClick()) }
@@ -1011,8 +1027,10 @@ class RuntimeRegressionInstrumentation : Instrumentation() {
             // child keeps the shell from reading. Then leave using Finish/Back.
             runOnMainSync { check(activity.findViewById<View>(R.id.shell_session_action).performClick()) }
             await("Could not reopen for back-pressure test") { enabled() }
-            val exitMarker = "/data/local/tmp/androidcontrol-terminal-dismiss-$expectedUid"
+            val exitMarkerName = "androidcontrol-terminal-dismiss-$expectedUid"
+            val exitMarker = "/data/local/tmp/$exitMarkerName"
             shell("rm -f $exitMarker")
+            check(!controlRecordExists(exitMarkerName)) { "Dismissal marker already existed" }
             command("sh -c 'echo ready-to-fill-pipe; sleep 7; echo leaked > $exitMarker; sleep 30'")
             await("Blocking command did not start") {
                 transcript().lineSequence().any { it.trim() == "ready-to-fill-pipe" }
@@ -1035,7 +1053,7 @@ class RuntimeRegressionInstrumentation : Instrumentation() {
             check(saturated) { "Could not fill the input path while the shell was occupied (accepted $accepted)" }
             runOnMainSync { activity.finish() }
             SystemClock.sleep(7400)
-            check(shell("test ! -e $exitMarker && echo absent") == "absent") {
+            check(!controlRecordExists(exitMarkerName)) {
                 "A command with backed-up input survived closing the terminal screen"
             }
         } finally {
