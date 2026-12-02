@@ -1029,15 +1029,22 @@ class RuntimeRegressionInstrumentation : Instrumentation() {
             await("Could not reopen for back-pressure test") { enabled() }
             val exitMarkerName = "androidcontrol-terminal-dismiss-$expectedUid"
             val exitMarker = "/data/local/tmp/$exitMarkerName"
-            shell("rm -f $exitMarker")
-            check(!controlRecordExists(exitMarkerName)) { "Dismissal marker already existed" }
-            command("sh -c 'echo ready-to-fill-pipe; sleep 7; echo leaked > $exitMarker; sleep 30'")
+            val releaseName = "androidcontrol-terminal-release-$expectedUid"
+            val release = "/data/local/tmp/$releaseName"
+            shell("rm -f $exitMarker $release")
+            check(!controlRecordExists(exitMarkerName) && !controlRecordExists(releaseName)) {
+                "Dismissal marker or release gate already existed"
+            }
+            // Keep the foreground child from reading input until the observer
+            // releases it, independently of how quickly this emulator fills pipes.
+            // The finite loop also bounds a failed fixture that never releases it.
+            command("sh -c 'echo ready-to-fill-pipe; n=0; while [ \$n -lt 40 ]; do if [ -e $release ]; then echo leaked > $exitMarker; exit; fi; n=\$((n+1)); sleep 1; done'")
             await("Blocking command did not start") {
                 transcript().lineSequence().any { it.trim() == "ready-to-fill-pipe" }
             }
             val filler = "#" + "x".repeat(4078)
             var saturated = false
-            val fillDeadline = SystemClock.uptimeMillis() + 2500
+            val fillDeadline = SystemClock.uptimeMillis() + 12_000
             var accepted = 0
             while (!saturated && SystemClock.uptimeMillis() < fillDeadline) {
                 runOnMainSync {
@@ -1052,9 +1059,19 @@ class RuntimeRegressionInstrumentation : Instrumentation() {
             }
             check(saturated) { "Could not fill the input path while the shell was occupied (accepted $accepted)" }
             runOnMainSync { activity.finish() }
-            SystemClock.sleep(7400)
-            check(!controlRecordExists(exitMarkerName)) {
-                "A command with backed-up input survived closing the terminal screen"
+            await("Terminal Activity did not finish") { activity.isDestroyed }
+            // Allow the service's bounded shutdown time before offering the
+            // child its opportunity to write; it must already be gone.
+            SystemClock.sleep(3_200)
+            shell("touch $release")
+            check(controlRecordExists(releaseName)) { "Could not release the dismissal-test gate" }
+            try {
+                SystemClock.sleep(2_200)
+                check(!controlRecordExists(exitMarkerName)) {
+                    "A command with backed-up input survived closing the terminal screen"
+                }
+            } finally {
+                shell("rm -f $release $exitMarker")
             }
         } finally {
             runOnMainSync { activity.finish() }
