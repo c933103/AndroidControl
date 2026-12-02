@@ -29,6 +29,7 @@ class HomeAdapter(private val homeModel: HomeViewModel, private val appsModel: A
         private const val ID_ORIENTATION_CONTROL = 8L
         private const val ID_ADB_FILES = 9L
         private const val ID_APP_OPS = 10L
+        private const val ID_BUILT_IN_SHELL = 11L
     }
 
     override fun onCreateCreatorPool(): IndexCreatorPool {
@@ -50,6 +51,7 @@ class HomeAdapter(private val homeModel: HomeViewModel, private val appsModel: A
 
         if (adbPermission) {
             addItem(ManageAppsViewHolder.CREATOR, status to grantedCount, ID_APPS)
+            addItem(TerminalViewHolder.BUILT_IN_CREATOR, status, ID_BUILT_IN_SHELL)
             addItem(TerminalViewHolder.CREATOR, status, ID_TERMINAL)
         }
 

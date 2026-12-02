@@ -24,6 +24,11 @@ import org.androidcontrol.app.ShizukuSettings
 import org.androidcontrol.app.MainActivity
 import org.androidcontrol.app.databinding.HomeItemContainerBinding
 import org.androidcontrol.app.databinding.HomeServerStatusBinding
+import org.androidcontrol.app.databinding.HomeTerminalBinding
+import org.androidcontrol.app.home.TerminalViewHolder
+import org.androidcontrol.app.shell.BuiltInShellActivity
+import org.androidcontrol.app.shell.ShellTutorialActivity
+import android.widget.EditText
 import org.androidcontrol.app.home.ServerStatusViewHolder
 import org.androidcontrol.app.BuildConfig
 import org.androidcontrol.app.control.AndroidControlService
@@ -76,6 +81,8 @@ class RuntimeRegressionInstrumentation : Instrumentation() {
                     closeDisplay(activity)
                 }
                 "adb-settings" -> checkAdbSettingsShortcut()
+                "built-in-terminal" -> checkBuiltInTerminal(2000)
+                "built-in-terminal-root" -> checkBuiltInTerminal(0)
                 "select-target" -> selectTarget()
                 "separate-controls" -> checkSeparateControls()
                 "appops" -> checkAppOps()
@@ -921,6 +928,78 @@ class RuntimeRegressionInstrumentation : Instrumentation() {
         checkpoint("lock/unlock restored frames and input; Home remained usable")
         // Cleanup through the retained host instance, without waiting for another Activity onCreate.
         closeDisplay(activity)
+    }
+
+    private fun checkBuiltInTerminal(expectedUid: Int) {
+        // The home entries must lead to different explicit activities; tapping the
+        // built-in entry never invokes the file picker or an external terminal.
+        val opened = mutableListOf<String?>()
+        val context = object : ContextThemeWrapper(targetContext, R.style.AppTheme) {
+            override fun startActivity(intent: Intent) { opened.add(intent.component?.className) }
+        }
+        runOnMainSync {
+            val inflater = LayoutInflater.from(context)
+            for (builtIn in listOf(true, false)) {
+                val outer = HomeItemContainerBinding.inflate(inflater, null, false)
+                val inner = HomeTerminalBinding.inflate(inflater, outer.root, true)
+                TerminalViewHolder(inner, outer.root, builtIn)
+                check(outer.root.performClick())
+            }
+        }
+        check(opened == listOf(BuiltInShellActivity::class.java.name, ShellTutorialActivity::class.java.name))
+
+        // Wait for the real installed service, not a prepared rish file or fixture.
+        openManager()
+        val attachDeadline = SystemClock.uptimeMillis() + 10_000
+        while (!Shizuku.pingBinder() || runCatching { Shizuku.getUid() }.getOrDefault(-1) != expectedUid) {
+            check(SystemClock.uptimeMillis() < attachDeadline) { "Terminal backend did not attach (UID $expectedUid)" }
+            SystemClock.sleep(100)
+        }
+        val activity = startActivitySync(Intent(targetContext, BuiltInShellActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        fun await(message: String, predicate: () -> Boolean) {
+            val deadline = SystemClock.uptimeMillis() + 12_000
+            while (true) {
+                var satisfied = false
+                runOnMainSync { satisfied = predicate() }
+                if (satisfied) return
+                check(SystemClock.uptimeMillis() < deadline) { message }
+                SystemClock.sleep(80)
+            }
+        }
+        fun enabled() = activity.findViewById<View>(R.id.shell_send).isEnabled
+        fun transcript() = activity.findViewById<TextView>(R.id.shell_output).text.toString()
+        fun command(line: String) = runOnMainSync {
+            activity.findViewById<EditText>(R.id.shell_command).setText(line)
+            check(activity.findViewById<View>(R.id.shell_send).performClick())
+        }
+        try {
+            await("First open needs no follow-up setup", ::enabled)
+            command("id -u; cd /system; terminal_check=retained")
+            await("Shell did not run under the selected UID") {
+                transcript().lineSequence().any { it.trim() == expectedUid.toString() }
+            }
+            command("pwd; printf '%s\\n' \"\$terminal_check\"; printf 'stderr-✓\\n' >&2")
+            await("The same shell must retain cwd/variables and show UTF-8 stderr") {
+                val lines = transcript().lineSequence().map(String::trim).toList()
+                listOf("/system", "retained", "stderr-✓").all(lines::contains)
+            }
+            // Stop a quiet command, then launch another shell from the same screen.
+            command("echo started-quiet-command; exec sleep 30")
+            await("The quiet command did not start") {
+                transcript().lineSequence().any { it.trim() == "started-quiet-command" }
+            }
+            runOnMainSync { check(activity.findViewById<View>(R.id.shell_session_action).performClick()) }
+            await("End must disable command input") { !enabled() }
+            runOnMainSync { check(activity.findViewById<View>(R.id.shell_session_action).performClick()) }
+            await("New session did not reopen") { enabled() }
+            command("pwd; exit")
+            await("New shell should use its default directory and report EOF on exit") {
+                !enabled() && transcript().lineSequence().any { it.trim() == "/data/local/tmp" }
+            }
+        } finally {
+            runOnMainSync { activity.finish() }
+        }
     }
 
     private fun checkAdbSettingsShortcut() {

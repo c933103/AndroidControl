@@ -128,6 +128,17 @@
     <string name="app_management_item_summary_requires_root">* requires AndroidControl runs with root</string>
 
     <!-- Terminal -->
+    <string name="built_in_shell_title">Built-in terminal</string>
+    <string name="built_in_shell_description">Open a command shell here without another app</string>
+    <string name="built_in_shell_connecting">Starting shell…</string>
+    <string name="built_in_shell_ready">Shell ready. Runs with the current AndroidControl service privileges.</string>
+    <string name="built_in_shell_ended">Shell session ended.</string>
+    <string name="built_in_shell_unavailable">Could not open the shell. Check that AndroidControl is running and try again.</string>
+    <string name="built_in_shell_command">Shell command</string>
+    <string name="built_in_shell_send">Run</string>
+    <string name="built_in_shell_stop">End session</string>
+    <string name="built_in_shell_new">New session</string>
+    <string name="built_in_shell_input_busy">Command not sent. Try again when the shell is ready.</string>
     <string name="home_terminal_title">Use AndroidControl in terminal apps</string>
     <string name="home_terminal_description">Run commands through AndroidControl in terminal apps you like</string>
     <string name="terminal_tutorial_1">First, Export files to any where you want. You will find two files, %1$s and %2$s.</string>
