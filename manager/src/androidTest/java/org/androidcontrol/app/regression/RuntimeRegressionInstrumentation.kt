@@ -1006,6 +1006,38 @@ class RuntimeRegressionInstrumentation : Instrumentation() {
             await("New shell should use its default directory and report EOF on exit") {
                 !enabled() && transcript().lineSequence().any { it.trim() == "/data/local/tmp" }
             }
+
+            // Force actual back-pressure by filling pipes while a foreground
+            // child keeps the shell from reading. Then leave using Finish/Back.
+            runOnMainSync { check(activity.findViewById<View>(R.id.shell_session_action).performClick()) }
+            await("Could not reopen for back-pressure test") { enabled() }
+            val exitMarker = "/data/local/tmp/androidcontrol-terminal-dismiss-$expectedUid"
+            shell("rm -f $exitMarker")
+            command("sh -c 'echo ready-to-fill-pipe; sleep 7; echo leaked > $exitMarker; sleep 30'")
+            await("Blocking command did not start") {
+                transcript().lineSequence().any { it.trim() == "ready-to-fill-pipe" }
+            }
+            val filler = "#" + "x".repeat(4078)
+            var saturated = false
+            val fillDeadline = SystemClock.uptimeMillis() + 2500
+            var accepted = 0
+            while (!saturated && SystemClock.uptimeMillis() < fillDeadline) {
+                runOnMainSync {
+                    val field = activity.findViewById<EditText>(R.id.shell_command)
+                    field.setText(filler)
+                    activity.findViewById<View>(R.id.shell_send).performClick()
+                    if (field.text.isEmpty()) accepted++
+                    saturated = field.error != null && accepted >= 16
+                }
+                // Let the worker drain to the occupied backend between writes.
+                SystemClock.sleep(22)
+            }
+            check(saturated) { "Could not fill the input path while the shell was occupied (accepted $accepted)" }
+            runOnMainSync { activity.finish() }
+            SystemClock.sleep(7400)
+            check(shell("test ! -e $exitMarker && echo absent") == "absent") {
+                "A command with backed-up input survived closing the terminal screen"
+            }
         } finally {
             runOnMainSync { activity.finish() }
         }

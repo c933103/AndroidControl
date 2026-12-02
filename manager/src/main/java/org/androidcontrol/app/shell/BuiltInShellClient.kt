@@ -5,6 +5,9 @@ import android.content.ServiceConnection
 import android.os.Binder
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.androidcontrol.app.BuildConfig
 import org.androidcontrol.app.files.RetryingServiceBinding
 import rikka.shizuku.Shizuku
@@ -18,6 +21,20 @@ internal class BuiltInShellConnection(
 ) {
     fun stop() = service.closeSession(owner)
 
+    fun abandon() {
+        // ViewModel scope may already be cancelled. Stop before closing any
+        // descriptor a worker could be holding while blocked on a full pipe.
+        shellCleanup.launch {
+            try {
+                stop()
+            } catch (_: Exception) {
+                // The service may have already died; always release our pipes.
+            } finally {
+                close()
+            }
+        }
+    }
+
     val input = ParcelFileDescriptor.AutoCloseInputStream(read)
     val output = ParcelFileDescriptor.AutoCloseOutputStream(write)
 
@@ -27,6 +44,8 @@ internal class BuiltInShellConnection(
         runCatching { input.close() }
     }
 }
+
+private val shellCleanup = CoroutineScope(Dispatchers.IO)
 
 internal object BuiltInShellClient {
     private val args = Shizuku.UserServiceArgs(

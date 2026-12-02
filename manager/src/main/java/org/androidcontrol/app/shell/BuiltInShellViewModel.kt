@@ -27,18 +27,18 @@ internal class BuiltInShellViewModel : ViewModel() {
         private var connection: BuiltInShellConnection? = null
         @Synchronized fun attach(opened: BuiltInShellConnection) {
             if (closed) {
-                opened.close()
+                opened.abandon()
             } else {
                 connection = opened
             }
         }
         @Synchronized fun endpoint() = connection
 
-        @Synchronized fun close() {
+        @Synchronized fun close(backendStopped: Boolean = false) {
             if (closed) return
             closed = true
             commands.cancel()
-            connection?.close()
+            if (backendStopped) connection?.close() else connection?.abandon()
             connection = null
         }
     }
@@ -120,7 +120,7 @@ internal class BuiltInShellViewModel : ViewModel() {
             val stopped = withContext(Dispatchers.IO) { runCatching { endpoint.stop() }.isSuccess }
             if (current === session) {
                 current = null
-                session.close()
+                session.close(backendStopped = stopped)
                 state.value = state.value!!.copy(status = if (stopped) Status.ENDED else Status.STOP_FAILED)
             }
         }

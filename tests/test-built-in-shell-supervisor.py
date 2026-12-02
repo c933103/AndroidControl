@@ -19,7 +19,7 @@ class SupervisorTest(unittest.TestCase):
         self.helper = self.directory / "terminal-supervisor"
         source = Path(__file__).resolve().parent.parent / "manager/src/main/jni/built_in_shell.cpp"
         subprocess.run(
-            ["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
+            ["c++", "-std=c++17", "-nostdinc++", "-Wall", "-Wextra", "-Werror",
              '-DBUILT_IN_SHELL_PROGRAM="/bin/sh"', str(source), "-o", str(self.helper)],
             check=True,
         )
