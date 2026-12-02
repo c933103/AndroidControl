@@ -132,6 +132,8 @@
     <string name="built_in_shell_description">Open a command shell here without another app</string>
     <string name="built_in_shell_connecting">Starting shell…</string>
     <string name="built_in_shell_ready">Shell ready. Runs with the current AndroidControl service privileges.</string>
+    <string name="built_in_shell_stopping">Stopping shell…</string>
+    <string name="built_in_shell_stop_failed">Could not confirm that the shell stopped.</string>
     <string name="built_in_shell_ended">Shell session ended.</string>
     <string name="built_in_shell_unavailable">Could not open the shell. Check that AndroidControl is running and try again.</string>
     <string name="built_in_shell_command">Shell command</string>

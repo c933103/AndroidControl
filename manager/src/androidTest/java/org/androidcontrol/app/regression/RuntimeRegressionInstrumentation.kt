@@ -984,13 +984,22 @@ class RuntimeRegressionInstrumentation : Instrumentation() {
                 val lines = transcript().lineSequence().map(String::trim).toList()
                 listOf("/system", "retained", "stderr-✓").all(lines::contains)
             }
-            // Stop a quiet command, then launch another shell from the same screen.
-            command("echo started-quiet-command; exec sleep 30")
-            await("The quiet command did not start") {
-                transcript().lineSequence().any { it.trim() == "started-quiet-command" }
+            // A normal foreground child is NOT an exec replacement for the shell.
+            val marker = "/data/local/tmp/androidcontrol-terminal-fork-$expectedUid"
+            shell("rm -f $marker")
+            command("sh -c 'echo started-forked-command; sleep 4; echo leaked > $marker; sleep 30'")
+            await("The forked command did not start") {
+                transcript().lineSequence().any { it.trim() == "started-forked-command" }
             }
             runOnMainSync { check(activity.findViewById<View>(R.id.shell_session_action).performClick()) }
-            await("End must disable command input") { !enabled() }
+            await("End must confirm shutdown, not merely disable input") {
+                !enabled() && activity.findViewById<TextView>(R.id.shell_status).text.toString() ==
+                    targetContext.getString(R.string.built_in_shell_ended)
+            }
+            SystemClock.sleep(4600)
+            check(shell("test ! -e $marker && echo absent") == "absent") {
+                "A normal forked privileged command survived End session"
+            }
             runOnMainSync { check(activity.findViewById<View>(R.id.shell_session_action).performClick()) }
             await("New session did not reopen") { enabled() }
             command("pwd; exit")

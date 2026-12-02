@@ -13,7 +13,7 @@ import kotlinx.coroutines.withContext
 import java.io.InputStreamReader
 
 internal class BuiltInShellViewModel : ViewModel() {
-    enum class Status { CONNECTING, READY, ENDED, UNAVAILABLE }
+    enum class Status { CONNECTING, READY, STOPPING, ENDED, UNAVAILABLE, STOP_FAILED }
     data class Screen(val status: Status = Status.CONNECTING, val transcript: String = "")
 
     private val state = MutableLiveData(Screen())
@@ -32,6 +32,8 @@ internal class BuiltInShellViewModel : ViewModel() {
                 connection = opened
             }
         }
+        @Synchronized fun endpoint() = connection
+
         @Synchronized fun close() {
             if (closed) return
             closed = true
@@ -94,7 +96,8 @@ internal class BuiltInShellViewModel : ViewModel() {
                 // No command text or backend exception content is logged or sent to another app.
             } finally {
                 session.close()
-                if (current === session) {
+                if (current === session && state.value?.status != Status.STOPPING &&
+                    state.value?.status != Status.STOP_FAILED) {
                     current = null
                     state.value = state.value!!.copy(status = if (connected) Status.ENDED else Status.UNAVAILABLE)
                 }
@@ -111,9 +114,16 @@ internal class BuiltInShellViewModel : ViewModel() {
 
     fun stop() {
         val session = current ?: return
-        current = null
-        session.close()
-        state.value = state.value!!.copy(status = Status.ENDED)
+        val endpoint = session.endpoint() ?: return
+        state.value = state.value!!.copy(status = Status.STOPPING)
+        viewModelScope.launch {
+            val stopped = withContext(Dispatchers.IO) { runCatching { endpoint.stop() }.isSuccess }
+            if (current === session) {
+                current = null
+                session.close()
+                state.value = state.value!!.copy(status = if (stopped) Status.ENDED else Status.STOP_FAILED)
+            }
+        }
     }
 
     private fun append(text: String) {

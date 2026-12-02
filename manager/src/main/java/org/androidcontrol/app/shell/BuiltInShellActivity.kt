@@ -40,7 +40,8 @@ class BuiltInShellActivity : AppBarActivity() {
         binding.shellSessionAction.setOnClickListener {
             when (model.screen.value?.status) {
                 BuiltInShellViewModel.Status.READY -> model.stop()
-                BuiltInShellViewModel.Status.UNAVAILABLE, BuiltInShellViewModel.Status.ENDED -> model.start()
+                BuiltInShellViewModel.Status.UNAVAILABLE, BuiltInShellViewModel.Status.ENDED,
+                BuiltInShellViewModel.Status.STOP_FAILED -> model.start()
                 else -> Unit
             }
         }
@@ -49,12 +50,15 @@ class BuiltInShellActivity : AppBarActivity() {
             binding.shellStatus.setText(when (state.status) {
                 BuiltInShellViewModel.Status.CONNECTING -> R.string.built_in_shell_connecting
                 BuiltInShellViewModel.Status.READY -> R.string.built_in_shell_ready
+                BuiltInShellViewModel.Status.STOPPING -> R.string.built_in_shell_stopping
+                BuiltInShellViewModel.Status.STOP_FAILED -> R.string.built_in_shell_stop_failed
                 BuiltInShellViewModel.Status.ENDED -> R.string.built_in_shell_ended
                 BuiltInShellViewModel.Status.UNAVAILABLE -> R.string.built_in_shell_unavailable
             })
             binding.shellCommand.isEnabled = ready
             binding.shellSend.isEnabled = ready
-            binding.shellSessionAction.isEnabled = state.status != BuiltInShellViewModel.Status.CONNECTING
+            binding.shellSessionAction.isEnabled = state.status != BuiltInShellViewModel.Status.CONNECTING &&
+                state.status != BuiltInShellViewModel.Status.STOPPING
             binding.shellSessionAction.setText(if (ready) R.string.built_in_shell_stop else R.string.built_in_shell_new)
             if (state.transcript != binding.shellOutput.text.toString()) {
                 val follow = !binding.shellScroll.canScrollVertically(1) && !binding.shellOutput.hasSelection()

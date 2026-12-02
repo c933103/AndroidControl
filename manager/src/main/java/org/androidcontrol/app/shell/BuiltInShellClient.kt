@@ -10,7 +10,14 @@ import org.androidcontrol.app.files.RetryingServiceBinding
 import rikka.shizuku.Shizuku
 import java.io.IOException
 
-internal class BuiltInShellConnection(read: ParcelFileDescriptor, write: ParcelFileDescriptor) {
+internal class BuiltInShellConnection(
+    read: ParcelFileDescriptor,
+    write: ParcelFileDescriptor,
+    private val service: IBuiltInShell,
+    private val owner: Binder,
+) {
+    fun stop() = service.closeSession(owner)
+
     val input = ParcelFileDescriptor.AutoCloseInputStream(read)
     val output = ParcelFileDescriptor.AutoCloseOutputStream(write)
 
@@ -54,7 +61,7 @@ internal object BuiltInShellClient {
                 val (read, shellOutput) = ParcelFileDescriptor.createPipe()
                 try {
                     shellOutput.use { service.openSession(owner, shellInput, shellOutput) }
-                    return BuiltInShellConnection(read, write)
+                    return BuiltInShellConnection(read, write, service, owner)
                 } catch (failure: Exception) {
                     runCatching { read.close() }
                     throw failure

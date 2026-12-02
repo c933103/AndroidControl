@@ -4,16 +4,24 @@ import android.content.Context
 import android.os.Binder
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import androidx.annotation.Keep
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 
 /** Shizuku user service, not an exported Android service. Its UID is the selected backend's UID. */
 @Keep
 class BuiltInShellService @Keep constructor(context: Context) : IBuiltInShell.Stub() {
     private val managerUid = context.applicationInfo.uid
+    private val supervisor = File(context.applicationInfo.nativeLibraryDir, "libbuilt_in_shell.so")
     private val lock = Any()
+    // Linux's parent-death signal is tied to the thread that started the helper.
+    // Keep that parent thread alive as long as the service lives.
+    private val launcher = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "built-in-shell-launcher").apply { isDaemon = true }
+    }
     private var session: Session? = null
 
     private fun requireManager() {
@@ -25,11 +33,13 @@ class BuiltInShellService @Keep constructor(context: Context) : IBuiltInShell.St
             requireManager()
             synchronized(lock) {
                 session?.close()
-                val process = ProcessBuilder("/system/bin/sh", "-s")
-                    .directory(File("/data/local/tmp"))
-                    .redirectErrorStream(true)
-                    .apply { environment()["TERM"] = "dumb" }
-                    .start()
+                val process = launcher.submit<Process> {
+                    ProcessBuilder(supervisor.absolutePath, android.os.Process.myPid().toString())
+                        .directory(File("/data/local/tmp"))
+                        .redirectErrorStream(true)
+                        .apply { environment()["TERM"] = "dumb" }
+                        .start()
+                }.get()
                 val next = Session(owner, shellInput, shellOutput, process)
                 session = next
                 try {
@@ -45,6 +55,11 @@ class BuiltInShellService @Keep constructor(context: Context) : IBuiltInShell.St
             if (failure is SecurityException) throw failure
             throw IllegalStateException("Could not start the built-in shell", failure)
         }
+    }
+
+    override fun closeSession(owner: IBinder) {
+        requireManager()
+        synchronized(lock) { session?.takeIf { it.isOwnedBy(owner) }?.close() }
     }
 
     // Shizuku sends this lifecycle transaction from its own UID (ADB shell or root).
@@ -64,8 +79,11 @@ class BuiltInShellService @Keep constructor(context: Context) : IBuiltInShell.St
     ) {
         private val input = ParcelFileDescriptor.AutoCloseInputStream(shellInput)
         private val output = ParcelFileDescriptor.AutoCloseOutputStream(shellOutput)
+        private var closing = false
         private var closed = false
-        private val death = IBinder.DeathRecipient { close() }
+        private val death = IBinder.DeathRecipient { runCatching { close() } }
+
+        fun isOwnedBy(candidate: IBinder) = owner == candidate
 
         fun start() {
             owner.linkToDeath(death, 0)
@@ -84,7 +102,7 @@ class BuiltInShellService @Keep constructor(context: Context) : IBuiltInShell.St
                     }
                 } catch (_: IOException) {
                 } finally {
-                    close()
+                    runCatching { close() }
                 }
             }
             thread(name = "built-in-shell-output", isDaemon = true) {
@@ -92,20 +110,32 @@ class BuiltInShellService @Keep constructor(context: Context) : IBuiltInShell.St
                     process.inputStream.copyTo(output)
                 } catch (_: IOException) {
                 } finally {
-                    close()
+                    runCatching { close() }
                 }
             }
         }
 
         fun close() {
             synchronized(lock) {
-                if (closed) return
-                closed = true
-                if (session === this) session = null
-                runCatching { owner.unlinkToDeath(death, 0) }
-                runCatching { input.close() }
-                runCatching { output.close() }
-                process.destroy()
+                if (closed || closing) return
+                closing = true
+                try {
+                    // Android Process.destroy sends SIGTERM to this exact child.
+                    // The native supervisor terminates only its own session group.
+                    process.destroy()
+                    val deadline = SystemClock.elapsedRealtime() + 3_000
+                    while (runCatching { process.exitValue() }.exceptionOrNull() is IllegalThreadStateException) {
+                        check(SystemClock.elapsedRealtime() < deadline) { "Timed out stopping the built-in shell" }
+                        SystemClock.sleep(20)
+                    }
+                    closed = true
+                    if (session === this) session = null
+                    runCatching { owner.unlinkToDeath(death, 0) }
+                    runCatching { input.close() }
+                    runCatching { output.close() }
+                } finally {
+                    closing = false
+                }
             }
         }
     }
