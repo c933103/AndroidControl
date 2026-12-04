@@ -441,9 +441,27 @@ class AndroidControlService @Keep constructor() : IAndroidControlService.Stub() 
         }
     }
 
+    private fun topVisiblePhysicalRoot(atm: Any): Any? {
+        // Android 13 getTasks uses last-active time, not physical stacking order.
+        val roots = invokeActivityTaskManager(atm, "getAllRootTaskInfosOnDisplay", 0) as? List<*>
+            ?: return null
+        return roots.filterNotNull().firstOrNull { it.javaClass.getField("visible").getBoolean(it) }
+    }
+
+    private fun ownsPortraitPhysicalRoot(top: Any, hostTaskId: Int): Boolean {
+        val rootId = top.javaClass.getField("taskId").getInt(top)
+        val children = top.javaClass.getField("childTaskIds").get(top) as? IntArray
+        val activity = top.javaClass.getField("topActivity").get(top) as? android.content.ComponentName
+        return (rootId == hostTaskId || children?.contains(hostTaskId) == true) &&
+            activity?.className == TargetPortraitDisplayActivity::class.java.name
+    }
+
     private fun restoreSessionFocus() {
+        val hostTaskId = portraitHostTaskId
+        val portraitDisplayId = targetPortraitDisplayId
+        val browserVisible = portraitBrowserVisible
         val unlocked = isPhoneUnlocked()
-        if (!portraitSurfaceAttached || portraitHostTaskId < 0 || !unlocked) {
+        if (!portraitSurfaceAttached || hostTaskId < 0 || !unlocked) {
             val state = "surface=$portraitSurfaceAttached; host=$portraitHostTaskId; unlocked=$unlocked; browser=$portraitBrowserVisible"
             if (state != lastPhoneFocusState) {
                 android.util.Log.d("AndroidControlService", "Portrait focus deferred: $state")
@@ -452,18 +470,9 @@ class AndroidControlService @Keep constructor() : IAndroidControlService.Stub() 
             return
         }
         val atm = getActivityTaskManagerService()
-        // getTasks is ordered by last-active time on Android 13, NOT window
-        // stacking order. It can pick another app and leave global focus on the
-        // virtual display, which sends an unqualified Home key to that display.
-        val roots = invokeActivityTaskManager(atm, "getAllRootTaskInfosOnDisplay", 0) as? List<*>
-            ?: return
-        val top = roots.filterNotNull().firstOrNull { it.javaClass.getField("visible").getBoolean(it) }
-            ?: return
+        val top = topVisiblePhysicalRoot(atm) ?: return
         val rootId = top.javaClass.getField("taskId").getInt(top)
-        val children = top.javaClass.getField("childTaskIds").get(top) as? IntArray
-        val activity = top.javaClass.getField("topActivity").get(top) as? android.content.ComponentName
-        val ownsTop = (rootId == portraitHostTaskId || children?.contains(portraitHostTaskId) == true) &&
-            activity?.className == TargetPortraitDisplayActivity::class.java.name
+        val ownsTop = ownsPortraitPhysicalRoot(top, hostTaskId)
         val focusState = "host=$portraitHostTaskId; physicalRoot=$rootId; hostOnTop=$ownsTop; browser=$portraitBrowserVisible"
         if (focusState != lastPhoneFocusState) {
             android.util.Log.d("AndroidControlService", "Portrait focus: $focusState")
@@ -473,7 +482,7 @@ class AndroidControlService @Keep constructor() : IAndroidControlService.Stub() 
         if (ownsTop) {
             val desiredDisplay: Int
             val desiredRoot: Int
-            if (portraitBrowserVisible || android.os.Build.VERSION.SDK_INT >= 35) {
+            if (browserVisible || android.os.Build.VERSION.SDK_INT >= 35) {
                 // OWN_FOCUS keeps the game focused while global keys go to the host.
                 desiredDisplay = 0
                 desiredRoot = rootId
@@ -483,11 +492,11 @@ class AndroidControlService @Keep constructor() : IAndroidControlService.Stub() 
                 // virtual task focused; host buttons still accept touch, and Home
                 // from the phone's navigation bar explicitly targets display 0.
                 val virtualRoots = invokeActivityTaskManager(atm, "getAllRootTaskInfosOnDisplay",
-                    targetPortraitDisplayId) as? List<*> ?: return
+                    portraitDisplayId) as? List<*> ?: return
                 val virtualTop = virtualRoots.filterNotNull().firstOrNull {
                     it.javaClass.getField("visible").getBoolean(it)
                 } ?: return
-                desiredDisplay = targetPortraitDisplayId
+                desiredDisplay = portraitDisplayId
                 desiredRoot = virtualTop.javaClass.getField("taskId").getInt(virtualTop)
             }
             invokeActivityTaskManager(atm, "setFocusedRootTask", desiredRoot)
@@ -503,6 +512,13 @@ class AndroidControlService @Keep constructor() : IAndroidControlService.Stub() 
                     // A new transparent task takes the normal display-activation
                     // path, then immediately finishes back to the existing app.
                     // Do not send a new launch Intent to the game or change bounds.
+                    // Home can take over display 0 while the focus request is in flight.
+                    // A stale foreground check must not reactivate the virtual display.
+                    val currentTop = topVisiblePhysicalRoot(atm) ?: return
+                    if (!ownsPortraitPhysicalRoot(currentTop, hostTaskId) ||
+                        !portraitSurfaceAttached || portraitHostTaskId != hostTaskId ||
+                        targetPortraitDisplayId != portraitDisplayId ||
+                        portraitBrowserVisible != browserVisible || !isPhoneUnlocked()) return
                     lastFocusBridgeAt = SystemClock.uptimeMillis()
                     runAm("start", "--display", desiredDisplay.toString(),
                         "-f", "0x18010000", // NEW_TASK | MULTIPLE_TASK | NO_ANIMATION
