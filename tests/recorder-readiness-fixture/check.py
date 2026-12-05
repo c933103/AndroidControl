@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory(prefix='recorder-ready-') as directory:
                     '-no-stdlib', '-no-reflect', '-jvm-target', '17', '-classpath', str(stdlib),
                     '-d', str(classes), str(source), str(progress), *map(str, fixture.glob('*.kt'))], check=True)
     failed = []
-    for case in ('ready', 'idle-failure', 'diagnostic', 'decode-progress'):
+    for case in ('ready', 'idle-failure', 'diagnostic', 'decode-progress', 'encode-progress'):
         result = subprocess.run(['java', '-cp', f'{classes}:{stdlib}', 'org.androidcontrol.app.regression.ProbeKt', case], capture_output=True, text=True, timeout=10)
         if result.returncode:
             failed.append(case)

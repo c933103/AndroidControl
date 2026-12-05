@@ -43,6 +43,15 @@ The report records failures and already completed cases even if a later case
 fails. Evidence is bound to the exact workflow head/merge tree; old artifacts do
 not establish a new head. No real-user logs or app data are collected.
 
+If an already-created encoder fails, the synthetic runner writes one
+`encoderFailure` snapshot before releasing it. It records queued PCM frames,
+input and output end-of-stream flags, config and media output counts, bytes,
+unavailable-buffer polls, format changes, and aggregate/maximum phase timings.
+It includes no media, timestamps from a call, or per-buffer logging. If encoder
+allocation itself fails, the existing create-request checkpoint and bounded
+codec log remain the evidence; the absence of a snapshot is not proof of no
+failure. Deadlines, tone and drain checks, and release acceptance are unchanged.
+
 Implementation validation is pending until the first exact-head hosted run; local
 Android SDK compilation alone is not an emulator pass.
 

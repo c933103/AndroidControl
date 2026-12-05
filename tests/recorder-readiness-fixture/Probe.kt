@@ -39,6 +39,43 @@ fun main(args: Array<String>) {
         println("PASS decode-progress: constant counters/timing and original failure preserved")
         return
     }
+    if (args.single() == "encode-progress") {
+        val progress = RecorderEncodeProgress()
+        progress.recordInput(960); progress.recordInput(480); progress.recordInput(0)
+        progress.recordOutput(4, config = true, eos = false)
+        progress.recordOutput(124, config = false, eos = false)
+        progress.recordOutput(0, config = false, eos = true)
+        progress.inputUnavailable = 4; progress.outputUnavailable = 7; progress.formatChanges = 1
+        progress.operation(0, 100, 145); progress.operation(0, 200, 210)
+        repeat(10000) { progress.operation(2, 0, 2) }
+        var result: Map<String, Any> = emptyMap()
+        progress.onFailure { result = it }
+        check(result.size == 12 && result["queuedInputs"] == 2L && result["queuedFrames"] == 1440L)
+        check(result["inputEos"] == true && result["outputEos"] == true)
+        check(result["outputBuffers"] == 3L && result["mediaPackets"] == 1L && result["configPackets"] == 1L)
+        check(result["encodedBytes"] == 128L && result["formatChanges"] == 1L)
+        check(result["inputUnavailable"] == 4L && result["outputUnavailable"] == 7L)
+        val operations = result["operations"] as List<*>
+        check(operations.size == 5 && (operations[0] as Map<*, *>)["totalNs"] == 55L)
+        check((operations[0] as Map<*, *>)["maxNs"] == 45L)
+        check((operations[2] as Map<*, *>)["totalNs"] == 20000L)
+        RecorderEncodeProgress().onFailure { result = it }
+        check(result["queuedInputs"] == 0L && result["inputEos"] == false && result["outputEos"] == false)
+        val original = IllegalStateException("original encode timeout")
+        val release = IllegalStateException("release error")
+        val caught = runCatching {
+            var primary: Throwable? = null
+            try { throw original } catch (failure: Throwable) {
+                primary = failure
+                progress.onFailure { error("diagnostic sink failed") }
+                throw failure
+            } finally { finishRecorderEncoder(primary) { throw release } }
+        }.exceptionOrNull()
+        check(caught === original && caught.suppressed.single() === release)
+        check(runCatching { finishRecorderEncoder(null) { throw release } }.exceptionOrNull() === release)
+        println("PASS encode-progress: bounded counters, timings, EOS and original error preserved")
+        return
+    }
     val runner = RecorderMediaInstrumentation()
     val bundle = Bundle()
     if (args.single() == "diagnostic") bundle.putString("anr_pid", "123")

@@ -103,6 +103,8 @@ object RecorderMediaChecks {
         checkpoint("encoder-created", identity)
         var started = false
         val packets = mutableListOf<Packet>()
+        val progress = RecorderEncodeProgress()
+        var primaryFailure: Throwable? = null
         try {
             val format = MediaFormat.createAudioFormat(codec.mimeType, RATE, CHANNELS).apply {
                 setInteger(MediaFormat.KEY_BIT_RATE, codec.defaultBitRate)
@@ -122,35 +124,58 @@ object RecorderMediaChecks {
             while (!outputEnded) {
                 check(SystemClock.elapsedRealtime() < deadline) { "Encoder timeout: $name" }
                 if (!inputEnded) {
-                    val index = encoder.dequeueInputBuffer(10000)
+                    val inputStart = SystemClock.elapsedRealtimeNanos()
+                    val index = try { encoder.dequeueInputBuffer(10000) }
+                        finally { progress.operation(0, inputStart, SystemClock.elapsedRealtimeNanos()) }
+                    if (index < 0) progress.inputUnavailable++
                     if (index >= 0) {
-                        val buffer = checkNotNull(encoder.getInputBuffer(index)).apply { clear(); order(ByteOrder.LITTLE_ENDIAN) }
-                        val count = minOf(960, FRAMES - supplied, buffer.remaining() / (CHANNELS * 2))
-                        check(count > 0 || supplied == FRAMES)
-                        val pts = 1_000_000L + supplied * 1_000_000L / RATE
-                        repeat(count) { frame ->
-                            val value = (6000 * sin(2 * PI * 440 * (supplied + frame) / RATE)).toInt().toShort()
-                            repeat(CHANNELS) { buffer.putShort(value) }
-                        }
-                        val flags = if (count == 0) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0
-                        encoder.queueInputBuffer(index, 0, count * CHANNELS * 2, pts, flags)
-                        supplied += count
-                        inputEnded = count == 0
+                        val queueStart = SystemClock.elapsedRealtimeNanos()
+                        try {
+                            val buffer = checkNotNull(encoder.getInputBuffer(index)).apply { clear(); order(ByteOrder.LITTLE_ENDIAN) }
+                            val count = minOf(960, FRAMES - supplied, buffer.remaining() / (CHANNELS * 2))
+                            check(count > 0 || supplied == FRAMES)
+                            val pts = 1_000_000L + supplied * 1_000_000L / RATE
+                            repeat(count) { frame ->
+                                val value = (6000 * sin(2 * PI * 440 * (supplied + frame) / RATE)).toInt().toShort()
+                                repeat(CHANNELS) { buffer.putShort(value) }
+                            }
+                            val flags = if (count == 0) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0
+                            encoder.queueInputBuffer(index, 0, count * CHANNELS * 2, pts, flags)
+                            supplied += count
+                            inputEnded = count == 0
+                            progress.recordInput(count)
+                        } finally { progress.operation(1, queueStart, SystemClock.elapsedRealtimeNanos()) }
                     }
                 }
-                val index = encoder.dequeueOutputBuffer(info, 10000)
+                val outputStart = SystemClock.elapsedRealtimeNanos()
+                val index = try { encoder.dequeueOutputBuffer(info, 10000) }
+                    finally { progress.operation(2, outputStart, SystemClock.elapsedRealtimeNanos()) }
+                if (index == MediaCodec.INFO_TRY_AGAIN_LATER) progress.outputUnavailable++
+                if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) progress.formatChanges++
                 if (index >= 0) {
+                    val config = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
+                    val eos = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
+                    progress.recordOutput(info.size, config, eos)
+                    val copyStart = SystemClock.elapsedRealtimeNanos()
+                    var copyFailure: Throwable? = null
                     try {
                         if (info.size > 0) {
                             val buffer = checkNotNull(encoder.getOutputBuffer(index)).duplicate()
                             buffer.position(info.offset); buffer.limit(info.offset + info.size)
                             val bytes = ByteArray(info.size); buffer.get(bytes)
-                            val config = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
                             packets.add(Packet(info.presentationTimeUs, config,
                                 if (config && codec == ScrcpyAudioCodec.OPUS) opusHeader(bytes) else bytes))
                         }
-                        outputEnded = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
-                    } finally { encoder.releaseOutputBuffer(index, false) }
+                        outputEnded = eos
+                    } catch (failure: Throwable) {
+                        copyFailure = failure
+                        throw failure
+                    } finally {
+                        progress.operation(3, copyStart, SystemClock.elapsedRealtimeNanos())
+                        val releaseStart = SystemClock.elapsedRealtimeNanos()
+                        try { finishRecorderEncoder(copyFailure) { encoder.releaseOutputBuffer(index, false) } }
+                        finally { progress.operation(4, releaseStart, SystemClock.elapsedRealtimeNanos()) }
+                    }
                 }
             }
             check(packets.firstOrNull()?.config == true) { "Encoder did not emit initial CSD: $name" }
@@ -160,14 +185,23 @@ object RecorderMediaChecks {
             val payloadHash = packetDigest.digest().joinToString("") { "%02x".format(it) }
             checkpoint("encoder-output", "$identity packets=${packets.size} payloadSha256=$payloadHash")
             return Encoded(name, packets)
-        } finally {
-            if (started) {
-                checkpoint("encoder-stop-request", identity)
-                runCatching { encoder.stop() }.onFailure { checkpoint("encoder-stop-error", it.toString()) }
+        } catch (failure: Throwable) {
+            primaryFailure = failure
+            progress.onFailure { snapshot ->
+                evidence.put("encoderFailure", JSONObject(snapshot).put("codec", identity))
+                checkpoint("encoder-failure-progress", identity)
             }
-            checkpoint("encoder-release-request", identity)
-            encoder.release()
-            checkpoint("encoder-released", identity)
+            throw failure
+        } finally {
+            finishRecorderEncoder(primaryFailure) {
+                if (started) {
+                    checkpoint("encoder-stop-request", identity)
+                    runCatching { encoder.stop() }.onFailure { checkpoint("encoder-stop-error", it.toString()) }
+                }
+                checkpoint("encoder-release-request", identity)
+                encoder.release()
+                checkpoint("encoder-released", identity)
+            }
         }
     }
 
@@ -421,5 +455,62 @@ internal class RecorderDecodeProgress {
                 }
             ))
         }
+    }
+}
+
+/** Bounded synthetic encoder progress. Never retains media or logs from the codec loop. */
+internal class RecorderEncodeProgress {
+    private var queuedInputs = 0L
+    private var queuedFrames = 0L
+    private var inputEos = false
+    private var outputBuffers = 0L
+    private var configPackets = 0L
+    private var mediaPackets = 0L
+    private var encodedBytes = 0L
+    private var outputEos = false
+    var inputUnavailable = 0L
+    var outputUnavailable = 0L
+    var formatChanges = 0L
+    private val totalNs = LongArray(5)
+    private val maxNs = LongArray(5)
+    fun operation(index: Int, startNs: Long, endNs: Long) {
+        val elapsed = (endNs - startNs).coerceAtLeast(0)
+        totalNs[index] += elapsed
+        maxNs[index] = maxOf(maxNs[index], elapsed)
+    }
+    fun recordInput(frames: Int) {
+        if (frames == 0) inputEos = true else { queuedInputs++; queuedFrames += frames }
+    }
+    fun recordOutput(size: Int, config: Boolean, eos: Boolean) {
+        outputBuffers++
+        if (size > 0) {
+            if (config) configPackets++ else mediaPackets++
+            encodedBytes += size
+        }
+        if (eos) outputEos = true
+    }
+    fun onFailure(publish: (Map<String, Any>) -> Unit) {
+        runCatching {
+            val operations = listOf("inputDequeue", "generateQueue", "outputDequeue", "packetCopy", "outputRelease")
+            publish(mapOf(
+                "queuedInputs" to queuedInputs, "queuedFrames" to queuedFrames, "inputEos" to inputEos,
+                "outputBuffers" to outputBuffers, "configPackets" to configPackets, "mediaPackets" to mediaPackets,
+                "encodedBytes" to encodedBytes, "outputEos" to outputEos,
+                "inputUnavailable" to inputUnavailable, "outputUnavailable" to outputUnavailable, "formatChanges" to formatChanges,
+                "operations" to operations.mapIndexed { index, name ->
+                    mapOf("name" to name, "totalNs" to totalNs[index], "maxNs" to maxNs[index])
+                }
+            ))
+        }
+    }
+}
+
+/** Cleanup must retain the original codec failure if release also fails. */
+internal fun finishRecorderEncoder(primary: Throwable?, cleanup: () -> Unit) {
+    try {
+        cleanup()
+    } catch (failure: Throwable) {
+        if (primary == null) throw failure
+        if (primary !== failure) primary.addSuppressed(failure)
     }
 }
