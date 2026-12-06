@@ -28,8 +28,15 @@ def shell(*args, timeout=10, data=None):
 
 def parse_summary(output):
     rows = []
+    # trace_processor_shell v51.2 places one empty line before the CSV
+    # for our output-free INCLUDE statement. Keep the actual schema strict.
+    for prefix in ("\r\n", "\n"):
+        if output.startswith(prefix):
+            output = output[len(prefix):]
+            break
     reader = csv.DictReader(io.StringIO(output))
-    if set(reader.fieldnames or []) != COLUMNS:
+    fields = reader.fieldnames or []
+    if len(fields) != len(COLUMNS) or set(fields) != COLUMNS:
         raise ValueError("unexpected_schema")
     for raw in reader:
         if len(rows) >= 256 or any(not isinstance(v, str) or not re.fullmatch(r"[0-9]{1,18}", v) for v in raw.values()):

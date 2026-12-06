@@ -59,6 +59,18 @@ class Collect(unittest.TestCase):
                                     'serializer':1,'failure_kind':'command_failed','exit_code':2})
             self.assertEqual([x.name for x in root.iterdir()], ['recorder-queue-scheduling.json'])
 
+    def test_perfetto_include_prefix_preserves_data_and_empty_result(self):
+        columns = ('wall_ns', 'running_ns', 'runnable_ns', 'sleeping_ns', 'other_ns',
+                   'uncovered_ns', 'invalid_coverage', 'caller_binder_count',
+                   'process_peer_binder_count')
+        header = ",".join(f'"{c}"' for c in columns) + "\n"
+        row = "2000000,0,0,0,0,2000000,0,0,0\n"
+        self.assertEqual(collect.parse_summary("\n" + header), [])
+        self.assertEqual(collect.parse_summary("\n" + header + row)[0]["wall_ns"], 2000000)
+        self.assertEqual(collect.parse_summary("\r\n" + header + row)[0]["uncovered_ns"], 2000000)
+        self.assertRaises(ValueError, collect.parse_summary, "\n\n" + header)
+        self.assertRaises(ValueError, collect.parse_summary, header.rstrip() + ',"wall_ns"\n')
+
     def test_schema_cannot_export_arbitrary_strings(self):
         self.assertRaises(ValueError,collect.parse_summary,"unexpected\nrow\n")
         header = ",".join(sorted(collect.COLUMNS))
