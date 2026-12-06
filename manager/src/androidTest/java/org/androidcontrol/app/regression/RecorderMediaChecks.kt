@@ -11,6 +11,7 @@ import android.media.MediaFormat
 import android.os.Debug
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.os.Trace
 import org.androidcontrol.app.recording.integrations.scrcpy.ScrcpyAudioCodec
 import org.androidcontrol.app.recording.integrations.scrcpy.ScrcpyAudioMuxer
 import org.androidcontrol.app.recording.integrations.scrcpy.ScrcpyClient
@@ -157,7 +158,13 @@ object RecorderMediaChecks {
                         }
                         val flags = if (count == 0) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0
                         timeEncode(progress, RecorderEncodeProgress.QUEUE_INPUT) {
-                            encoder.queueInputBuffer(index, 0, count * CHANNELS * 2, pts, flags)
+                            val traced = codec == ScrcpyAudioCodec.AAC && Trace.isEnabled()
+                            if (traced) Trace.beginSection("RecorderFixture.AacQueueInput")
+                            try {
+                                encoder.queueInputBuffer(index, 0, count * CHANNELS * 2, pts, flags)
+                            } finally {
+                                if (traced) Trace.endSection()
+                            }
                         }
                         supplied += count
                         inputEnded = count == 0

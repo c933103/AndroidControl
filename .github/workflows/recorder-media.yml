@@ -5,6 +5,12 @@ on:
   pull_request:
     branches: [master]
   workflow_dispatch:
+    inputs:
+      recorder_queue_trace:
+        description: "Capture a bounded API 35 AAC scheduling diagnostic"
+        required: false
+        default: false
+        type: boolean
 permissions:
   contents: read
 jobs:
@@ -46,6 +52,8 @@ jobs:
           python3 tests/test-recorder-exit-info.py
           python3 tests/test-recorder-acceleration.py
           python3 tests/test-recorder-anr-request.py
+          python3 tests/recorder-perfetto/test_summary.py
+          python3 tests/recorder-perfetto/test_collect.py
       - name: Accept existing project Android SDK licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
       - name: Build unchanged debug signing configuration
@@ -57,6 +65,8 @@ jobs:
           python3 tests/recorder-readiness-fixture/check.py --gradle-lib "$gradle_lib"
           python3 tests/recorder-application-control-fixture/check.py --gradle-lib "$gradle_lib"
       - name: Synthetic media only, without permission or security changes
+        env:
+          RECORDER_QUEUE_TRACE: ${{ matrix.api == 35 && ((github.event_name == 'workflow_dispatch' && inputs.recorder_queue_trace) || (github.event_name == 'push' && github.ref == 'refs/heads/feature/recorder-queue-trace-20261206' && matrix.application == 'control')) && '1' || '0' }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}

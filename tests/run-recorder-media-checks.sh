@@ -33,6 +33,9 @@ adb install -r -t "${tests[0]}"
 adb shell pm list instrumentation | tee "$results/registered-instrumentation.txt"
 grep -Fq "$runner" "$results/registered-instrumentation.txt"
 status=0
+if [[ "${RECORDER_QUEUE_TRACE:-0}" == 1 && "$sdk" == 35 ]]; then
+    python3 tests/recorder-perfetto/collect.py "$results" adb shell am instrument -w "$runner" 2>&1 | tee "$results/instrumentation.txt" || status=1
+else
 python3 -c 'import subprocess, sys
 try:
     result = subprocess.run(sys.argv[1:], timeout=180)
@@ -45,6 +48,7 @@ from pathlib import Path
 Path("recorder-media-results/media-command.json").write_text(json.dumps(dict(exitCode=code, timedOut=timed_out)) + "\n")
 sys.exit(code)
 ' adb shell am instrument -w "$runner" 2>&1 | tee "$results/instrumentation.txt" || status=1
+fi
 grep -q '^INSTRUMENTATION_RESULT: recorder_media=PASS' "$results/instrumentation.txt" || status=1
 if [[ "$application_mode" == control ]]; then expected_application=org.androidcontrol.app.regression.RecorderControlApplication
 else expected_application=org.androidcontrol.app.ShizukuApplication; fi
