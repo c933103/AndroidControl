@@ -1,0 +1,65 @@
+name: Recorder API35 Linux comparison (diagnostic only)
+on:
+  push:
+    branches: [diagnostics/recorder-api35-linux-dec6]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-manager:
+    name: API35 KVM manager, comparison only
+    if: github.ref == 'refs/heads/diagnostics/recorder-api35-linux-dec6'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      RECORDER_LINUX_DIAGNOSTIC: '1'
+      RECORDER_QUEUE_TRACE: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Check existing runner KVM access without reconfiguration
+        run: |
+          set -euo pipefail
+          mkdir -p recorder-media-results
+          python3 - <<'PY' | tee recorder-media-results/host-preflight.txt
+          import os, platform
+          assert platform.system() == 'Linux' and platform.machine() == 'x86_64'
+          fd = os.open('/dev/kvm', os.O_RDWR | os.O_CLOEXEC)
+          os.close(fd)
+          print('Existing x86_64 KVM device opened successfully as the runner user')
+          PY
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check diagnostic and original acceleration gates
+        env:
+          RECORDER_LINUX_DIAGNOSTIC: '0'
+        run: python3 tests/test-recorder-acceleration.py
+      - name: Accept existing Android test SDK licences
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Build the same manager and synthetic-media APKs
+        run: ./gradlew -PrecorderMediaTests=true -PrecorderMediaControl=false :manager:assembleDebug :manager:assembleDebugAndroidTest
+      - name: Run unchanged installed manager tests on API35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-linux-hw-accel: false
+          disable-animations: false
+          disable-spellchecker: false
+          enable-hw-keyboard: false
+          emulator-boot-timeout: 1200
+          pre-emulator-launch-script: python3 tests/check-recorder-acceleration.py 35
+          emulator-options: -accel on -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: adb shell getprop ro.build.fingerprint | tee recorder-media-results/guest-fingerprint.txt; bash tests/run-recorder-media-checks.sh manager
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recorder-api35-linux-manager-diagnostic
+          path: recorder-media-results
+          if-no-files-found: warn

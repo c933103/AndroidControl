@@ -88,3 +88,39 @@ with tempfile.TemporaryDirectory() as directory:
         print('PASS rejects missing and malformed receipts')
     finally:
         os.chdir(previous)
+
+# The Linux lane is explicitly distinct. Simulate the actual unprivileged
+# device open and official emulator capability output without reconfiguring it.
+with tempfile.TemporaryDirectory() as directory:
+    previous = os.getcwd()
+    os.chdir(directory)
+    try:
+        def linux_result(api, payload, denial=False):
+            output = payload.encode()
+            with patch.object(m.platform, 'system', return_value='Linux'), patch.object(m.platform, 'machine', return_value='x86_64'), patch.dict(m.os.environ, {'RECORDER_LINUX_DIAGNOSTIC': '1', 'ANDROID_HOME': '/synthetic-sdk'}), patch.object(m.sys, 'argv', ['script', api]), patch.object(m.os, 'open', side_effect=PermissionError if denial else None, return_value=12) as opened, patch.object(m.os, 'close'), patch.object(m.subprocess, 'run', return_value=type('Result', (), dict(returncode=0, stdout=output))()) as probe, contextlib.redirect_stdout(io.StringIO()):
+                code = m.main()
+                return code, opened.call_args_list, probe.call_args_list
+
+        kvm = 'accel:\n0\nKVM (version 12) is installed and usable.\naccel'
+        status, opens, calls = linux_result('35', kvm)
+        assert status == 0 and len(opens) == len(calls) == 1
+        assert opens[0].args == ('/dev/kvm', os.O_RDWR | os.O_CLOEXEC)
+        assert calls[0].args[0] == ['/synthetic-sdk/emulator/emulator', '-accel-check']
+        with patch('platform.system', return_value='Linux'), patch('platform.machine', return_value='x86_64'), patch.dict(os.environ, {'RECORDER_LINUX_DIAGNOSTIC':'1'}):
+            assert allowed_for('35')
+            assert not allowed_for('33')
+        assert not allowed_for('35')
+        for name, api, receipt, denied, opens_expected, probes_expected in (
+            ('wrong-API', '33', kvm, False, 0, 0),
+            ('no-device-access', '35', kvm, True, 1, 0),
+            ('software-only', '35', 'accel:\n0\nTCG\naccel', False, 1, 1),
+            ('partial', '35', 'accel:\n0\nKVM', False, 1, 1),
+            ('wrong-hypervisor', '35', 'accel:\n0\nHVF\naccel', False, 1, 1),
+        ):
+            status, opens, calls = linux_result(api, receipt, denied)
+            assert status == 1 and len(opens) == opens_expected and len(calls) == probes_expected, name
+            with patch('platform.system', return_value='Linux'), patch('platform.machine', return_value='x86_64'), patch.dict(os.environ, {'RECORDER_LINUX_DIAGNOSTIC':'1'}):
+                assert not allowed_for('35'), name
+            print('PASS Linux', name)
+    finally:
+        os.chdir(previous)

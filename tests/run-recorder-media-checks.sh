@@ -20,9 +20,17 @@ import json
 from pathlib import Path
 import sys
 capability = json.loads(Path('recorder-media-results/acceleration.json').read_text())
+import os
+import platform
+linux = os.environ.get('RECORDER_LINUX_DIAGNOSTIC') == '1'
+target = 'Linux' if linux else 'Darwin'
 assert (capability.get('usable') is True and capability.get('required') is True
         and capability.get('requestedMode') == 'on' and capability.get('requestedApi') == sys.argv[1]
-        and capability.get('hostSystem') == 'Darwin' and capability.get('hostArch') == 'x86_64'), 'Synthetic-media acceleration not verified for installed API'
+        and capability.get('hostSystem') == target and capability.get('hostArch') == 'x86_64'
+        and (not linux or (sys.argv[1] == '35' and platform.system() == 'Linux'
+                           and platform.machine() == 'x86_64'
+                           and capability.get('diagnosticOnly') is True
+                           and capability.get('expectedHypervisor') == 'KVM'))), 'Synthetic-media acceleration not verified for installed API'
 ACCEL
 shopt -s nullglob
 apps=(manager/build/outputs/apk/debug/*.apk)
