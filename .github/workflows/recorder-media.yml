@@ -66,7 +66,7 @@ jobs:
           python3 tests/recorder-application-control-fixture/check.py --gradle-lib "$gradle_lib"
       - name: Synthetic media only, without permission or security changes
         env:
-          RECORDER_QUEUE_TRACE: ${{ matrix.api == 35 && ((github.event_name == 'workflow_dispatch' && inputs.recorder_queue_trace) || (github.event_name == 'push' && github.ref == 'refs/heads/feature/recorder-queue-trace-20261206' && matrix.application == 'control')) && '1' || '0' }}
+          RECORDER_QUEUE_TRACE: ${{ matrix.api == 35 && ((github.event_name == 'workflow_dispatch' && inputs.recorder_queue_trace) || (github.event_name == 'push' && github.ref == 'refs/heads/feature/recorder-queue-trace-20261206' && matrix.application == 'manager')) && '1' || '0' }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
