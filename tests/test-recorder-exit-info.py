@@ -93,3 +93,30 @@ for reason, label in enumerate(module.REASON_LABELS):
     print('PASS official-reason', reason, label)
 assert not select(record().replace('reason=3 (LOW_MEMORY)', 'reason=3 (UNTRUSTED VALUE)'))
 print('PASS unknown-label-excluded')
+
+for name, source, expected in (
+    ('startup-single', record(), 'one-startup-exit-candidate'),
+    ('startup-stale-partial-second', record(stamp='2026-10-29 05:00:00.999'), 'no-startup-exit'),
+    ('startup-future', record(stamp='2026-10-29 05:00:03.001'), 'no-startup-exit'),
+    ('startup-other-process', record(process=module.PACKAGE + ':other'), 'no-startup-exit'),
+    ('startup-wrong-package', record(package='other.app'), 'no-startup-exit'),
+    ('startup-unclassified', record().replace('(LOW_MEMORY)', '(DO_NOT_RETAIN)'), 'unclassified-startup-exit'),
+    ('startup-mixed-format', record() + record(pid=456).replace('(LOW_MEMORY)', '(DO_NOT_RETAIN)'), 'ambiguous-startup-exits'),
+    ('startup-two-candidates', record() + record(pid=456), 'ambiguous-startup-exits'),
+    ('startup-same-pid-reused', record() + record(stamp='2026-10-29 05:00:02.800'), 'ambiguous-startup-exits'),
+):
+    result = module.startup_result('1793250000+0000', '1793250003+0000', source)
+    assert result['result'] == expected and 'DO_NOT_RETAIN' not in str(result), (name, result)
+    assert len(result['records']) == (1 if expected == 'one-startup-exit-candidate' else 0)
+    print('PASS', name)
+for before, after in (
+    ('broken', '1793250003+0000'),
+    ('1793250000+0000', '1793250003+0800'),
+    ('1793250003+0000', '1793250000+0000'),
+    ('1793250000+0000', '1793250900+0000'),
+):
+    try:
+        module.startup_result(before, after, record())
+        raise AssertionError((before, after))
+    except ValueError:
+        print('PASS rejects invalid startup clock', before, after)

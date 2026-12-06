@@ -33,6 +33,12 @@ adb install -r -t "${tests[0]}"
 adb shell pm list instrumentation | tee "$results/registered-instrumentation.txt"
 grep -Fq "$runner" "$results/registered-instrumentation.txt"
 status=0
+# Android can terminate the process before our runner reports a PID. Capture the
+# guest clock only on the fresh API35 application-control lane.
+startup_clock=
+if [[ "$sdk" == 35 && "$application_mode" == control ]]; then
+    startup_clock=$(adb shell date '+%s%z' | tr -d '\r') || startup_clock=
+fi
 if [[ "${RECORDER_QUEUE_TRACE:-0}" == 1 && "$sdk" == 35 ]]; then
     python3 tests/recorder-perfetto/collect.py "$results" adb shell am instrument -w "$runner" 2>&1 | tee "$results/instrumentation.txt" || status=1
 else
@@ -62,6 +68,9 @@ if [[ "$status" != 0 ]]; then
             python3 tests/recorder-exit-info.py "$pid" "$started_ms" > "$results/app-exit-info.json" || true
         fi
         adb logcat --pid="$pid" -d -v brief -t 300 -s MediaCodec CCodec CCodecConfig Codec2Client > "$results/app-codec.txt" || true
+    elif [[ "$startup_clock" =~ ^[0-9]+[+-][0-9]{4}$ ]] &&
+        grep -Fxq 'INSTRUMENTATION_RESULT: shortMsg=Process crashed.' "$results/instrumentation.txt"; then
+        python3 tests/recorder-exit-info.py --startup "$startup_clock" > "$results/app-startup-exit-info.json" || true
     fi
 fi
 for name in report.json aac-1.m4a aac-2.m4a opus-1.ogg opus-2.ogg; do
