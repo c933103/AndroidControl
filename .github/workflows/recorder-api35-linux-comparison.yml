@@ -25,7 +25,7 @@ jobs:
           mkdir -p recorder-media-results
           test "$(uname -s):$(uname -m)" = Linux:x86_64
           test "$(stat -c %G /dev/kvm)" = kvm
-          sudo -n -u "$(id -un)" -g kvm -- python3 - <<'PY' | tee recorder-media-results/host-preflight.txt
+          sudo -n -- /usr/sbin/runuser -u "$(id -un)" -g kvm -- python3 - <<'PY' | tee recorder-media-results/host-preflight.txt
           import grp, os
           assert os.getuid() != 0 and grp.getgrgid(os.getgid()).gr_name == 'kvm'
           fd = os.open('/dev/kvm', os.O_RDWR | os.O_CLOEXEC)
@@ -58,7 +58,7 @@ jobs:
           "$adb" start-server
           echo no | "$avdmanager" create avd --force -n recorder-kvm-api35 --package "$image"
           printf 'hw.cpu.ncore=2\nhw.ramSize=2048\n' >> "$HOME/.android/avd/recorder-kvm-api35.avd/config.ini"
-          kvm=(sudo -n -u "$(id -un)" -g kvm --)
+          kvm=(sudo -n -- /usr/sbin/runuser -u "$(id -un)" -g kvm --)
           "${kvm[@]}" env "ANDROID_HOME=$ANDROID_HOME" RECORDER_LINUX_DIAGNOSTIC=1 python3 tests/check-recorder-acceleration.py 35
           export ANDROID_SERIAL=emulator-5554
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
