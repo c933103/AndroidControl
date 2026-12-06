@@ -50,7 +50,15 @@ unavailable-buffer polls, format changes, and aggregate/maximum phase timings.
 It includes no media, timestamps from a call, or per-buffer logging. If encoder
 allocation itself fails, the existing create-request checkpoint and bounded
 codec log remain the evidence; the absence of a snapshot is not proof of no
-failure. Deadlines, tone and drain checks, and release acceptance are unchanged.
+failure.
+
+The encoder phases distinguish acquiring the input buffer, computing/writing
+PCM, and the native queue call. Read total wall time alongside sampled thread
+CPU time: a large difference can include blocking or descheduling; it does not
+identify which one without corroboration. `cpuSamples < calls` means only a
+partial CPU sum is available, not that the missing calls consumed zero CPU.
+The PCM, buffer boundaries, timestamps, media gates and existing timeouts are
+unchanged.
 
 Implementation validation is pending until the first exact-head hosted run; local
 Android SDK compilation alone is not an emulator pass.

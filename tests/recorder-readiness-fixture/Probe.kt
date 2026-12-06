@@ -46,8 +46,12 @@ fun main(args: Array<String>) {
         progress.recordOutput(124, config = false, eos = false)
         progress.recordOutput(0, config = false, eos = true)
         progress.inputUnavailable = 4; progress.outputUnavailable = 7; progress.formatChanges = 1
-        progress.operation(0, 100, 145); progress.operation(0, 200, 210)
-        repeat(10000) { progress.operation(2, 0, 2) }
+        progress.operation(RecorderEncodeProgress.DEQUEUE_INPUT, 100, 145, 3, 10)
+        progress.operation(RecorderEncodeProgress.DEQUEUE_INPUT, 200, 210, 11, 10)
+        progress.operation(RecorderEncodeProgress.ACQUIRE_INPUT, 0, 37, 2, 5)
+        progress.operation(RecorderEncodeProgress.WRITE_PCM, 0, 31, 11, 24)
+        progress.operation(RecorderEncodeProgress.QUEUE_INPUT, 0, 41, 28, 30)
+        repeat(10000) { progress.operation(RecorderEncodeProgress.DEQUEUE_OUTPUT, 0, 2) }
         var result: Map<String, Any> = emptyMap()
         progress.onFailure { result = it }
         check(result.size == 12 && result["queuedInputs"] == 2L && result["queuedFrames"] == 1440L)
@@ -56,9 +60,15 @@ fun main(args: Array<String>) {
         check(result["encodedBytes"] == 128L && result["formatChanges"] == 1L)
         check(result["inputUnavailable"] == 4L && result["outputUnavailable"] == 7L)
         val operations = result["operations"] as List<*>
-        check(operations.size == 5 && (operations[0] as Map<*, *>)["totalNs"] == 55L)
-        check((operations[0] as Map<*, *>)["maxNs"] == 45L)
-        check((operations[2] as Map<*, *>)["totalNs"] == 20000L)
+        val fields = operations.map { it as Map<*, *> }
+        check(fields.map { it["name"] } == listOf("inputDequeue", "inputAcquire", "pcmWrite", "inputQueue",
+            "outputDequeue", "packetCopy", "outputRelease"))
+        check(fields[0]["totalNs"] == 55L && fields[0]["maxNs"] == 45L && fields[0]["calls"] == 2L)
+        check(fields[0]["cpuTotalNs"] == 7L && fields[0]["cpuSamples"] == 1L)
+        check(fields[1]["totalNs"] == 37L && fields[1]["cpuTotalNs"] == 3L)
+        check(fields[2]["totalNs"] == 31L && fields[2]["cpuTotalNs"] == 13L)
+        check(fields[3]["totalNs"] == 41L && fields[3]["cpuTotalNs"] == 2L)
+        check(fields[4]["totalNs"] == 20000L && fields[4]["calls"] == 10000L && fields[4]["cpuSamples"] == 0L)
         RecorderEncodeProgress().onFailure { result = it }
         check(result["queuedInputs"] == 0L && result["inputEos"] == false && result["outputEos"] == false)
         val original = IllegalStateException("original encode timeout")
