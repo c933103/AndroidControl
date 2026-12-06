@@ -14,8 +14,8 @@ jobs:
       matrix:
         include:
           - api: 33
-            runner: ubuntu-latest
-            acceleration-options: ''
+            runner: macos-15-intel
+            acceleration-options: '-accel on'
             application: manager
             artifact-suffix: ''
           - api: 35

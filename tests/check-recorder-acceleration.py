@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 AndroidControl contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Read-only API35 HVF capability check; never install or reconfigure a hypervisor."""
+"""Read-only API33/API35 HVF capability check; never install or reconfigure a hypervisor."""
 import json
 import os
 from pathlib import Path
@@ -17,12 +17,11 @@ def usable(returncode, output):
 
 
 def main():
-    if sys.argv[1:] == ['33']:
-        return 0  # Existing explicitly software API33 lane is unchanged.
-    result = dict(required=True, usable=False, requestedMode='on')
+    requested_api = sys.argv[1] if len(sys.argv) == 2 and sys.argv[1] in ('33', '35') else None
+    result = dict(required=True, usable=False, requestedMode='on', requestedApi=requested_api)
     try:
-        if sys.argv[1:] != ['35'] or platform.system() != 'Darwin' or platform.machine() != 'x86_64':
-            raise ValueError('Unexpected API35 host')
+        if requested_api is None or platform.system() != 'Darwin' or platform.machine() != 'x86_64':
+            raise ValueError('Unexpected synthetic-media host')
         emulator = Path(os.environ['ANDROID_HOME']) / 'emulator' / 'emulator'
         probe = subprocess.run([str(emulator), '-accel-check'], capture_output=True, timeout=15)
         output = probe.stdout.decode('utf-8', errors='strict').strip()
@@ -35,7 +34,7 @@ def main():
     directory = Path('recorder-media-results')
     directory.mkdir(exist_ok=True)
     (directory / 'acceleration.json').write_text(json.dumps(result, sort_keys=True) + '\n')
-    print('API35 hardware acceleration verified' if result['usable'] else 'API35 hardware acceleration unavailable/unverified; media checks must not run')
+    print(f'API{requested_api} hardware acceleration verified' if result['usable'] else 'Hardware acceleration unavailable/unverified; synthetic media checks must not run')
     return 0 if result['usable'] else 1
 
 

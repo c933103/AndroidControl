@@ -2,8 +2,8 @@
 
 The independent `Recorder synthetic media` API33/API35 workflow runs only
 `RecorderMediaInstrumentation` through `tests/run-recorder-media-checks.sh`.
-It installs debug/test APKs without granting permissions, uses Linux software emulation on API33 and native macOS virtualization on API35
-without host KVM permission changes, and performs no root, settings, privileged
+It installs debug/test APKs without granting permissions, uses native macOS
+virtualization on both APIs without host KVM permission changes, and performs no root, settings, privileged
 service, telephone, microphone or foreground recording service operations.
 The original general runtime harness and workflow remain unchanged. The build-only `-PrecorderMediaTests=true` option selects the synthetic runner;
 the general regression runner remains the default. The generated instrumentation
@@ -248,3 +248,21 @@ Eleven pure Kotlin selector controls and11 request-identity/time/reason controls
 cover positive and unrelated/stale/oversized inputs. Original media-command
 exitCode/timedOut is now recorded before diagnostics, with the same180s limit;
 the shell still exits with the original failure. Missing trace is not acceptance.
+
+
+## API33 runner change after boot failure
+
+In exact run 47588409429, attempt 1 API33 failed before building the APK due to
+HTTP 429 on Maven metadata. Attempt 2 built both APKs but stopped before device
+readiness: the Linux software launcher reported unsupported software emulation
+and did not reach the Android boot gate. Neither attempt executed the installed
+media tests. Do not force unsupported software emulation or change /dev/kvm
+permissions to continue this lane.
+
+API33 now uses the same standard Intel macOS runner and explicit `-accel on`
+as the API35 lanes. Both API families require a read-only HVF capability
+receipt bound to the installed SDK check before APK installation; a receipt
+from the other API cannot count. The target API, image family, x86_64
+architecture, signing/build configuration, app variants, samples, checks and
+all time budgets are unchanged. General App/Android CI workflows and the
+API35 codec diagnosis are unaffected. A hosted pass remains necessary.
