@@ -56,13 +56,17 @@ jobs:
           image="system-images;android-35;google_apis;x86_64"
           "$sdkmanager" "$image" "emulator" "platform-tools"
           "$adb" start-server
-          echo no | "$avdmanager" create avd --force -n recorder-kvm-api35 --package "$image"
-          printf 'hw.cpu.ncore=2\nhw.ramSize=2048\n' >> "$HOME/.android/avd/recorder-kvm-api35.avd/config.ini"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/recorder-kvm-avds"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avd="$ANDROID_AVD_HOME/recorder-kvm-api35.avd"
+          echo no | "$avdmanager" create avd --force -n recorder-kvm-api35 --package "$image" --path "$avd"
+          test -s "$avd/config.ini"
+          printf 'hw.cpu.ncore=2\nhw.ramSize=2048\n' >> "$avd/config.ini"
           kvm=(sudo -n -- /usr/sbin/runuser -u "$(id -un)" -g kvm --)
           "${kvm[@]}" env "ANDROID_HOME=$ANDROID_HOME" RECORDER_LINUX_DIAGNOSTIC=1 python3 tests/check-recorder-acceleration.py 35
           export ANDROID_SERIAL=emulator-5554
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          "${kvm[@]}" env "HOME=$HOME" "ANDROID_HOME=$ANDROID_HOME" "$emulator" -avd recorder-kvm-api35 -port 5554 -accel on -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none > /tmp/recorder-kvm-emulator.log 2>&1 &
+          "${kvm[@]}" env "HOME=$HOME" "ANDROID_HOME=$ANDROID_HOME" "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" "$emulator" -avd recorder-kvm-api35 -port 5554 -accel on -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none > /tmp/recorder-kvm-emulator.log 2>&1 &
           emulator_launcher=$!
           cleanup() {
             timeout 10 "$adb" emu kill >/dev/null 2>&1 || true
