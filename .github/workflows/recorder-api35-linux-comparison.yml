@@ -19,16 +19,18 @@ jobs:
         with:
           submodules: recursive
           persist-credentials: false
-      - name: Check existing runner KVM access without reconfiguration
+      - name: Test the existing KVM device through its assigned group
         run: |
           set -euo pipefail
           mkdir -p recorder-media-results
-          python3 - <<'PY' | tee recorder-media-results/host-preflight.txt
-          import os, platform
-          assert platform.system() == 'Linux' and platform.machine() == 'x86_64'
+          test "$(uname -s):$(uname -m)" = Linux:x86_64
+          test "$(stat -c %G /dev/kvm)" = kvm
+          sudo -n -u "$(id -un)" -g kvm -- python3 - <<'PY' | tee recorder-media-results/host-preflight.txt
+          import grp, os
+          assert os.getuid() != 0 and grp.getgrgid(os.getgid()).gr_name == 'kvm'
           fd = os.open('/dev/kvm', os.O_RDWR | os.O_CLOEXEC)
           os.close(fd)
-          print('Existing x86_64 KVM device opened successfully as the runner user')
+          print('Existing KVM device accessible as the same non-root runner UID with KVM group')
           PY
       - uses: actions/setup-java@v4
         with:
@@ -44,19 +46,42 @@ jobs:
       - name: Build the same manager and synthetic-media APKs
         run: ./gradlew -PrecorderMediaTests=true -PrecorderMediaControl=false :manager:assembleDebug :manager:assembleDebugAndroidTest
       - name: Run unchanged installed manager tests on API35
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          disable-linux-hw-accel: false
-          disable-animations: false
-          disable-spellchecker: false
-          enable-hw-keyboard: false
-          emulator-boot-timeout: 1200
-          pre-emulator-launch-script: python3 tests/check-recorder-acceleration.py 35
-          emulator-options: -accel on -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
-          script: adb shell getprop ro.build.fingerprint | tee recorder-media-results/guest-fingerprint.txt; bash tests/run-recorder-media-checks.sh manager
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          avdmanager="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
+          emulator="$ANDROID_HOME/emulator/emulator"
+          adb="$ANDROID_HOME/platform-tools/adb"
+          image="system-images;android-35;google_apis;x86_64"
+          "$sdkmanager" "$image" "emulator" "platform-tools"
+          "$adb" start-server
+          echo no | "$avdmanager" create avd --force -n recorder-kvm-api35 --package "$image"
+          printf 'hw.cpu.ncore=2\nhw.ramSize=2048\n' >> "$HOME/.android/avd/recorder-kvm-api35.avd/config.ini"
+          kvm=(sudo -n -u "$(id -un)" -g kvm --)
+          "${kvm[@]}" env "ANDROID_HOME=$ANDROID_HOME" RECORDER_LINUX_DIAGNOSTIC=1 python3 tests/check-recorder-acceleration.py 35
+          export ANDROID_SERIAL=emulator-5554
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          "${kvm[@]}" env "HOME=$HOME" "ANDROID_HOME=$ANDROID_HOME" "$emulator" -avd recorder-kvm-api35 -port 5554 -accel on -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none > /tmp/recorder-kvm-emulator.log 2>&1 &
+          emulator_launcher=$!
+          cleanup() {
+            timeout 10 "$adb" emu kill >/dev/null 2>&1 || true
+            kill "$emulator_launcher" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          ready=0
+          end=$((SECONDS+1200))
+          while ((SECONDS<end)); do
+            kill -0 "$emulator_launcher" 2>/dev/null || { echo 'Emulator exited before readiness'; exit 1; }
+            if test "$(timeout 8 "$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" = 1; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          test "$ready" = 1
+          "$adb" shell getprop ro.build.fingerprint | tee recorder-media-results/guest-fingerprint.txt
+          bash tests/run-recorder-media-checks.sh manager
       - uses: actions/upload-artifact@v4
         if: always()
         with:
