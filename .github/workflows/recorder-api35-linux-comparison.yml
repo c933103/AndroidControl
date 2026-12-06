@@ -6,8 +6,8 @@ on:
 permissions:
   contents: read
 jobs:
-  linux-manager:
-    name: API35 KVM manager, comparison only
+  linux-application-control:
+    name: API35 KVM application control, comparison only
     if: github.ref == 'refs/heads/diagnostics/recorder-api35-linux-dec6'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -43,9 +43,9 @@ jobs:
         run: python3 tests/test-recorder-acceleration.py
       - name: Accept existing Android test SDK licences
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-      - name: Build the same manager and synthetic-media APKs
-        run: ./gradlew -PrecorderMediaTests=true -PrecorderMediaControl=false :manager:assembleDebug :manager:assembleDebugAndroidTest
-      - name: Run unchanged installed manager tests on API35
+      - name: Build the existing application-control and synthetic-media APKs
+        run: ./gradlew -PrecorderMediaTests=true -PrecorderMediaControl=true :manager:assembleDebug :manager:assembleDebugAndroidTest
+      - name: Run unchanged installed application-control tests on API35
         shell: bash
         run: |
           set -euo pipefail
@@ -55,6 +55,7 @@ jobs:
           adb="$ANDROID_HOME/platform-tools/adb"
           image="system-images;android-35;google_apis;x86_64"
           "$sdkmanager" "$image" "emulator" "platform-tools"
+          "$emulator" -version > recorder-media-results/emulator-version.txt 2>&1 || true
           "$adb" start-server
           export ANDROID_AVD_HOME="$RUNNER_TEMP/recorder-kvm-avds"
           mkdir -p "$ANDROID_AVD_HOME"
@@ -85,10 +86,10 @@ jobs:
           done
           test "$ready" = 1
           "$adb" shell getprop ro.build.fingerprint | tee recorder-media-results/guest-fingerprint.txt
-          bash tests/run-recorder-media-checks.sh manager
+          bash tests/run-recorder-media-checks.sh control
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: recorder-api35-linux-manager-diagnostic
+          name: recorder-api35-linux-control-diagnostic
           path: recorder-media-results
           if-no-files-found: warn
