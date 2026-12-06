@@ -75,25 +75,35 @@ def collect(directory, command):
             code = run_instrumentation(command, receipt)
             if recording:
                 try:
-                    diag["stage"] = "analyze"
+                    diag["stage"] = "trace_stat"
                     time.sleep(max(0, 38 - (time.monotonic() - started)))
                     path = p / "fixture.pftrace"
                     size = int(shell("adb","shell","stat","-c","%s",remote).strip())
                     if not 0 < size <= 16 * 1024 * 1024:
                         raise ValueError("trace_size")
+                    diag["stage"] = "trace_pull"
                     shell("adb","pull",remote,str(path),timeout=12)
                     if not 0 < path.stat().st_size <= 16 * 1024 * 1024:
                         raise ValueError("trace_size")
+                    diag["stage"] = "query_prepare"
                     query = p / "report.sql"
                     query.write_text("INCLUDE PERFETTO MODULE android.binder;\n" + (HERE / "summary.sql").read_text())
+                    diag["stage"] = "processor_query"
                     data = shell(str(binary),"-q",str(query),str(path),timeout=20)
+                    diag["stage"] = "summary_parse"
                     rows = parse_summary(data.decode("utf-8"))
                     if not rows:
                         diag.update(status="inconclusive", stage="no_completed_queue_markers")
                     else:
                         diag.update(status="observed", stage="complete", calls=rows)
-                except (OSError, ValueError, subprocess.SubprocessError):
-                    pass
+                except subprocess.TimeoutExpired:
+                    diag["failure_kind"] = "timeout"
+                except subprocess.CalledProcessError as exc:
+                    diag.update(failure_kind="command_failed", exit_code=exc.returncode)
+                except OSError:
+                    diag["failure_kind"] = "io_failed"
+                except ValueError:
+                    diag["failure_kind"] = "invalid_data"
         finally:
             try:
                 shell("adb","shell","rm","-f",remote,timeout=5)

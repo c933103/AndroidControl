@@ -25,6 +25,40 @@ class Collect(unittest.TestCase):
                 self.assertEqual(collect.run_instrumentation(['adb','fixture'],p),4)
                 cmd.assert_called_once_with(['adb','fixture'],timeout=180)
             self.assertEqual(json.loads(p.read_text()),{'exitCode':4,'timedOut':False})
+    def test_analyze_failure_classifies_processor_without_raw_trace_or_stderr(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            values = {
+                ('adb', 'shell', 'getprop', 'ro.kernel.qemu'): b'1',
+                ('adb', 'shell', 'getprop', 'ro.build.version.sdk'): b'35',
+            }
+            def respond(*args, **kw):
+                if args in values:
+                    return values[args]
+                if args[0] == 'curl':
+                    Path(args[-1]).write_bytes(b'fake binary')
+                    return b''
+                if args[:3] == ('adb','shell','stat'):
+                    return b'8'
+                if args[:2] == ('adb','pull'):
+                    Path(args[-1]).write_bytes(b'raw-test')
+                    return b''
+                if Path(args[0]).name == 'trace_processor_shell':
+                    raise subprocess.CalledProcessError(2,args,stderr=b'host-private')
+                return b''
+            with patch.object(collect, 'shell', side_effect=respond), \
+                 patch.object(collect.sys,'platform','darwin'), \
+                 patch.object(collect.os,'uname',return_value=type('Host', (), {'machine':'x86_64'})()), \
+                 patch.object(collect,'PROCESSOR_SHA256',collect.hashlib.sha256(b'fake binary').hexdigest()), \
+                 patch.object(collect.time,'sleep'), \
+                 patch.object(collect,'run_instrumentation',return_value=7) as test:
+                self.assertEqual(collect.collect(root,['adb','test']),7)
+                test.assert_called_once()
+            diag = json.loads((root/'recorder-queue-scheduling.json').read_text())
+            self.assertEqual(diag, {'stage':'processor_query','status':'unavailable',
+                                    'serializer':1,'failure_kind':'command_failed','exit_code':2})
+            self.assertEqual([x.name for x in root.iterdir()], ['recorder-queue-scheduling.json'])
+
     def test_schema_cannot_export_arbitrary_strings(self):
         self.assertRaises(ValueError,collect.parse_summary,"unexpected\nrow\n")
         header = ",".join(sorted(collect.COLUMNS))
