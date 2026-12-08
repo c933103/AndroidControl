@@ -49,7 +49,8 @@ with tempfile.TemporaryDirectory() as directory:
             assert calls == [['/synthetic-sdk/emulator/emulator', '-accel-check']]
             accepted = True
             try:
-                exec(gate, {})
+                with patch.object(m.sys, 'argv', ['gate', '35', 'integration', '1']):
+                    exec(gate, {})
             except AssertionError:
                 accepted = False
             assert accepted == allowed, name
@@ -60,7 +61,8 @@ with tempfile.TemporaryDirectory() as directory:
             if content is not None:
                 path.write_text(content)
             try:
-                exec(gate, {})
+                with patch.object(m.sys, 'argv', ['gate', '35', 'integration', '1']):
+                    exec(gate, {})
                 raise RuntimeError('Gate accepted ' + name)
             except (AssertionError, FileNotFoundError, json.JSONDecodeError):
                 print('PASS gate-' + name)

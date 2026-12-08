@@ -2,13 +2,18 @@
 
 The independent `Recorder synthetic media` API33/API35 workflow runs only
 `RecorderMediaInstrumentation` through `tests/run-recorder-media-checks.sh`.
-It installs debug/test APKs without granting permissions, uses Linux software emulation on API33 and native macOS virtualization on API35
-without host KVM permission changes, and performs no root, settings, privileged
+It installs debug/test APKs without granting permissions, uses native macOS
+virtualization on both APIs without host KVM permission changes, and performs no root, settings, privileged
 service, telephone, microphone or foreground recording service operations.
 The original general runtime harness and workflow remain unchanged. The build-only `-PrecorderMediaTests=true` option selects the synthetic runner;
 the general regression runner remains the default. The generated instrumentation
 declaration exists only in the test APK; production components,
 signing configuration, permissions and service exposure remain unchanged.
+
+The normal matrix keeps the three HVF rows, including the API33 host update
+in #26. The separate pinned API35 KVM decoder comparison still requires
+existing Linux access and its two-CPU runtime identity; it cannot satisfy the
+normal integration matrix.
 
 ## Eleven required cases per API
 
@@ -42,6 +47,23 @@ outputs are exported; partial/empty negative files remain test-cache data.
 The report records failures and already completed cases even if a later case
 fails. Evidence is bound to the exact workflow head/merge tree; old artifacts do
 not establish a new head. No real-user logs or app data are collected.
+
+If an already-created encoder fails, the synthetic runner writes one
+`encoderFailure` snapshot before releasing it. It records queued PCM frames,
+input and output end-of-stream flags, config and media output counts, bytes,
+unavailable-buffer polls, format changes, and aggregate/maximum phase timings.
+It includes no media, timestamps from a call, or per-buffer logging. If encoder
+allocation itself fails, the existing create-request checkpoint and bounded
+codec log remain the evidence; the absence of a snapshot is not proof of no
+failure.
+
+The encoder phases distinguish acquiring the input buffer, computing/writing
+PCM, and the native queue call. Read total wall time alongside sampled thread
+CPU time: a large difference can include blocking or descheduling; it does not
+identify which one without corroboration. `cpuSamples < calls` means only a
+partial CPU sum is available, not that the missing calls consumed zero CPU.
+The PCM, buffer boundaries, timestamps, media gates and existing timeouts are
+unchanged.
 
 Implementation validation is pending until the first exact-head hosted run; local
 Android SDK compilation alone is not an emulator pass.
@@ -234,6 +256,23 @@ At that increment exitCode/timedOut was recorded before diagnostics with180s tot
 that total policy is superseded explicitly by phase supervision below;
 the shell still exits with the original failure. Missing trace is not acceptance.
 
+
+## API33 runner change after boot failure
+
+In exact run 47588409429, attempt 1 API33 failed before building the APK due to
+HTTP 429 on Maven metadata. Attempt 2 built both APKs but stopped before device
+readiness: the Linux software launcher reported unsupported software emulation
+and did not reach the Android boot gate. Neither attempt executed the installed
+media tests. Do not force unsupported software emulation or change /dev/kvm
+permissions to continue this lane.
+
+API33 now uses the same standard Intel macOS runner and explicit `-accel on`
+as the API35 lanes. Both API families require a read-only HVF capability
+receipt bound to the installed SDK check before APK installation; a receipt
+from the other API cannot count. The target API, image family, x86_64
+architecture, signing/build configuration, app variants, samples, checks and
+all time budgets are unchanged. General App/Android CI workflows and the
+API35 codec diagnosis are unaffected. A hosted pass remains necessary.
 
 ### Explicit startup/execution supervision (PR32 recovery)
 

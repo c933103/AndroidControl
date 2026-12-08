@@ -128,6 +128,9 @@ jobs:
       - name: Check component source licences and attribution
         run: python3 tests/check-component-licenses.py
 
+      - name: Test built-in shell supervisor process cleanup
+        run: python3 tests/test-built-in-shell-supervisor.py
+
       - name: Check AppOps locale resources
         run: python3 tests/check-appops-i18n.py
 

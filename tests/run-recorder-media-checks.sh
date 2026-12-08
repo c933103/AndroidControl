@@ -22,14 +22,20 @@ mkdir -p "$results"
 [[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]] || { echo 'Emulator required'; exit 1; }
 sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 [[ "$sdk" == 33 || "$sdk" == 35 ]] || { echo "Unsupported test API: $sdk"; exit 1; }
-if [[ "$sdk" == 35 ]]; then
-    python3 - <<'ACCEL'
+python3 - "$sdk" "$media_mode" "${3:-1}" <<'ACCEL'
 import json
 from pathlib import Path
+import sys
 capability = json.loads(Path('recorder-media-results/acceleration.json').read_text())
-assert capability.get('usable') is True and capability.get('requestedMode') == 'on', 'API35 acceleration not verified'
+sdk, media_mode, cpus = sys.argv[1:]
+linux_decoder = (sdk, media_mode, cpus) == ('35', 'decoder-only', '2')
+assert cpus == '1' or linux_decoder, 'Unsupported recorder runtime profile'
+expected_host, expected_hypervisor = ('Linux', 'kvm') if linux_decoder else ('Darwin', 'hvf')
+assert (capability.get('usable') is True and capability.get('required') is True
+        and capability.get('requestedMode') == 'on' and capability.get('requestedApi') == sdk
+        and capability.get('hostSystem') == expected_host and capability.get('hostArch') == 'x86_64'
+        and capability.get('hypervisor') == expected_hypervisor), 'Synthetic-media acceleration not verified for installed API'
 ACCEL
-fi
 # Fail closed before media if exact package/guest identity cannot be retained.
 python3 tests/recorder-runtime-identity.py "$sdk" "${3:-1}"
 shopt -s nullglob
@@ -117,4 +123,3 @@ if [[ "$status" != 0 ]]; then
     python3 tests/collect-recorder-anr.py "$runner_class" || true
 fi
 exit "$status"
-

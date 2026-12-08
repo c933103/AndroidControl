@@ -42,7 +42,7 @@ branch = 'refs/heads/diagnostic/recorder-aac-decode-832ac432'
 assert f"fromJSON(github.ref == '{branch}' &&" in matrix_text
 comparison, normal = [json.loads(value) for value in re.findall(r"'(\[.*?\])'", matrix_text)]
 assert normal == [
-    dict(api=33, runner='ubuntu-latest', **{'acceleration-options': '', 'artifact-suffix': ''}, application='manager', mode='integration'),
+    dict(api=33, runner='macos-15-intel', **{'acceleration-options': '-accel on', 'artifact-suffix': ''}, application='manager', mode='integration'),
     dict(api=35, runner='macos-15-intel', **{'acceleration-options': '-accel on', 'artifact-suffix': ''}, application='manager', mode='integration'),
     dict(api=35, runner='macos-15-intel', **{'acceleration-options': '-accel on', 'artifact-suffix': '-application-control'}, application='control', mode='integration'),
 ]
@@ -53,4 +53,4 @@ assert f"emulator-build: ${{{{ github.ref == '{branch}' && '16428233' || '' }}}}
 assert f"RECORDER_EMULATOR_COMPARISON: ${{{{ github.ref == '{branch}' && '37.2.12-kvm2' || '' }}}}" in workflow
 assert 'timeout-minutes: 45' in workflow
 assert 'target: google_apis' in workflow and 'arch: x86_64' in workflow
-print('PASS exact existing-access KVM decoder scope, pinned emulator and unchanged normal matrix')
+print('PASS exact existing-access KVM decoder scope, pinned emulator and HVF integration matrix')

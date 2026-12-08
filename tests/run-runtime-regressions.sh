@@ -98,6 +98,7 @@ adb install "$test_dir/browser-aligned.apk"
 apk_path=$(adb shell pm path "$package" | sed 's/^package://' | tr -d '\r')
 adb shell "${apk_path%/*}/lib/x86_64/libshizuku.so --apk=$apk_path"
 adb logcat -c
+run_phase built-in-terminal || result=1
 run_phase display || result=1
 adb shell dumpsys activity activities > runtime-results/activities.txt
 adb shell dumpsys display > runtime-results/displays.txt
@@ -135,6 +136,7 @@ server_pid=$(adb shell pidof androidcontrol_server | tr -d '\r') || true
 if [[ -n "$server_pid" ]]; then adb shell kill "$server_pid"; fi
 adb shell am force-stop "$package"
 adb shell "${apk_path%/*}/lib/x86_64/libshizuku.so --apk=$apk_path"
+run_phase built-in-terminal-root || result=1
 run_phase root-display || result=1
 adb logcat -d -s AndroidControlService > runtime-results/surface-control-log.txt
 if grep -q 'Portrait surface bounds refresh failed' runtime-results/surface-control-log.txt; then
