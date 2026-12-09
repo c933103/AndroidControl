@@ -94,15 +94,17 @@ jobs:
               "7cdf747a03c1d96fef5b0a3d2b7293883fa5b7d7",
               [
                   (
-                      '            for (newTask in listOf(true, false)) {\n                shell("am broadcast -a org.androidcontrol.regression.WEB_LINK',
+                      "            for (newTask in listOf(true, false)) {\n                shell(\"am broadcast -a org.androidcontrol.regression.WEB_LINK -p ${fixturePackage} --es url http://127.0.0.1:${server.localPort}/redirect --ez new_task $newTask\")",
                       '''            for (newTask in listOf(false, true)) {
                           fun mark(stage: String) = android.util.Log.i("FocusTrial",
                               "case=new-task:$newTask stage=$stage uptime-ms=${SystemClock.uptimeMillis()}")
                           // Ensure any earlier setup bridge is outside the original guard, then open
                           // the same-task browser from the focused virtual app using the normal path.
                           if (!newTask) SystemClock.sleep(2200)
+                          // The separate history case retains the original redirect.
+                          val route = if (newTask) "/redirect" else "/one"
                           mark("browser-open-request")
-                          shell("am broadcast -a org.androidcontrol.regression.WEB_LINK''',
+                          shell("am broadcast -a org.androidcontrol.regression.WEB_LINK -p ${fixturePackage} --es url http://127.0.0.1:${server.localPort}$route --ez new_task $newTask")''',
                   ),
                   (
                       "                awaitState(\"Target web link did not open in the portrait WebView (newTask=$newTask)\") {\n                    url()?.endsWith(\"/one\") == true\n                }\n                tapLink(\"next\")\n                awaitState(\"Web link escaped the embedded view\") { url()?.endsWith(\"/two\") == true }\n                runOnMainSync { activity.onBackPressed() }\n                awaitState(\"Web Back did not retain page history\") { url()?.endsWith(\"/one\") == true }\n                if (newTask) {",
