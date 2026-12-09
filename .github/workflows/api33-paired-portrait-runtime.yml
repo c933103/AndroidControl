@@ -13,8 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - lane: master
-            revision: ad95a8ae5756dbe10e01166251c4a37640f0894f
+          - lane: transparent-focus-bridge
+            revision: 52c538c05ce0e4b0732a2f763e16d0d3fcf9c84a
           - lane: recorder-candidate
             revision: 7da502739520466154e53e6e6825357ff162be2e
     env:
