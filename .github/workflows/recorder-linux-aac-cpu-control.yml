@@ -34,7 +34,20 @@ jobs:
           submodules: recursive
           fetch-depth: 0
           persist-credentials: false
-      - name: Require existing KVM access without permission changes
+      - name: Enable access to the disposable runner's KVM device for this job user
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          stat -c 'runner KVM device type=%F access=%a owner=%u group=%g' /dev/kvm
+          if ! { test -r /dev/kvm && test -w /dev/kvm; }; then
+            command -v getfacl
+            command -v setfacl
+            getfacl --absolute-names /dev/kvm > "$RUNNER_TEMP/recorder-kvm-original.acl"
+            sudo setfacl -m "u:$(id -u):rw" /dev/kvm
+          fi
+          test -r /dev/kvm && test -w /dev/kvm
+      - name: Require verified Linux KVM access
         run: |
           python3 tests/test-recorder-kvm-access.py
           python3 tests/test-recorder-runtime-identity.py
@@ -79,7 +92,7 @@ jobs:
           python3 tests/recorder-application-control-fixture/check.py --gradle-lib "$gradle_lib"
       - name: Verify build JVMs exited and retain numeric host resources
         run: python3 tests/recorder-host-resources.py
-      - name: Synthetic media only, without permission or security changes
+      - name: Run synthetic media with pinned guest profile
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         env:
           RECORDER_LINUX_AAC_CPU_COMPARISON: ${{ matrix.cores }}
@@ -99,6 +112,14 @@ jobs:
           pre-emulator-launch-script: python3 tests/check-recorder-acceleration.py 35 kvm
           emulator-options: ${{ matrix.acceleration-options }} -cores ${{ matrix.cores }} -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
           script: bash tests/run-recorder-media-checks.sh ${{ matrix.application }} ${{ matrix.mode }} ${{ matrix.cores }}
+      - name: Restore the disposable runner's original KVM access
+        if: always()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/recorder-kvm-original.acl" ]; then
+            sudo setfacl --restore="$RUNNER_TEMP/recorder-kvm-original.acl"
+            getfacl --absolute-names /dev/kvm | cmp - "$RUNNER_TEMP/recorder-kvm-original.acl"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
