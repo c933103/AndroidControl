@@ -185,6 +185,21 @@ jobs:
                               }''',
                       ),
                       (
+                          'PortraitFocusBridgeAdmission.RootEvidence(type.getField("taskId").getInt(info),\n                    isBridge("topActivity"), isBridge("baseActivity"))',
+                          '''val rootEvidence = PortraitFocusBridgeAdmission.RootEvidence(
+                                  type.getField("taskId").getInt(info), isBridge("topActivity"), isBridge("baseActivity"))
+                              if (rootEvidence.topIsBridge == null || rootEvidence.baseIsBridge == null) {
+                                  val activeCount = runCatching { type.getField("numActivities").getInt(info) }.getOrNull()
+                                  val running = runCatching { type.getField("isRunning").getBoolean(info) }.getOrNull()
+                                  val visible = runCatching { type.getField("visible").getBoolean(info) }.getOrNull()
+                                  val leaves = runCatching { (type.getField("childTaskIds").get(info) as? IntArray)?.size }.getOrNull()
+                                  android.util.Log.d("AndroidControlService", "FocusDecision unknownRoot previous="+
+                                      (rootEvidence.taskId == previous.rootTaskId)+" activeCount="+activeCount+
+                                      " running="+running+" visible="+visible+" leafCount="+leaves)
+                              }
+                              rootEvidence''',
+                      ),
+                      (
                           'PortraitFocusBridgeAdmission.confirmsPreviousBridgeAbsent(previous.rootTaskId, evidence)\n        }.getOrDefault(false)',
                           '''val absent = PortraitFocusBridgeAdmission.confirmsPreviousBridgeAbsent(previous.rootTaskId, evidence)
                       android.util.Log.d("AndroidControlService",
