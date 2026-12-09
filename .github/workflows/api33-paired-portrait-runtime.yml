@@ -164,6 +164,52 @@ jobs:
                   ),
               ],
           )
+          import os
+          if os.environ["TARGET_REVISION"] == "d1a75f1128ee13e25423216c12283176d750113b":
+              patch(
+                  "manager/src/main/java/org/androidcontrol/app/control/AndroidControlService.kt",
+                  "b6d2f9a7ceca72ac798be711425ce4286daf8784",
+                  [
+                      (
+                          'previous.displayId) as? List<*> ?: return@runCatching false',
+                          '''previous.displayId) as? List<*> ?: run {
+                              android.util.Log.d("AndroidControlService", "FocusDecision rootInventory=missing")
+                              return@runCatching false
+                          }''',
+                      ),
+                      (
+                          'val info = rawRoot ?: return@runCatching false',
+                          '''val info = rawRoot ?: run {
+                                  android.util.Log.d("AndroidControlService", "FocusDecision rootEntry=missing")
+                                  return@runCatching false
+                              }''',
+                      ),
+                      (
+                          'PortraitFocusBridgeAdmission.confirmsPreviousBridgeAbsent(previous.rootTaskId, evidence)\n        }.getOrDefault(false)',
+                          '''val absent = PortraitFocusBridgeAdmission.confirmsPreviousBridgeAbsent(previous.rootTaskId, evidence)
+                      android.util.Log.d("AndroidControlService",
+                          "FocusDecision inventory="+evidence.size+" previousRootSeen="+
+                              evidence.any { it.taskId == previous.rootTaskId }+" knownBridge="+
+                              evidence.count { it.topIsBridge == true || it.baseIsBridge == true }+
+                              " unknownTop="+evidence.count { it.topIsBridge == null }+
+                              " unknownBase="+evidence.count { it.baseIsBridge == null }+" absent="+absent)
+                      absent
+                  }.onFailure { error ->
+                      android.util.Log.d("AndroidControlService", "FocusDecision proofError="+error.javaClass.simpleName)
+                  }.getOrDefault(false)''',
+                      ),
+                      (
+                          '                if (actualRoot != desiredRoot && hostToken != null &&\n',
+                          '''                if (actualRoot != desiredRoot && elapsed in 0L..PortraitFocusBridgeAdmission.RETRY_GUARD_MS) {
+                              android.util.Log.d("AndroidControlService", "FocusDecision elapsed="+elapsed+
+                                  " sameSession="+sameSession+" oppositeDisplay="+oppositeDisplay+
+                                  " previousRootFocused="+previousRootVerified+" absent="+previousBridgeAbsent)
+                          }
+                          if (actualRoot != desiredRoot && hostToken != null &&
+          ''',
+                      ),
+                  ],
+              )
           PY_INSTRUMENT
           bash tests/run-portrait-checks.sh
           build_exact candidate :manager:assembleDebug :manager:assembleDebugAndroidTest
@@ -186,7 +232,7 @@ jobs:
                   InputDispatcher InputManager-JNI > "$fifo" &
               source_pid=$!
               awk '
-                  /FocusTrial: (case=new-task:|target=org[.]androidcontrol[.]regression[.]target )|PortraitFocusActivity|Portrait focus requested=|Portrait bridge prior reversal confirmed settled|occlusion by org[.]androidcontrol[.]app\/|Dropping untrusted touch event due to org[.]androidcontrol[.]app\// {
+                  /FocusTrial: (case=new-task:|target=org[.]androidcontrol[.]regression[.]target )|PortraitFocusActivity|FocusDecision |Portrait focus requested=|Portrait bridge prior reversal confirmed settled|occlusion by org[.]androidcontrol[.]app\/|Dropping untrusted touch event due to org[.]androidcontrol[.]app\// {
                       sub(/, applicationInfo[.]token=.*/, "")
                       if (n++ < 360) print
                   }
