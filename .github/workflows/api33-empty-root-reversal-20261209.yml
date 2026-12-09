@@ -110,11 +110,12 @@ jobs:
               [
                   (
                       "            for (newTask in listOf(true, false)) {\n                shell(\"am broadcast -a org.androidcontrol.regression.WEB_LINK -p ${fixturePackage} --es url http://127.0.0.1:${server.localPort}/redirect --ez new_task $newTask\")",
-                      '''            for (newTask in listOf(false, true)) {
+                      '''            for (newTask in listOf(true, false)) {
                           fun mark(stage: String) = android.util.Log.i("FocusTrial",
                               "case=new-task:$newTask stage=$stage uptime-ms=${SystemClock.uptimeMillis()}")
-                          // Ensure any earlier setup bridge is outside the original guard, then open
-                          // the same-task browser from the focused virtual app using the normal path.
+                          // Complete the independent new-task navigation and first tap first. This
+                          // warms the actual in-process WebView through the public flow, then allows
+                          // that bridge's guard to expire before measuring the same-task reversal.
                           if (!newTask) SystemClock.sleep(2200)
                           // The separate history case retains the original redirect.
                           val route = if (newTask) "/redirect" else "/one"
