@@ -1,0 +1,65 @@
+{
+  "run": 48229253615,
+  "recording": "Android13 guest monotonic logcat, real fixture DOWN/UP",
+  "limits": "Two cases per lane. All taps followed the fixture's focus readiness; no drop reproduced. Callback removal is a window lifecycle witness, not a callback-cause assertion.",
+  "results": {
+    "control": {
+      "artifactSha256": "c4354767c3558c9ba9f746c278914f4c1a89d5f59e308db6e82c424e40f3c1cd",
+      "cases": {
+        "true": {
+          "closeToBridgeMs": 22,
+          "bridgeToWindowCallbackRemovalMs": 171,
+          "closeToFirstDownMs": 337,
+          "closeToFirstUpMs": 339,
+          "closeToTapInjectionMs": 325,
+          "previousBridgeStartToCloseMs": 4294,
+          "previousBridgeCleanupToCloseMs": 4160,
+          "previousBridgeStartToCurrentStartMs": 4316,
+          "firstRequestedRootAtClose": 21,
+          "initialActualRootAtClose": 20
+        },
+        "false": {
+          "closeToBridgeMs": 1469,
+          "bridgeToWindowCallbackRemovalMs": 95,
+          "closeToFirstDownMs": 1646,
+          "closeToFirstUpMs": 1647,
+          "closeToTapInjectionMs": 1634,
+          "previousBridgeStartToCloseMs": 835,
+          "previousBridgeCleanupToCloseMs": 702,
+          "previousBridgeStartToCurrentStartMs": 2304,
+          "firstRequestedRootAtClose": 21,
+          "initialActualRootAtClose": 20
+        }
+      }
+    },
+    "alpha": {
+      "artifactSha256": "8fc6612492efa65acd24307b4a3925ce9396327f3091da78ef24527f2eb3185c",
+      "cases": {
+        "true": {
+          "closeToBridgeMs": 110,
+          "bridgeToWindowCallbackRemovalMs": 1575,
+          "closeToFirstDownMs": 1949,
+          "closeToFirstUpMs": 1953,
+          "closeToTapInjectionMs": 1926,
+          "previousBridgeStartToCloseMs": 5512,
+          "previousBridgeCleanupToCloseMs": 3919,
+          "previousBridgeStartToCurrentStartMs": 5622,
+          "firstRequestedRootAtClose": 21,
+          "initialActualRootAtClose": 20
+        },
+        "false": {
+          "closeToBridgeMs": 61,
+          "bridgeToWindowCallbackRemovalMs": 1558,
+          "closeToFirstDownMs": 1678,
+          "closeToFirstUpMs": 1681,
+          "closeToTapInjectionMs": 1665,
+          "previousBridgeStartToCloseMs": 2691,
+          "previousBridgeCleanupToCloseMs": 1141,
+          "previousBridgeStartToCurrentStartMs": 2752,
+          "firstRequestedRootAtClose": 21,
+          "initialActualRootAtClose": 20
+        }
+      }
+    }
+  }
+}
