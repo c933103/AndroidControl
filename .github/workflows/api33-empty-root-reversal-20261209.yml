@@ -1,4 +1,4 @@
-name: API33 matched short-window reversal with empty-root proof
+name: API33 matched short-window reversal on unchanged PR source
 on:
   push:
     branches: [diagnostics/portrait-api33-empty-root-test-20261209]
@@ -14,7 +14,7 @@ jobs:
       matrix:
         include:
           - lane: settled-reversal-candidate
-            revision: d1a75f1128ee13e25423216c12283176d750113b
+            revision: 1c2c5b1295bdd61ce545d769ea6e59e83fe2760f
           - lane: current-master
             revision: ad95a8ae5756dbe10e01166251c4a37640f0894f
     env:
@@ -164,95 +164,11 @@ jobs:
                   ),
               ],
           )
-          import os
-          if os.environ["TARGET_REVISION"] == "d1a75f1128ee13e25423216c12283176d750113b":
-              patch(
-                  "manager/src/main/java/org/androidcontrol/app/control/AndroidControlService.kt",
-                  "b6d2f9a7ceca72ac798be711425ce4286daf8784",
-                  [
-                      (
-                          '    private fun bridgeTaskIsConfirmedAbsent(',
-                          """              // Android 13 counts non-finishing activities across the entire root. Its
-              // empty multi-window containers can have leaf slots but no app task.
-              // Unknown identity alone must never count as absence.
-              private fun isEmptyAnonymousRoot(info: Any, rootId: Int, previousRootId: Int): Boolean {
-                  if (android.os.Build.VERSION.SDK_INT != 33 || rootId <= 0 || rootId == previousRootId) return false
-                  return runCatching {
-                      val type = info.javaClass
-                      val ids = type.getField("childTaskIds").get(info) as? IntArray ?: return@runCatching false
-                      val names = type.getField("childTaskNames").get(info) as? Array<*> ?: return@runCatching false
-                      type.getField("topActivityType").getInt(info) == 0 &&
-                          type.getField("numActivities").getInt(info) == 0 &&
-                          !type.getField("isRunning").getBoolean(info) &&
-                          !type.getField("visible").getBoolean(info) &&
-                          ids.size >= 2 && ids.size == names.size && ids.toSet().size == ids.size &&
-                          ids.all { it > 0 && it != rootId && it != previousRootId } &&
-                          names.all { it == "unknown" }
-                  }.getOrDefault(false)
-              }
-
-              private fun bridgeTaskIsConfirmedAbsent(""",
-                      ),
-                      (
-                          'previous.displayId) as? List<*> ?: return@runCatching false',
-                          '''previous.displayId) as? List<*> ?: run {
-                              android.util.Log.d("AndroidControlService", "FocusDecision rootInventory=missing")
-                              return@runCatching false
-                          }''',
-                      ),
-                      (
-                          'val info = rawRoot ?: return@runCatching false',
-                          '''val info = rawRoot ?: run {
-                                  android.util.Log.d("AndroidControlService", "FocusDecision rootEntry=missing")
-                                  return@runCatching false
-                              }''',
-                      ),
-                      (
-                          'PortraitFocusBridgeAdmission.RootEvidence(type.getField("taskId").getInt(info),\n                    isBridge("topActivity"), isBridge("baseActivity"))',
-                          '''val rootEvidence = PortraitFocusBridgeAdmission.RootEvidence(
-                                  type.getField("taskId").getInt(info), isBridge("topActivity"), isBridge("baseActivity"))
-                              if (rootEvidence.topIsBridge == null || rootEvidence.baseIsBridge == null) {
-                                  val activeCount = runCatching { type.getField("numActivities").getInt(info) }.getOrNull()
-                                  val running = runCatching { type.getField("isRunning").getBoolean(info) }.getOrNull()
-                                  val visible = runCatching { type.getField("visible").getBoolean(info) }.getOrNull()
-                                  val leaves = runCatching { (type.getField("childTaskIds").get(info) as? IntArray)?.size }.getOrNull()
-                                  android.util.Log.d("AndroidControlService", "FocusDecision unknownRoot previous="+
-                                      (rootEvidence.taskId == previous.rootTaskId)+" activeCount="+activeCount+
-                                      " running="+running+" visible="+visible+" leafCount="+leaves)
-                              }
-                              if (rootEvidence.topIsBridge == null && rootEvidence.baseIsBridge == null &&
-                                  isEmptyAnonymousRoot(info, rootEvidence.taskId, previous.rootTaskId)) {
-                                  android.util.Log.d("AndroidControlService", "FocusDecision anonymousEmptyRoot=true")
-                                  PortraitFocusBridgeAdmission.RootEvidence(rootEvidence.taskId, false, false)
-                              } else rootEvidence''',
-                      ),
-                      (
-                          'PortraitFocusBridgeAdmission.confirmsPreviousBridgeAbsent(previous.rootTaskId, evidence)\n        }.getOrDefault(false)',
-                          '''val absent = PortraitFocusBridgeAdmission.confirmsPreviousBridgeAbsent(previous.rootTaskId, evidence)
-                      android.util.Log.d("AndroidControlService",
-                          "FocusDecision inventory="+evidence.size+" previousRootSeen="+
-                              evidence.any { it.taskId == previous.rootTaskId }+" knownBridge="+
-                              evidence.count { it.topIsBridge == true || it.baseIsBridge == true }+
-                              " unknownTop="+evidence.count { it.topIsBridge == null }+
-                              " unknownBase="+evidence.count { it.baseIsBridge == null }+" absent="+absent)
-                      absent
-                  }.onFailure { error ->
-                      android.util.Log.d("AndroidControlService", "FocusDecision proofError="+error.javaClass.simpleName)
-                  }.getOrDefault(false)''',
-                      ),
-                      (
-                          '                if (actualRoot != desiredRoot && hostToken != null &&\n',
-                          '''                if (actualRoot != desiredRoot && elapsed in 0L..PortraitFocusBridgeAdmission.RETRY_GUARD_MS) {
-                              android.util.Log.d("AndroidControlService", "FocusDecision elapsed="+elapsed+
-                                  " sameSession="+sameSession+" oppositeDisplay="+oppositeDisplay+
-                                  " previousRootFocused="+previousRootVerified+" absent="+previousBridgeAbsent)
-                          }
-                          if (actualRoot != desiredRoot && hostToken != null &&
-          ''',
-                      ),
-                  ],
-              )
           PY_INSTRUMENT
+          git diff --exit-code -- manager/src/main
+          if [ "$TARGET_REVISION" = "1c2c5b1295bdd61ce545d769ea6e59e83fe2760f" ]; then
+            test "$(git hash-object manager/src/main/java/org/androidcontrol/app/control/AndroidControlService.kt)" = "1ddc7b11236d92099045a2ce2ca57869d597224f"
+          fi
           bash tests/run-portrait-checks.sh
           build_exact candidate :manager:assembleDebug :manager:assembleDebugAndroidTest
           mkdir -p runtime-results
@@ -396,7 +312,6 @@ jobs:
           lane=os.environ['FOCUS_LANE']
           if lane=='settled-reversal-candidate':
               assert len(early)==1 and gap < 2000,(early,age,gap)
-              assert any("FocusDecision anonymousEmptyRoot=true" in row for row in lines[close+1:early[0]]), "The same-task trial did not exercise the empty-root discriminator"
           else:
               assert lane=='current-master' and not early and gap >= 2000,(lane,early,age,gap)
           result=f"matched_opportunity=exercised lane={lane} open_age_ms={age} bridge_gap_ms={gap} close_to_start_ms={latency}"
@@ -413,6 +328,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: api33-matched-short-reversal-${{ matrix.lane }}
+          name: api33-pr-head-matched-reversal-${{ matrix.lane }}
           path: runtime-results
           if-no-files-found: warn
