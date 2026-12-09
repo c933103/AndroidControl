@@ -15,7 +15,7 @@ args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
 source = args.source or root / 'manager/src/main/java/org/androidcontrol/app/ShizukuManagerProvider.kt'
 # Only Android/Shizuku imports are replaced. The complete production class,
-# real CountDownLatch and its unchanged five-second timeout are compiled.
+# real JVM concurrency and its unchanged five-second timeout are compiled.
 production = '\n'.join(line for line in source.read_text().splitlines()
                        if not line.startswith('package ') and
                        not (line.startswith('import ') and not line.startswith('import java.')))

@@ -18,3 +18,8 @@ javac -d "$test_classes" \
   tests/compat-overrides-fixture/TargetCompatJournalTest.java
 java -cp "$test_classes" org.androidcontrol.app.control.TargetCompatOverridesTest
 java -cp "$test_classes" org.androidcontrol.app.control.TargetCompatJournalTest
+
+javac -d "$test_classes" \
+  manager/src/main/java/org/androidcontrol/app/control/PortraitFocusBridgeAdmission.java \
+  tests/PortraitFocusBridgeAdmissionTest.java
+java -cp "$test_classes" org.androidcontrol.app.control.PortraitFocusBridgeAdmissionTest
