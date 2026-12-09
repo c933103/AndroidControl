@@ -122,6 +122,11 @@
             android:name=".adb.AdbPairingTutorialActivity"
             android:label="@string/adb_pairing" />
         <activity
+            android:name=".shell.BuiltInShellActivity"
+            android:exported="false"
+            android:label="@string/built_in_shell_title"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".shell.ShellTutorialActivity"
             android:label="@string/home_terminal_title" />
         <activity

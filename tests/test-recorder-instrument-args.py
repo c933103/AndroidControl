@@ -42,7 +42,7 @@ branch = 'refs/heads/diagnostic/recorder-aac-decode-832ac432'
 assert f"fromJSON(github.ref == '{branch}' &&" in matrix_text
 comparison, normal = [json.loads(value) for value in re.findall(r"'(\[.*?\])'", matrix_text)]
 assert normal == [
-    dict(api=33, runner='ubuntu-latest', **{'acceleration-options': '', 'artifact-suffix': ''}, application='manager', mode='integration'),
+    dict(api=33, runner='macos-15-intel', **{'acceleration-options': '-accel on', 'artifact-suffix': ''}, application='manager', mode='integration'),
     dict(api=35, runner='macos-15-intel', **{'acceleration-options': '-accel on', 'artifact-suffix': ''}, application='manager', mode='integration'),
     dict(api=35, runner='macos-15-intel', **{'acceleration-options': '-accel on', 'artifact-suffix': '-application-control'}, application='control', mode='integration'),
 ]

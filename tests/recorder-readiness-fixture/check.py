@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory(prefix='recorder-ready-') as directory:
                     '-no-stdlib', '-no-reflect', '-jvm-target', '17', '-classpath', str(stdlib),
                     '-d', str(classes), str(source), str(progress), *map(str, fixture.glob('*.kt'))], check=True)
     failed = []
-    for case in ('ready', 'idle-failure', 'diagnostic', 'decode-progress', 'decoder-only', 'invalid-mode', 'invalid-nonce'):
+    for case in ('ready', 'idle-failure', 'diagnostic', 'decode-progress', 'encode-progress', 'decoder-only', 'invalid-mode', 'invalid-nonce'):
         result = subprocess.run(['java', '-cp', f'{classes}:{stdlib}', 'org.androidcontrol.app.regression.ProbeKt', case], capture_output=True, text=True, timeout=10)
         if result.returncode:
             failed.append(case)
@@ -95,7 +95,7 @@ matrix_text = workflow.split('include: >-', 1)[1].split('    runs-on:', 1)[0]
 assert "fromJSON(github.ref == 'refs/heads/diagnostic/recorder-aac-decode-832ac432' &&" in matrix_text
 comparison, rows = [json.loads(value) for value in re.findall(r"'(\[.*?\])'", matrix_text)]
 assert rows == [
-    dict(api=33, runner='ubuntu-latest', **{'acceleration-options': '', 'artifact-suffix': ''}, application='manager', mode='integration'),
+    dict(api=33, runner='macos-15-intel', **{'acceleration-options': '-accel on', 'artifact-suffix': ''}, application='manager', mode='integration'),
     dict(api=35, runner='macos-15-intel', **{'acceleration-options': '-accel on', 'artifact-suffix': ''}, application='manager', mode='integration'),
     dict(api=35, runner='macos-15-intel', **{'acceleration-options': '-accel on', 'artifact-suffix': '-application-control'}, application='control', mode='integration'),
 ]

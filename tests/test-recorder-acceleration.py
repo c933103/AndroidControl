@@ -30,40 +30,67 @@ import tempfile
 from unittest.mock import patch
 
 gate = Path(__file__).with_name('run-recorder-media-checks.sh').read_text().split("<<'ACCEL'\n", 1)[1].split('\nACCEL', 1)[0]
+def allowed_for(installed_sdk, mode='integration'):
+    with patch.object(m.sys, 'argv', ['gate', installed_sdk, mode]):
+        try:
+            exec(gate, {})
+        except (AssertionError, FileNotFoundError, json.JSONDecodeError):
+            return False
+    return True
+
+
 with tempfile.TemporaryDirectory() as directory:
     previous = os.getcwd()
     os.chdir(directory)
     try:
-        for name, code, output, allowed in (
-            ('probe-success', 0, b'accel:\n0\nHypervisor.Framework OS X Version 15.0\naccel\n', True),
-            ('probe-failure', 1, b'accel:\n8\nHypervisor.Framework unavailable\naccel\n', False),
-            ('probe-partial', 0, b'accel:\n0\nHypervisor.Framework', False),
+        for api in ('33', '35'):
+            for name, code, output, allowed in (
+                ('probe-success', 0, b'accel:\n0\nHypervisor.Framework OS X Version 15.0\naccel\n', True),
+                ('probe-failure', 1, b'accel:\n8\nHypervisor.Framework unavailable\naccel\n', False),
+                ('probe-partial', 0, b'accel:\n0\nHypervisor.Framework', False),
+            ):
+                calls = []
+
+                def fake_run(args, **kwargs):
+                    calls.append(args)
+                    assert kwargs == dict(capture_output=True, timeout=15)
+                    return type('Result', (), dict(returncode=code, stdout=output))()
+
+                with patch.object(m.platform, 'system', return_value='Darwin'), patch.object(m.platform, 'machine', return_value='x86_64'), patch.dict(m.os.environ, {'ANDROID_HOME': '/synthetic-sdk'}), patch.object(m.subprocess, 'run', fake_run), patch.object(m.sys, 'argv', ['script', api]), contextlib.redirect_stdout(io.StringIO()):
+                    assert m.main() == (0 if allowed else 1)
+                assert calls == [['/synthetic-sdk/emulator/emulator', '-accel-check']]
+                assert allowed_for(api) == allowed, (api, name)
+                assert not allowed_for('35' if api == '33' else '33'), (api, 'wrong SDK')
+                print('PASS', api, name)
+
+        for api, host, arch in (('32', 'Darwin', 'x86_64'), ('33', 'Linux', 'x86_64'), ('35', 'Darwin', 'arm64')):
+            with patch.object(m.platform, 'system', return_value=host), patch.object(m.platform, 'machine', return_value=arch), patch.object(m.subprocess, 'run') as probe, patch.object(m.sys, 'argv', ['script', api]), contextlib.redirect_stdout(io.StringIO()):
+                assert m.main() == 1
+                probe.assert_not_called()
+            assert not allowed_for('33') and not allowed_for('35')
+            print('PASS rejects wrong API/host', api, host, arch)
+
+        path = Path('recorder-media-results/acceleration.json')
+        good = dict(required=True, usable=True, requestedMode='on', requestedApi='33', hostSystem='Darwin', hostArch='x86_64', hypervisor='hvf')
+        for name, fields in (
+            ('empty', {}), ('false-receipt', good | dict(usable=False)),
+            ('non-required', good | dict(required=False)), ('wrong-mode', good | dict(requestedMode='auto')),
+            ('wrong-host', good | dict(hostSystem='Linux')), ('wrong-architecture', good | dict(hostArch='arm64')),
         ):
-            calls = []
-            def fake_run(args, **kwargs):
-                calls.append(args)
-                assert kwargs == dict(capture_output=True, timeout=15)
-                return type('Result', (), dict(returncode=code, stdout=output))()
-            with patch.object(m.platform, 'system', return_value='Darwin'), patch.object(m.platform, 'machine', return_value='x86_64'), patch.dict(m.os.environ, {'ANDROID_HOME': '/synthetic-sdk'}), patch.object(m.subprocess, 'run', fake_run), patch.object(m.sys, 'argv', ['script', '35']), contextlib.redirect_stdout(io.StringIO()):
-                assert m.main() == (0 if allowed else 1)
-            assert calls == [['/synthetic-sdk/emulator/emulator', '-accel-check']]
-            accepted = True
-            try:
-                exec(gate, {})
-            except AssertionError:
-                accepted = False
-            assert accepted == allowed, name
-            print('PASS', name)
-        for name, content in [('missing', None), ('empty-json', '{}'), ('partial-json', '{'), ('false-receipt', '{"usable":false,"requestedMode":"on"}'), ('wrong-mode', '{"usable":true,"requestedMode":"auto"}')]:
-            path = Path('recorder-media-results/acceleration.json')
+            path.write_text(json.dumps(fields))
+            assert not allowed_for('33'), name
+            print('PASS gate-', name)
+        with patch.object(m.platform, 'system', return_value='Linux'), patch.object(m.platform, 'machine', return_value='x86_64'), patch.dict(m.os.environ, {'ANDROID_HOME': '/synthetic-sdk'}), patch.object(m.subprocess, 'run') as probe, patch.object(m.sys, 'argv', ['script', '35', 'kvm']), contextlib.redirect_stdout(io.StringIO()):
+            probe.return_value = type('Result', (), dict(returncode=0, stdout=b'accel:\n0\nKVM usable\naccel\n'))()
+            assert m.main() == 0
+        assert allowed_for('35', 'decoder-only') and not allowed_for('35') and not allowed_for('33', 'decoder-only')
+        print('PASS isolated API35 KVM receipt and wrong-lane controls')
+        for malformed in (None, '{'):
             path.unlink(missing_ok=True)
-            if content is not None:
-                path.write_text(content)
-            try:
-                exec(gate, {})
-                raise RuntimeError('Gate accepted ' + name)
-            except (AssertionError, FileNotFoundError, json.JSONDecodeError):
-                print('PASS gate-' + name)
+            if malformed is not None:
+                path.write_text(malformed)
+            assert not allowed_for('33')
+        print('PASS rejects missing and malformed receipts')
     finally:
         os.chdir(previous)
 

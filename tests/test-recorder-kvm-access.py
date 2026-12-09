@@ -56,7 +56,7 @@ assert [row['runner'] for row in rows[0]] == ['ubuntu-26.04']
 assert all(row['mode'] == 'decoder-only' and row['application'] == 'manager' for row in rows[0])
 assert {row['artifact-suffix'] for row in rows[0]} == {'-decoder-only-ubuntu-26.04'}
 assert [(row['api'], row['runner'], row['application'], row['mode']) for row in rows[1]] == [
-    (33, 'ubuntu-latest', 'manager', 'integration'),
+    (33, 'macos-15-intel', 'manager', 'integration'),
     (35, 'macos-15-intel', 'manager', 'integration'),
     (35, 'macos-15-intel', 'control', 'integration')]
 assert "&& '37.2.12-kvm2' || ''" in workflow
