@@ -53,9 +53,23 @@ jobs:
           test "$(git rev-parse HEAD)" = "$TARGET_REVISION"
           test "$(git rev-parse HEAD:tests/run-runtime-regressions.sh)" = "$RUNTIME_SCRIPT_BLOB"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          cat > "$RUNNER_TEMP/api33-reference-deps.gradle" <<'GRADLE_INIT'
+          allprojects {
+              configurations.configureEach {
+                  resolutionStrategy.eachDependency { detail ->
+                      if (detail.requested.group == 'org.bouncycastle' &&
+                          detail.requested.name in ['bcutil-jdk18on', 'bcprov-jdk18on'] &&
+                          detail.requested.version == '[1.80,1.81)') {
+                          detail.useVersion('1.80')
+                          detail.because('Pin the diagnostic build to the lower bound of the declared 1.80 range')
+                      }
+                  }
+              }
+          }
+          GRADLE_INIT
           git checkout --detach "$UPGRADE_REVISION"
           git submodule update --init --recursive
-          ./gradlew :manager:assembleDebug
+          ./gradlew --init-script "$RUNNER_TEMP/api33-reference-deps.gradle" :manager:assembleDebug
           cp manager/build/outputs/apk/debug/*.apk "$RUNNER_TEMP/baseline.apk"
           rm manager/build/outputs/apk/debug/*.apk
           git checkout --detach "$TARGET_REVISION"
@@ -91,19 +105,8 @@ jobs:
                           shell("am broadcast -a org.androidcontrol.regression.WEB_LINK''',
                   ),
                   (
-                      '                tapLink("next")\n                awaitState("Web link escaped the embedded view") { url()?.endsWith("/two") == true }\n                runOnMainSync { activity.onBackPressed() }\n                awaitState("Web Back did not retain page history") { url()?.endsWith("/one") == true }\n                if (newTask) {',
-                      '''                if (!newTask) {
-                              awaitState("Same-task WebView did not get physical window focus") {
-                                  shell("dumpsys window").lineSequence().any {
-                                      it.contains("mCurrentFocus=") && it.contains("TargetPortraitDisplayActivity")
-                                  }
-                              }
-                              mark("browser-physical-ready")
-                          } else {
-                              tapLink("next")
-                              awaitState("Web link escaped the embedded view") { url()?.endsWith("/two") == true }
-                              runOnMainSync { activity.onBackPressed() }
-                              awaitState("Web Back did not retain page history") { url()?.endsWith("/one") == true }''',
+                      "                awaitState(\"Target web link did not open in the portrait WebView (newTask=$newTask)\") {\n                    url()?.endsWith(\"/one\") == true\n                }\n                tapLink(\"next\")\n                awaitState(\"Web link escaped the embedded view\") { url()?.endsWith(\"/two\") == true }\n                runOnMainSync { activity.onBackPressed() }\n                awaitState(\"Web Back did not retain page history\") { url()?.endsWith(\"/one\") == true }\n                if (newTask) {",
+                      "                if (!newTask) {\n                    // Observe the real in-process window and visible destination together.\n                    // The full page/history scenario below still requires a completed load.\n                    awaitState(\"Same-task browser window did not open on the physical display\") {\n                        var ready = false\n                        runOnMainSync {\n                            val web = page()\n                            ready = web != null && web.isAttachedToWindow && web.isShown &&\n                                web.display?.displayId == 0 && web.hasWindowFocus() &&\n                                web.url?.endsWith(\"/one\") == true\n                        }\n                        ready\n                    }\n                    mark(\"browser-physical-ready\")\n                } else {\n                    awaitState(\"Target web link did not open in the portrait WebView (newTask=$newTask)\") {\n                        url()?.endsWith(\"/one\") == true\n                    }\n                    tapLink(\"next\")\n                    awaitState(\"Web link escaped the embedded view\") { url()?.endsWith(\"/two\") == true }\n                    runOnMainSync { activity.onBackPressed() }\n                    awaitState(\"Web Back did not retain page history\") { url()?.endsWith(\"/one\") == true }",
                   ),
                   (
                       "                runOnMainSync { (panelField.get(activity) as org.androidcontrol.app.control.PortraitWebPanel).back() }",
@@ -146,10 +149,11 @@ jobs:
           )
           PY_INSTRUMENT
           bash tests/run-portrait-checks.sh
-          ./gradlew :manager:assembleDebug :manager:assembleDebugAndroidTest
+          ./gradlew --init-script "$RUNNER_TEMP/api33-reference-deps.gradle" :manager:assembleDebug :manager:assembleDebugAndroidTest
           mkdir -p runtime-results
           printf 'tested_commit=%s\nupgrade_commit=%s\nscript_blob=%s\nrunner_image=%s\n' \
             "$TARGET_REVISION" "$UPGRADE_REVISION" "$RUNTIME_SCRIPT_BLOB" "${ImageVersion:-unknown}" > runtime-results/comparison-identity.txt
+          sha256sum "$RUNNER_TEMP/api33-reference-deps.gradle" | awk '{print "reference_dependency_init_sha256=" $1}' >> runtime-results/comparison-identity.txt
       - name: Scope the observation to WebView return
         shell: bash
         run: |
