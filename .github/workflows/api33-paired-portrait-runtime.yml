@@ -188,6 +188,44 @@ jobs:
             adb shell getprop ro.build.fingerprint | tr -d '\r' >> runtime-results/comparison-identity.txt
             test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 33
             bash tests/run-runtime-regressions.sh
+      - name: Verify each first tap reached the separate test game
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'FOCUS_SUMMARY'
+          import re
+          from pathlib import Path
+
+          base = Path("runtime-results")
+          lines = (base / "web-return-witness.txt").read_text().splitlines()
+          status = (base / "web-return-witness-status.txt").read_text().strip()
+          report = []
+          assert status == "stream=alive-through-web-links", status
+          assert not any("capture-overflow=" in row for row in lines)
+          for mode in ("true", "false"):
+              marks = {}
+              for i, line in enumerate(lines):
+                  match = re.search(r"FocusTrial: case=new-task:"+mode+r" stage=([\w-]+) uptime-ms=(\d+)", line)
+                  if match:
+                      assert match[1] not in marks, (mode, match[1])
+                      marks[match[1]] = i, int(match[2])
+              keys = ("close-request", "back-returned", "focus-file-ready", "first-tap-start", "first-tap-returned", "first-tap-observed")
+              if not all(k in marks for k in keys):
+                  report.append(f"new-task={mode} missing={','.join(k for k in keys if k not in marks)}")
+                  continue
+              assert [marks[k] for k in keys] == sorted(marks[k] for k in keys)
+              start, end = marks["first-tap-start"][0], marks["first-tap-observed"][0]
+              events = [re.search(r"FocusTrial: target=org[.]androidcontrol[.]regression[.]target action=(\d+) .*uptime-ms=(\d+)", x)
+                        for x in lines[start+1:end]]
+              observed = [(int(m[1]), int(m[2])) for m in events if m]
+              if [i[0] for i in observed] != [0, 1]:
+                  report.append(f"new-task={mode} first-tap-ordered-DOWN-UP=not-confirmed events={observed}")
+                  continue
+              report.append(f"new-task={mode} first-tap-ordered-DOWN-UP=confirmed close-to-file-ms={marks['focus-file-ready'][1]-marks['close-request'][1]} close-to-up-ms={observed[1][1]-marks['close-request'][1]}")
+          (base / "web-return-witness-summary.txt").write_text("\n".join(report)+"\n")
+          print(*report,sep="\n")
+          assert len(report) == 2 and all("=confirmed" in x for x in report), "Test did not confirm both first tap deliveries"
+          FOCUS_SUMMARY
       - name: Restore the disposable runner's original KVM access
         if: always()
         shell: bash
