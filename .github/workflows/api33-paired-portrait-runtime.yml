@@ -1,4 +1,4 @@
-name: API33 portrait reversal on current master
+name: API33 matched short-window portrait reversal
 on:
   push:
     branches: [diagnostics/portrait-api33-current-master-reversal-20261209]
@@ -80,10 +80,34 @@ jobs:
               "7cdf747a03c1d96fef5b0a3d2b7293883fa5b7d7",
               [
                   (
-                      "                runOnMainSync { (panelField.get(activity) as org.androidcontrol.app.control.PortraitWebPanel).back() }",
-                      """                fun mark(stage: String) = android.util.Log.i("FocusTrial",
+                      '            for (newTask in listOf(true, false)) {\n                shell("am broadcast -a org.androidcontrol.regression.WEB_LINK',
+                      '''            for (newTask in listOf(false, true)) {
+                          fun mark(stage: String) = android.util.Log.i("FocusTrial",
                               "case=new-task:$newTask stage=$stage uptime-ms=${SystemClock.uptimeMillis()}")
-                          mark("close-request")
+                          // Ensure any earlier setup bridge is outside the original guard, then open
+                          // the same-task browser from the focused virtual app using the normal path.
+                          if (!newTask) SystemClock.sleep(2200)
+                          mark("browser-open-request")
+                          shell("am broadcast -a org.androidcontrol.regression.WEB_LINK''',
+                  ),
+                  (
+                      '                tapLink("next")\n                awaitState("Web link escaped the embedded view") { url()?.endsWith("/two") == true }\n                runOnMainSync { activity.onBackPressed() }\n                awaitState("Web Back did not retain page history") { url()?.endsWith("/one") == true }\n                if (newTask) {',
+                      '''                if (!newTask) {
+                              awaitState("Same-task WebView did not get physical window focus") {
+                                  shell("dumpsys window").lineSequence().any {
+                                      it.contains("mCurrentFocus=") && it.contains("TargetPortraitDisplayActivity")
+                                  }
+                              }
+                              mark("browser-physical-ready")
+                          } else {
+                              tapLink("next")
+                              awaitState("Web link escaped the embedded view") { url()?.endsWith("/two") == true }
+                              runOnMainSync { activity.onBackPressed() }
+                              awaitState("Web Back did not retain page history") { url()?.endsWith("/one") == true }''',
+                  ),
+                  (
+                      "                runOnMainSync { (panelField.get(activity) as org.androidcontrol.app.control.PortraitWebPanel).back() }",
+                      """                mark("close-request")
                           runOnMainSync { (panelField.get(activity) as org.androidcontrol.app.control.PortraitWebPanel).back() }
                           mark("back-returned")""",
                   ),
@@ -227,33 +251,45 @@ jobs:
           print(*report,sep="\n")
           assert len(report) == 2 and all("=confirmed" in x for x in report), "Test did not confirm both first tap deliveries"
           FOCUS_SUMMARY
-      - name: Require the settled reversal during the same-task return itself
-        if: always() && matrix.lane == 'settled-reversal-candidate'
+      - name: Require matching short-window opening and closing evidence in each lane
+        if: always()
         shell: bash
+        env:
+          FOCUS_LANE: ${{ matrix.lane }}
         run: |
           python3 - <<'REVERSAL_SCOPE'
           from pathlib import Path
-          import re
+          import os, re
 
           base = Path("runtime-results")
           lines = (base / "web-return-witness.txt").read_text().splitlines()
           coverage = base / "reversal-coverage.txt"
-          coverage.write_text("settled_reverse=unverified\n")
-          close, = [i for i, row in enumerate(lines)
-                    if "case=new-task:false stage=close-request " in row]
-          tap, = [i for i, row in enumerate(lines)
-                  if "case=new-task:false stage=first-tap-start " in row]
+          coverage.write_text("matched_opportunity=unverified\n")
+          def stage(name):
+              matches=[i for i,row in enumerate(lines) if "case=new-task:false stage="+name+" " in row]
+              assert len(matches)==1,(name,matches)
+              return matches[0]
+          opened, physical, close, tap = (stage(name) for name in (
+              "browser-open-request","browser-physical-ready","close-request","first-tap-start"))
+          assert opened < physical < close < tap
           bridge = re.compile(r"ActivityTaskManager: START u0.*cmp=org[.]androidcontrol[.]app/[.]control[.]PortraitFocusActivity")
+          opening, = [i for i in range(opened+1, physical) if bridge.search(lines[i])]
           start, = [i for i in range(close+1, tap) if bridge.search(lines[i])]
-          settle, = [i for i in range(close+1, start)
-                     if "Portrait bridge prior reversal confirmed settled" in lines[i]]
-          previous = max(i for i in range(close) if bridge.search(lines[i]))
           def millis(row):
               seconds, frac = re.match(r"^\s*(\d+)\.(\d{3})\s", row).groups()
               return int(seconds)*1000+int(frac)
-          gap = millis(lines[start])-millis(lines[previous])
-          assert 0 < gap < 2000, (gap, lines[previous], lines[start])
-          result = f"settled_reverse=exercised case=same-task bridge_start_gap_ms={gap}"
+          age = millis(lines[close])-millis(lines[opening])
+          gap = millis(lines[start])-millis(lines[opening])
+          latency = millis(lines[start])-millis(lines[close])
+          assert 0 < age < 1800,(age,lines[opening],lines[close])
+          assert 0 <= latency
+          early=[i for i in range(close+1, start) if "Portrait bridge prior reversal confirmed settled" in lines[i]]
+          lane=os.environ['FOCUS_LANE']
+          if lane=='settled-reversal-candidate':
+              assert len(early)==1 and gap < 2000,(early,age,gap)
+          else:
+              assert lane=='current-master' and not early and gap >= 2000,(lane,early,age,gap)
+          result=f"matched_opportunity=exercised lane={lane} open_age_ms={age} bridge_gap_ms={gap} close_to_start_ms={latency}"
           coverage.write_text(result+"\n")
           print(result)
           REVERSAL_SCOPE
@@ -267,6 +303,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: api33-current-master-reversal-${{ matrix.lane }}
+          name: api33-matched-short-reversal-${{ matrix.lane }}
           path: runtime-results
           if-no-files-found: warn
