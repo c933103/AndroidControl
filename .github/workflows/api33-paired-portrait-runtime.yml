@@ -1,7 +1,7 @@
-name: API33 paired first tap after WebView
+name: API33 settled portrait reversal
 on:
   push:
-    branches: [diagnostics/portrait-api33-first-tap-20261209]
+    branches: [diagnostics/portrait-api33-settled-reversal-paired-20261209]
 permissions:
   contents: read
 jobs:
@@ -13,8 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - lane: transparent-focus-bridge
-            revision: 52c538c05ce0e4b0732a2f763e16d0d3fcf9c84a
+          - lane: settled-reversal-candidate
+            revision: bfbeee76251cb53869a39ce232ce90ff7944ee7d
           - lane: recorder-candidate
             revision: 7da502739520466154e53e6e6825357ff162be2e
     env:
@@ -121,6 +121,7 @@ jobs:
               ],
           )
           PY_INSTRUMENT
+          bash tests/run-portrait-checks.sh
           ./gradlew :manager:assembleDebug :manager:assembleDebugAndroidTest
           mkdir -p runtime-results
           printf 'tested_commit=%s\nupgrade_commit=%s\nscript_blob=%s\nrunner_image=%s\n' \
@@ -140,7 +141,7 @@ jobs:
                   InputDispatcher InputManager-JNI > "$fifo" &
               source_pid=$!
               awk '
-                  /FocusTrial: (case=new-task:|target=org[.]androidcontrol[.]regression[.]target )|PortraitFocusActivity|Portrait focus requested=|occlusion by org[.]androidcontrol[.]app\/|Dropping untrusted touch event due to org[.]androidcontrol[.]app\// {
+                  /FocusTrial: (case=new-task:|target=org[.]androidcontrol[.]regression[.]target )|PortraitFocusActivity|Portrait focus requested=|Portrait bridge prior reversal confirmed settled|occlusion by org[.]androidcontrol[.]app\/|Dropping untrusted touch event due to org[.]androidcontrol[.]app\// {
                       sub(/, applicationInfo[.]token=.*/, "")
                       if (n++ < 360) print
                   }
@@ -226,6 +227,17 @@ jobs:
           print(*report,sep="\n")
           assert len(report) == 2 and all("=confirmed" in x for x in report), "Test did not confirm both first tap deliveries"
           FOCUS_SUMMARY
+      - name: Distinguish an exercised reverse from an untested candidate
+        if: always() && matrix.lane == 'settled-reversal-candidate'
+        shell: bash
+        run: |
+          if [ -f runtime-results/web-return-witness.txt ] &&
+             grep -q 'Portrait bridge prior reversal confirmed settled' runtime-results/web-return-witness.txt; then
+            echo 'settled_reverse=exercised' | tee runtime-results/reversal-coverage.txt
+          else
+            echo 'settled_reverse=unverified; no observed early branch' | tee runtime-results/reversal-coverage.txt
+            exit 1
+          fi
       - name: Restore the disposable runner's original KVM access
         if: always()
         shell: bash
@@ -236,6 +248,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: api33-web-return-first-tap-${{ matrix.lane }}
+          name: api33-settled-reversal-${{ matrix.lane }}
           path: runtime-results
           if-no-files-found: warn
