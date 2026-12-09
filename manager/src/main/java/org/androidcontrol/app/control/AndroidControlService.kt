@@ -528,22 +528,26 @@ class AndroidControlService @Keep constructor() : IAndroidControlService.Stub() 
     private fun bridgeTaskIsConfirmedAbsent(atm: Any, previous: FocusBridgeAttempt): Boolean =
         runCatching {
             val roots = invokeActivityTaskManager(atm, "getAllRootTaskInfosOnDisplay",
-                previous.displayId) as? List<*> ?: return false
+                previous.displayId) as? List<*> ?: return@runCatching false
             var sawPriorDestination = false
             for (info in roots) {
-                if (info == null) return false
+                if (info == null) return@runCatching false
                 val type = info.javaClass
                 for (field in listOf("topActivity", "baseActivity")) {
                     val activity = type.getField(field).get(info) as? android.content.ComponentName
                     if (activity?.packageName == org.androidcontrol.app.BuildConfig.APPLICATION_ID &&
-                        activity.className == PortraitFocusActivity::class.java.name) return false
+                        activity.className == PortraitFocusActivity::class.java.name) return@runCatching false
                 }
                 if (type.getField("taskId").getInt(info) == previous.rootTaskId) sawPriorDestination = true
             }
             sawPriorDestination
         }.getOrDefault(false)
 
-    private fun restoreSessionFocus(): Unit = synchronized(targetPortraitSessionLock) {
+    private fun restoreSessionFocus() {
+        synchronized(targetPortraitSessionLock) { restoreSessionFocusLocked() }
+    }
+
+    private fun restoreSessionFocusLocked() {
         val hostTaskId = portraitHostTaskId
         val portraitDisplayId = targetPortraitDisplayId
         val browserVisible = portraitBrowserVisible
