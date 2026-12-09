@@ -8,9 +8,9 @@ import rikka.shizuku.Shizuku
 import rikka.shizuku.ShizukuApiConstants.USER_SERVICE_ARG_TOKEN
 import rikka.shizuku.ShizukuProvider
 import rikka.shizuku.server.ktx.workerHandler
-import java.util.concurrent.CountDownLatch
+import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.TimeoutException
 
 class ShizukuManagerProvider : ShizukuProvider() {
 
@@ -34,40 +34,35 @@ class ShizukuManagerProvider : ShizukuProvider() {
                 val token = extras.getString(USER_SERVICE_ARG_TOKEN) ?: return null
                 val binder = extras.getParcelable<BinderContainer>(EXTRA_BINDER)?.binder ?: return null
 
-                val countDownLatch = CountDownLatch(1)
-                val pending = AtomicBoolean(true)
-                var reply: Bundle? = Bundle()
-
-                val listener = object : Shizuku.OnBinderReceivedListener {
-
-                    override fun onBinderReceived() {
-                        // Removal cannot cancel an already queued callback. A timed-out
-                        // or duplicate delivery must not start a new attachment.
-                        if (!pending.compareAndSet(true, false)) return
-                        try {
-                            Shizuku.attachUserService(binder, bundleOf(
-                                USER_SERVICE_ARG_TOKEN to token
-                            ))
-                            reply!!.putParcelable(EXTRA_BINDER, BinderContainer(Shizuku.getBinder()))
-                        } catch (e: Throwable) {
-                            LOGGER.e(e, "attachUserService $token")
-                            reply = null
-                        } finally {
-                            countDownLatch.countDown()
-                        }
+                // A sticky callback can already be queued when registration
+                // is removed. A cancelled task rejects callbacks that haven't
+                // started and allows at most one attachment for this delivery.
+                val delivery = FutureTask {
+                    Shizuku.attachUserService(binder, bundleOf(
+                        USER_SERVICE_ARG_TOKEN to token
+                    ))
+                    Bundle().apply {
+                        putParcelable(EXTRA_BINDER, BinderContainer(Shizuku.getBinder()))
                     }
+                }
+                val listener = object : Shizuku.OnBinderReceivedListener {
+                    override fun onBinderReceived() = delivery.run()
                 }
 
                 return try {
                     Shizuku.addBinderReceivedListenerSticky(listener, workerHandler)
-                    if (countDownLatch.await(5, TimeUnit.SECONDS)) reply else null
+                    delivery.get(5, TimeUnit.SECONDS)
+                } catch (e: TimeoutException) {
+                    LOGGER.e(e, "Binder delivery did not complete in 5s")
+                    null
                 } catch (e: InterruptedException) {
                     Thread.currentThread().interrupt()
+                    LOGGER.e(e, "Binder delivery interrupted")
                     null
                 } finally {
-                    // A callback already attaching may finish after the deadline, but
-                    // it cannot turn this call's null timeout result into success.
-                    pending.set(false)
+                    // No interrupt to an already-running Binder transaction.
+                    // Its eventual result cannot be returned to this caller.
+                    delivery.cancel(false)
                     Shizuku.removeBinderReceivedListener(listener)
                 }
             } catch (e: Throwable) {
@@ -79,4 +74,3 @@ class ShizukuManagerProvider : ShizukuProvider() {
         }
     }
 }
-
