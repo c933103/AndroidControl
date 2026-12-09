@@ -40,6 +40,15 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
+      - name: Pin the diagnostic implementation and its result receipt
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p recorder-media-results
+          git rev-parse HEAD > recorder-media-results/diagnostic-head.txt
+          test "$(git rev-parse HEAD:tests/recorder-exit-info.py)" = 6b40481fad5a04682aba04b7e45f6d5c8dd42ccf
+          test "$(git rev-parse HEAD:tests/test-recorder-exit-info.py)" = 1ac3ebaa1b493b74c6239557c0d91587a2488106
+          test "$(git rev-parse HEAD:tests/run-recorder-media-checks.sh)" = ba7a9e08b89b09988345bbe31138dc1ef62822f8
       - name: Check bounded crash filter
         run: |
           python3 tests/test-recorder-host-resources.py
