@@ -1,5 +1,8 @@
+package org.androidcontrol.app.control
+
 import android.content.ComponentName
 import android.os.Build
+import android.os.IBinder
 import android.os.SystemClock
 
 class TargetPortraitDisplayActivity
@@ -9,10 +12,13 @@ class Task(
     @JvmField val taskId: Int,
     @JvmField val visible: Boolean = true,
     @JvmField val childTaskIds: IntArray = intArrayOf(),
-    @JvmField val topActivity: ComponentName? = null
+    @JvmField val topActivity: ComponentName? = null,
+    @JvmField val baseActivity: ComponentName? = topActivity
 )
 
 class Fixture {
+    private val targetPortraitSessionLock = Any()
+    private var targetPortraitHostToken: IBinder? = object : IBinder {}
     private var portraitHostTaskId = 31
     private var targetPortraitDisplayId = 7
     private var portraitSurfaceAttached = true
@@ -47,6 +53,7 @@ class Fixture {
 
     fun checkCase(name: String, sdk: Int, prepare: Fixture.() -> Unit, verify: Fixture.() -> Unit) {
         Build.VERSION.SDK_INT = sdk
+        SystemClock.now = 3000L
         prepare()
         restoreSessionFocus()
         try { verify() } catch (e: Throwable) { throw IllegalStateException(name, e) }
@@ -81,6 +88,39 @@ class Fixture {
             }) { check(launches.single()[2] == "7") }
             Fixture().checkCase("API33 WebView still restores physical focus", 33, { portraitBrowserVisible = true }) {
                 check(requests == listOf(31)); check(launches.single()[2] == "0")
+            }
+            if (/* HAS_BRIDGE_ADMISSION */ false) {
+                fun Fixture.seedPhysicalBridge() {
+                    portraitBrowserVisible = true
+                    restoreSessionFocus()
+                    check(launches.single()[2] == "0")
+                    launches.clear()
+                    requests.clear()
+                    portraitBrowserVisible = false
+                    actualRoot = Task(31)
+                    SystemClock.now += 400
+                }
+                Fixture().checkCase("complete settled bridge proof permits the early reverse", 33, {
+                    seedPhysicalBridge()
+                }) { check(requests == listOf(32)); check(launches.single()[2] == "7") }
+                Fixture().checkCase("unknown base activity does not prove a bridge is gone", 33, {
+                    seedPhysicalBridge()
+                    physical = listOf(Task(31, topActivity = host, baseActivity = null))
+                }) { check(requests == listOf(32)); check(launches.isEmpty()) }
+                Fixture().checkCase("bridge hidden at the base of a root prevents early reversal", 33, {
+                    seedPhysicalBridge()
+                    physical = listOf(Task(31, topActivity = host,
+                        baseActivity = ComponentName(PortraitFocusActivity::class.java.name)))
+                }) { check(launches.isEmpty()) }
+                Fixture().checkCase("host token change invalidates the proof", 33, {
+                    seedPhysicalBridge()
+                    targetPortraitHostToken = object : IBinder {}
+                }) { check(launches.isEmpty()) }
+                Fixture().checkCase("unknown metadata preserves ordinary late retry", 33, {
+                    seedPhysicalBridge()
+                    physical = listOf(Task(31, topActivity = host, baseActivity = null))
+                    SystemClock.now += 2000
+                }) { check(launches.single()[2] == "7") }
             }
             Fixture().checkCase("API35 independent focus stays on physical host", 35, {}) {
                 check(requests == listOf(31)); check(launches.isEmpty())
