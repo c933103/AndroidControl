@@ -1,0 +1,418 @@
+name: API33 matched short-window reversal with empty-root proof
+on:
+  push:
+    branches: [diagnostics/portrait-api33-empty-root-test-20261209]
+permissions:
+  contents: read
+jobs:
+  installed-runtime:
+    name: Android 13 / ${{ matrix.lane }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 38
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lane: settled-reversal-candidate
+            revision: d1a75f1128ee13e25423216c12283176d750113b
+          - lane: current-master
+            revision: ad95a8ae5756dbe10e01166251c4a37640f0894f
+    env:
+      UPGRADE_REVISION: 6a1c2a5e25a9d3d2cc2dcfe5e828d153ce76531c
+      TARGET_REVISION: ${{ matrix.revision }}
+      RUNTIME_SCRIPT_BLOB: feeaec3be150cd237a73316fd35aa0b6dcdf5be9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.revision }}
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Enable access to the disposable runner's KVM device for this job user
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          stat -c 'runner KVM device type=%F access=%a owner=%u group=%g' /dev/kvm
+          if ! { test -r /dev/kvm && test -w /dev/kvm; }; then
+            command -v getfacl
+            command -v setfacl
+            getfacl --absolute-names /dev/kvm > "$RUNNER_TEMP/api33-kvm-original.acl"
+            sudo setfacl -m "u:$(id -u):rw" /dev/kvm
+          fi
+          test -r /dev/kvm && test -w /dev/kvm
+      - name: Build pinned predecessor and exact source with the same test signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$TARGET_REVISION"
+          test "$(git rev-parse HEAD:tests/run-runtime-regressions.sh)" = "$RUNTIME_SCRIPT_BLOB"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          cat > "$RUNNER_TEMP/api33-reference-deps.gradle" <<'GRADLE_INIT'
+          allprojects {
+              configurations.configureEach {
+                  resolutionStrategy.eachDependency { detail ->
+                      if (detail.requested.group == 'org.bouncycastle' &&
+                          detail.requested.name in ['bcutil-jdk18on', 'bcprov-jdk18on'] &&
+                          detail.requested.version == '[1.80,1.81)') {
+                          detail.useVersion('1.80')
+                          detail.because('Pin the diagnostic build to the lower bound of the declared 1.80 range')
+                      }
+                  }
+              }
+          }
+          GRADLE_INIT
+          build_exact() {
+            local tag="$1"; shift
+            local attempt log
+            for attempt in 1 2 3; do
+              log="$RUNNER_TEMP/gradle-$tag-$attempt.log"
+              if ./gradlew --init-script "$RUNNER_TEMP/api33-reference-deps.gradle" "$@" 2>&1 | tee "$log"; then
+                return 0
+              fi
+              if [ "$attempt" -eq 3 ] || ! grep -Eq 'repo[.]maven[.]apache[.]org.*Received status code 429' "$log"; then
+                return 1
+              fi
+              printf 'Maven Central returned HTTP 429 during exact %s build; retry %s after %s seconds\n' "$tag" "$attempt" "$((attempt * 30))"
+              sleep "$((attempt * 30))"
+            done
+          }
+          git checkout --detach "$UPGRADE_REVISION"
+          git submodule update --init --recursive
+          build_exact predecessor :manager:assembleDebug
+          cp manager/build/outputs/apk/debug/*.apk "$RUNNER_TEMP/baseline.apk"
+          rm manager/build/outputs/apk/debug/*.apk
+          git checkout --detach "$TARGET_REVISION"
+          git submodule update --init --recursive
+          python3 - <<'PY_INSTRUMENT'
+          from pathlib import Path
+          import hashlib
+
+          def patch(path, sha, substitutions):
+              path = Path(path)
+              original = path.read_bytes()
+              actual = hashlib.sha1(b"blob %d\0" % len(original) + original).hexdigest()
+              assert actual == sha, (path, actual)
+              s = original.decode()
+              for old, new in substitutions:
+                  assert s.count(old) == 1, (path, old)
+                  s = s.replace(old, new, 1)
+              path.write_bytes(s.encode())
+
+          patch(
+              "manager/src/androidTest/java/org/androidcontrol/app/regression/RuntimeRegressionInstrumentation.kt",
+              "7cdf747a03c1d96fef5b0a3d2b7293883fa5b7d7",
+              [
+                  (
+                      "            for (newTask in listOf(true, false)) {\n                shell(\"am broadcast -a org.androidcontrol.regression.WEB_LINK -p ${fixturePackage} --es url http://127.0.0.1:${server.localPort}/redirect --ez new_task $newTask\")",
+                      '''            for (newTask in listOf(false, true)) {
+                          fun mark(stage: String) = android.util.Log.i("FocusTrial",
+                              "case=new-task:$newTask stage=$stage uptime-ms=${SystemClock.uptimeMillis()}")
+                          // Ensure any earlier setup bridge is outside the original guard, then open
+                          // the same-task browser from the focused virtual app using the normal path.
+                          if (!newTask) SystemClock.sleep(2200)
+                          // The separate history case retains the original redirect.
+                          val route = if (newTask) "/redirect" else "/one"
+                          mark("browser-open-request")
+                          shell("am broadcast -a org.androidcontrol.regression.WEB_LINK -p ${fixturePackage} --es url http://127.0.0.1:${server.localPort}$route --ez new_task $newTask")''',
+                  ),
+                  (
+                      "                awaitState(\"Target web link did not open in the portrait WebView (newTask=$newTask)\") {\n                    url()?.endsWith(\"/one\") == true\n                }\n                tapLink(\"next\")\n                awaitState(\"Web link escaped the embedded view\") { url()?.endsWith(\"/two\") == true }\n                runOnMainSync { activity.onBackPressed() }\n                awaitState(\"Web Back did not retain page history\") { url()?.endsWith(\"/one\") == true }\n                if (newTask) {",
+                      "                if (!newTask) {\n                    // Observe the real in-process window and visible destination together.\n                    // The full page/history scenario below still requires a completed load.\n                    awaitState(\"Same-task browser window did not open on the physical display\") {\n                        var ready = false\n                        runOnMainSync {\n                            val web = page()\n                            ready = web != null && web.isAttachedToWindow && web.isShown &&\n                                web.display?.displayId == 0 && web.hasWindowFocus() &&\n                                web.url?.endsWith(\"/one\") == true\n                        }\n                        ready\n                    }\n                    mark(\"browser-physical-ready\")\n                } else {\n                    awaitState(\"Target web link did not open in the portrait WebView (newTask=$newTask)\") {\n                        url()?.endsWith(\"/one\") == true\n                    }\n                    tapLink(\"next\")\n                    awaitState(\"Web link escaped the embedded view\") { url()?.endsWith(\"/two\") == true }\n                    runOnMainSync { activity.onBackPressed() }\n                    awaitState(\"Web Back did not retain page history\") { url()?.endsWith(\"/one\") == true }",
+                  ),
+                  (
+                      "                runOnMainSync { (panelField.get(activity) as org.androidcontrol.app.control.PortraitWebPanel).back() }",
+                      """                mark("close-request")
+                          runOnMainSync { (panelField.get(activity) as org.androidcontrol.app.control.PortraitWebPanel).back() }
+                          mark("back-returned")""",
+                  ),
+                  (
+                      '                val before = fixtureFile("touches")\n                tapScene(activity)\n                awaitState("Game input failed after returning from WebView") { fixtureFile("touches").length > before.length }',
+                      '''                mark("focus-file-ready")
+                          val before = fixtureFile("touches")
+                          mark("first-tap-start")
+                          tapScene(activity)
+                          mark("first-tap-returned")
+                          awaitState("Game input failed after returning from WebView") { fixtureFile("touches").length > before.length }
+                          mark("first-tap-observed")''',
+                  ),
+              ],
+          )
+          patch(
+              "tests/portrait-fixture/RegressionGame.java",
+              "524e75fd8387430dcfbbdc7e221a3c1115ae3f4a",
+              [
+                  (
+                      "        scene.setOnTouchListener((view, event) -> {",
+                      """        scene.setOnTouchListener((view, event) -> {
+                      int action = event.getActionMasked();
+                      if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                          android.util.Log.i("FocusTrial", "target=" + getPackageName() + " action=" + action
+                                  + " event-ms=" + event.getEventTime() + " uptime-ms=" + SystemClock.uptimeMillis());
+                      }""",
+                  ),
+                  (
+                      "        focused = hasFocus;",
+                      """        focused = hasFocus;
+                  android.util.Log.i("FocusTrial", "target=" + getPackageName() + " focus=" + hasFocus
+                          + " uptime-ms=" + SystemClock.uptimeMillis());""",
+                  ),
+              ],
+          )
+          import os
+          if os.environ["TARGET_REVISION"] == "d1a75f1128ee13e25423216c12283176d750113b":
+              patch(
+                  "manager/src/main/java/org/androidcontrol/app/control/AndroidControlService.kt",
+                  "b6d2f9a7ceca72ac798be711425ce4286daf8784",
+                  [
+                      (
+                          '    private fun bridgeTaskIsConfirmedAbsent(',
+                          """              // Android 13 counts non-finishing activities across the entire root. Its
+              // empty multi-window containers can have leaf slots but no app task.
+              // Unknown identity alone must never count as absence.
+              private fun isEmptyAnonymousRoot(info: Any, rootId: Int, previousRootId: Int): Boolean {
+                  if (android.os.Build.VERSION.SDK_INT != 33 || rootId <= 0 || rootId == previousRootId) return false
+                  return runCatching {
+                      val type = info.javaClass
+                      val ids = type.getField("childTaskIds").get(info) as? IntArray ?: return@runCatching false
+                      val names = type.getField("childTaskNames").get(info) as? Array<*> ?: return@runCatching false
+                      type.getField("topActivityType").getInt(info) == 0 &&
+                          type.getField("numActivities").getInt(info) == 0 &&
+                          !type.getField("isRunning").getBoolean(info) &&
+                          !type.getField("visible").getBoolean(info) &&
+                          ids.size >= 2 && ids.size == names.size && ids.toSet().size == ids.size &&
+                          ids.all { it > 0 && it != rootId && it != previousRootId } &&
+                          names.all { it == "unknown" }
+                  }.getOrDefault(false)
+              }
+
+              private fun bridgeTaskIsConfirmedAbsent(""",
+                      ),
+                      (
+                          'previous.displayId) as? List<*> ?: return@runCatching false',
+                          '''previous.displayId) as? List<*> ?: run {
+                              android.util.Log.d("AndroidControlService", "FocusDecision rootInventory=missing")
+                              return@runCatching false
+                          }''',
+                      ),
+                      (
+                          'val info = rawRoot ?: return@runCatching false',
+                          '''val info = rawRoot ?: run {
+                                  android.util.Log.d("AndroidControlService", "FocusDecision rootEntry=missing")
+                                  return@runCatching false
+                              }''',
+                      ),
+                      (
+                          'PortraitFocusBridgeAdmission.RootEvidence(type.getField("taskId").getInt(info),\n                    isBridge("topActivity"), isBridge("baseActivity"))',
+                          '''val rootEvidence = PortraitFocusBridgeAdmission.RootEvidence(
+                                  type.getField("taskId").getInt(info), isBridge("topActivity"), isBridge("baseActivity"))
+                              if (rootEvidence.topIsBridge == null || rootEvidence.baseIsBridge == null) {
+                                  val activeCount = runCatching { type.getField("numActivities").getInt(info) }.getOrNull()
+                                  val running = runCatching { type.getField("isRunning").getBoolean(info) }.getOrNull()
+                                  val visible = runCatching { type.getField("visible").getBoolean(info) }.getOrNull()
+                                  val leaves = runCatching { (type.getField("childTaskIds").get(info) as? IntArray)?.size }.getOrNull()
+                                  android.util.Log.d("AndroidControlService", "FocusDecision unknownRoot previous="+
+                                      (rootEvidence.taskId == previous.rootTaskId)+" activeCount="+activeCount+
+                                      " running="+running+" visible="+visible+" leafCount="+leaves)
+                              }
+                              if (rootEvidence.topIsBridge == null && rootEvidence.baseIsBridge == null &&
+                                  isEmptyAnonymousRoot(info, rootEvidence.taskId, previous.rootTaskId)) {
+                                  android.util.Log.d("AndroidControlService", "FocusDecision anonymousEmptyRoot=true")
+                                  PortraitFocusBridgeAdmission.RootEvidence(rootEvidence.taskId, false, false)
+                              } else rootEvidence''',
+                      ),
+                      (
+                          'PortraitFocusBridgeAdmission.confirmsPreviousBridgeAbsent(previous.rootTaskId, evidence)\n        }.getOrDefault(false)',
+                          '''val absent = PortraitFocusBridgeAdmission.confirmsPreviousBridgeAbsent(previous.rootTaskId, evidence)
+                      android.util.Log.d("AndroidControlService",
+                          "FocusDecision inventory="+evidence.size+" previousRootSeen="+
+                              evidence.any { it.taskId == previous.rootTaskId }+" knownBridge="+
+                              evidence.count { it.topIsBridge == true || it.baseIsBridge == true }+
+                              " unknownTop="+evidence.count { it.topIsBridge == null }+
+                              " unknownBase="+evidence.count { it.baseIsBridge == null }+" absent="+absent)
+                      absent
+                  }.onFailure { error ->
+                      android.util.Log.d("AndroidControlService", "FocusDecision proofError="+error.javaClass.simpleName)
+                  }.getOrDefault(false)''',
+                      ),
+                      (
+                          '                if (actualRoot != desiredRoot && hostToken != null &&\n',
+                          '''                if (actualRoot != desiredRoot && elapsed in 0L..PortraitFocusBridgeAdmission.RETRY_GUARD_MS) {
+                              android.util.Log.d("AndroidControlService", "FocusDecision elapsed="+elapsed+
+                                  " sameSession="+sameSession+" oppositeDisplay="+oppositeDisplay+
+                                  " previousRootFocused="+previousRootVerified+" absent="+previousBridgeAbsent)
+                          }
+                          if (actualRoot != desiredRoot && hostToken != null &&
+          ''',
+                      ),
+                  ],
+              )
+          PY_INSTRUMENT
+          bash tests/run-portrait-checks.sh
+          build_exact candidate :manager:assembleDebug :manager:assembleDebugAndroidTest
+          mkdir -p runtime-results
+          printf 'tested_commit=%s\nupgrade_commit=%s\nscript_blob=%s\nrunner_image=%s\n' \
+            "$TARGET_REVISION" "$UPGRADE_REVISION" "$RUNTIME_SCRIPT_BLOB" "${ImageVersion:-unknown}" > runtime-results/comparison-identity.txt
+          sha256sum "$RUNNER_TEMP/api33-reference-deps.gradle" | awk '{print "reference_dependency_init_sha256=" $1}' >> runtime-results/comparison-identity.txt
+      - name: Scope the observation to WebView return
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/api33-focus-phase.sh" <<'FOCUS_PHASE'
+          #!/usr/bin/env bash
+          # Scope log capture to WebView return; no adb root occurs in this phase.
+          focus_witness_web_links() {
+              local result=0 source_pid filter_pid
+              local fifo="$RUNNER_TEMP/web-return-witness.fifo"
+              mkfifo "$fifo"
+              adb logcat -v threadtime -v monotonic -T 1 -s \
+                  FocusTrial ActivityTaskManager CoreBackPreview AndroidControlService \
+                  InputDispatcher InputManager-JNI > "$fifo" &
+              source_pid=$!
+              awk '
+                  /FocusTrial: (case=new-task:|target=org[.]androidcontrol[.]regression[.]target )|PortraitFocusActivity|FocusDecision |Portrait focus requested=|Portrait bridge prior reversal confirmed settled|occlusion by org[.]androidcontrol[.]app\/|Dropping untrusted touch event due to org[.]androidcontrol[.]app\// {
+                      sub(/, applicationInfo[.]token=.*/, "")
+                      if (n++ < 360) print
+                  }
+                  END { printf "capture-matches=%d\n", n; if (n > 360) print "capture-overflow=" n-360 }
+              ' < "$fifo" > runtime-results/web-return-witness.txt &
+              filter_pid=$!
+              run_phase web-links || result=$?
+              if kill -0 "$source_pid" 2>/dev/null; then
+                  printf 'stream=alive-through-web-links\n' > runtime-results/web-return-witness-status.txt
+                  kill "$source_pid" 2>/dev/null || true
+              else
+                  printf 'stream=ended-during-web-links\n' > runtime-results/web-return-witness-status.txt
+              fi
+              wait "$source_pid" 2>/dev/null || true
+              wait "$filter_pid"
+              rm -f "$fifo"
+              return "$result"
+          }
+          FOCUS_PHASE
+          bash -n "$RUNNER_TEMP/api33-focus-phase.sh"
+          python3 - <<'PY_SCOPE'
+          from pathlib import Path
+          p = Path("tests/run-runtime-regressions.sh")
+          s = p.read_text()
+          entry = "run_phase web-links || result=1"
+          assert s.count(entry) == 1
+          p.write_text(s.replace(entry, 'source "$RUNNER_TEMP/api33-focus-phase.sh"\n'
+            'focus_witness_web_links || result=1'))
+          PY_SCOPE
+          bash -n tests/run-runtime-regressions.sh
+          git hash-object manager/build/outputs/apk/debug/*.apk >> runtime-results/comparison-identity.txt
+          git hash-object manager/src/androidTest/java/org/androidcontrol/app/regression/RuntimeRegressionInstrumentation.kt tests/portrait-fixture/RegressionGame.java tests/run-runtime-regressions.sh >> runtime-results/comparison-identity.txt
+      - name: Run pinned application with observed WebView return
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          emulator-build: '16428233'
+          disable-linux-hw-accel: false
+          disable-animations: true
+          emulator-options: -accel on -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            emulator -version | head -1 >> runtime-results/comparison-identity.txt
+            adb shell getprop ro.build.fingerprint | tr -d '\r' >> runtime-results/comparison-identity.txt
+            test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 33
+            bash tests/run-runtime-regressions.sh
+      - name: Verify each first tap reached the separate test game
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'FOCUS_SUMMARY'
+          import re
+          from pathlib import Path
+
+          base = Path("runtime-results")
+          lines = (base / "web-return-witness.txt").read_text().splitlines()
+          status = (base / "web-return-witness-status.txt").read_text().strip()
+          report = []
+          assert status == "stream=alive-through-web-links", status
+          assert not any("capture-overflow=" in row for row in lines)
+          for mode in ("true", "false"):
+              marks = {}
+              for i, line in enumerate(lines):
+                  match = re.search(r"FocusTrial: case=new-task:"+mode+r" stage=([\w-]+) uptime-ms=(\d+)", line)
+                  if match:
+                      assert match[1] not in marks, (mode, match[1])
+                      marks[match[1]] = i, int(match[2])
+              keys = ("close-request", "back-returned", "focus-file-ready", "first-tap-start", "first-tap-returned", "first-tap-observed")
+              if not all(k in marks for k in keys):
+                  report.append(f"new-task={mode} missing={','.join(k for k in keys if k not in marks)}")
+                  continue
+              assert [marks[k] for k in keys] == sorted(marks[k] for k in keys)
+              start, end = marks["first-tap-start"][0], marks["first-tap-observed"][0]
+              events = [re.search(r"FocusTrial: target=org[.]androidcontrol[.]regression[.]target action=(\d+) .*uptime-ms=(\d+)", x)
+                        for x in lines[start+1:end]]
+              observed = [(int(m[1]), int(m[2])) for m in events if m]
+              if [i[0] for i in observed] != [0, 1]:
+                  report.append(f"new-task={mode} first-tap-ordered-DOWN-UP=not-confirmed events={observed}")
+                  continue
+              report.append(f"new-task={mode} first-tap-ordered-DOWN-UP=confirmed close-to-file-ms={marks['focus-file-ready'][1]-marks['close-request'][1]} close-to-up-ms={observed[1][1]-marks['close-request'][1]}")
+          (base / "web-return-witness-summary.txt").write_text("\n".join(report)+"\n")
+          print(*report,sep="\n")
+          assert len(report) == 2 and all("=confirmed" in x for x in report), "Test did not confirm both first tap deliveries"
+          FOCUS_SUMMARY
+      - name: Require matching short-window opening and closing evidence in each lane
+        if: always()
+        shell: bash
+        env:
+          FOCUS_LANE: ${{ matrix.lane }}
+        run: |
+          python3 - <<'REVERSAL_SCOPE'
+          from pathlib import Path
+          import os, re
+
+          base = Path("runtime-results")
+          lines = (base / "web-return-witness.txt").read_text().splitlines()
+          coverage = base / "reversal-coverage.txt"
+          coverage.write_text("matched_opportunity=unverified\n")
+          def stage(name):
+              matches=[i for i,row in enumerate(lines) if "case=new-task:false stage="+name+" " in row]
+              assert len(matches)==1,(name,matches)
+              return matches[0]
+          opened, physical, close, tap = (stage(name) for name in (
+              "browser-open-request","browser-physical-ready","close-request","first-tap-start"))
+          assert opened < physical < close < tap
+          bridge = re.compile(r"ActivityTaskManager: START u0.*cmp=org[.]androidcontrol[.]app/[.]control[.]PortraitFocusActivity")
+          opening, = [i for i in range(opened+1, physical) if bridge.search(lines[i])]
+          start, = [i for i in range(close+1, tap) if bridge.search(lines[i])]
+          def millis(row):
+              seconds, frac = re.match(r"^\s*(\d+)\.(\d{3})\s", row).groups()
+              return int(seconds)*1000+int(frac)
+          age = millis(lines[close])-millis(lines[opening])
+          gap = millis(lines[start])-millis(lines[opening])
+          latency = millis(lines[start])-millis(lines[close])
+          assert 0 < age < 1800,(age,lines[opening],lines[close])
+          assert 0 <= latency
+          early=[i for i in range(close+1, start) if "Portrait bridge prior reversal confirmed settled" in lines[i]]
+          lane=os.environ['FOCUS_LANE']
+          if lane=='settled-reversal-candidate':
+              assert len(early)==1 and gap < 2000,(early,age,gap)
+              assert any("FocusDecision anonymousEmptyRoot=true" in row for row in lines[close+1:early[0]]), "The same-task trial did not exercise the empty-root discriminator"
+          else:
+              assert lane=='current-master' and not early and gap >= 2000,(lane,early,age,gap)
+          result=f"matched_opportunity=exercised lane={lane} open_age_ms={age} bridge_gap_ms={gap} close_to_start_ms={latency}"
+          coverage.write_text(result+"\n")
+          print(result)
+          REVERSAL_SCOPE
+      - name: Restore the disposable runner's original KVM access
+        if: always()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/api33-kvm-original.acl" ]; then
+            sudo setfacl --restore="$RUNNER_TEMP/api33-kvm-original.acl"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api33-matched-short-reversal-${{ matrix.lane }}
+          path: runtime-results
+          if-no-files-found: warn
