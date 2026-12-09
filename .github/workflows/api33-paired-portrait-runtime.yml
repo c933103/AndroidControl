@@ -1,7 +1,7 @@
-name: API33 settled portrait reversal
+name: API33 portrait reversal on current master
 on:
   push:
-    branches: [diagnostics/portrait-api33-settled-reversal-paired-20261209]
+    branches: [diagnostics/portrait-api33-current-master-reversal-20261209]
 permissions:
   contents: read
 jobs:
@@ -14,9 +14,9 @@ jobs:
       matrix:
         include:
           - lane: settled-reversal-candidate
-            revision: bfbeee76251cb53869a39ce232ce90ff7944ee7d
-          - lane: recorder-candidate
-            revision: 7da502739520466154e53e6e6825357ff162be2e
+            revision: 27f73e5daeb34587aa2d10a8dd4ee5cce72b5e67
+          - lane: current-master
+            revision: ad95a8ae5756dbe10e01166251c4a37640f0894f
     env:
       UPGRADE_REVISION: 6a1c2a5e25a9d3d2cc2dcfe5e828d153ce76531c
       TARGET_REVISION: ${{ matrix.revision }}
@@ -227,17 +227,36 @@ jobs:
           print(*report,sep="\n")
           assert len(report) == 2 and all("=confirmed" in x for x in report), "Test did not confirm both first tap deliveries"
           FOCUS_SUMMARY
-      - name: Distinguish an exercised reverse from an untested candidate
+      - name: Require the settled reversal during the same-task return itself
         if: always() && matrix.lane == 'settled-reversal-candidate'
         shell: bash
         run: |
-          if [ -f runtime-results/web-return-witness.txt ] &&
-             grep -q 'Portrait bridge prior reversal confirmed settled' runtime-results/web-return-witness.txt; then
-            echo 'settled_reverse=exercised' | tee runtime-results/reversal-coverage.txt
-          else
-            echo 'settled_reverse=unverified; no observed early branch' | tee runtime-results/reversal-coverage.txt
-            exit 1
-          fi
+          python3 - <<'REVERSAL_SCOPE'
+          from pathlib import Path
+          import re
+
+          base = Path("runtime-results")
+          lines = (base / "web-return-witness.txt").read_text().splitlines()
+          coverage = base / "reversal-coverage.txt"
+          coverage.write_text("settled_reverse=unverified\n")
+          close, = [i for i, row in enumerate(lines)
+                    if "case=new-task:false stage=close-request " in row]
+          tap, = [i for i, row in enumerate(lines)
+                  if "case=new-task:false stage=first-tap-start " in row]
+          bridge = re.compile(r"ActivityTaskManager: START u0.*cmp=org[.]androidcontrol[.]app/[.]control[.]PortraitFocusActivity")
+          start, = [i for i in range(close+1, tap) if bridge.search(lines[i])]
+          settle, = [i for i in range(close+1, start)
+                     if "Portrait bridge prior reversal confirmed settled" in lines[i]]
+          previous = max(i for i in range(close) if bridge.search(lines[i]))
+          def millis(row):
+              seconds, frac = re.match(r"^\s*(\d+)\.(\d{3})\s", row).groups()
+              return int(seconds)*1000+int(frac)
+          gap = millis(lines[start])-millis(lines[previous])
+          assert 0 < gap < 2000, (gap, lines[previous], lines[start])
+          result = f"settled_reverse=exercised case=same-task bridge_start_gap_ms={gap}"
+          coverage.write_text(result+"\n")
+          print(result)
+          REVERSAL_SCOPE
       - name: Restore the disposable runner's original KVM access
         if: always()
         shell: bash
@@ -248,6 +267,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: api33-settled-reversal-${{ matrix.lane }}
+          name: api33-current-master-reversal-${{ matrix.lane }}
           path: runtime-results
           if-no-files-found: warn
