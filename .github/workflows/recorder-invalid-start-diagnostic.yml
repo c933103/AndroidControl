@@ -1,4 +1,4 @@
-name: Recorder invalid-start diagnostic
+name: Android 15 Mac AAC allocation CPU comparison
 on:
   push:
     branches: ['diagnostics/recorder-invalid-start-20261208']
@@ -18,7 +18,15 @@ jobs:
             runner: macos-15-intel
             acceleration-options: '-accel on'
             application: control
-            artifact-suffix: '-application-control-invalid-start'
+            artifact-suffix: '-control-hvf-1cpu'
+            cores: '1'
+            mode: integration
+          - api: 35
+            runner: macos-15-intel
+            acceleration-options: '-accel on'
+            application: control
+            artifact-suffix: '-control-hvf-2cpu'
+            cores: '2'
             mode: integration
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
@@ -48,7 +56,8 @@ jobs:
           git rev-parse HEAD > recorder-media-results/diagnostic-head.txt
           test "$(git rev-parse HEAD:tests/recorder-exit-info.py)" = 6b40481fad5a04682aba04b7e45f6d5c8dd42ccf
           test "$(git rev-parse HEAD:tests/test-recorder-exit-info.py)" = 1ac3ebaa1b493b74c6239557c0d91587a2488106
-          test "$(git rev-parse HEAD:tests/run-recorder-media-checks.sh)" = ba7a9e08b89b09988345bbe31138dc1ef62822f8
+          test "$(git rev-parse 5ac9be7d478819b5a84248013dac11fbce67dca3:tests/run-recorder-media-checks.sh)" = ba7a9e08b89b09988345bbe31138dc1ef62822f8
+          git diff --exit-code 5ac9be7d478819b5a84248013dac11fbce67dca3 HEAD -- manager api server shell
       - name: Check bounded crash filter
         run: |
           python3 tests/test-recorder-host-resources.py
@@ -76,6 +85,7 @@ jobs:
       - name: Synthetic media only, without permission or security changes
         uses: reactivecircus/android-emulator-runner@v2
         env:
+          RECORDER_MAC_AAC_CPU_COMPARISON: ${{ matrix.cores }}
           RECORDER_EMULATOR_COMPARISON: ${{ github.ref == 'refs/heads/diagnostic/recorder-aac-decode-832ac432' && '37.2.12-kvm2' || '' }}
         with:
           # Controlled prior-build comparison only; normal branch defaults unchanged.
@@ -83,6 +93,7 @@ jobs:
           api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
+          cores: ${{ matrix.cores }}
           disable-linux-hw-accel: ${{ matrix.mode != 'decoder-only' || runner.os != 'Linux' }}
           disable-animations: false
           disable-spellchecker: false
@@ -90,7 +101,7 @@ jobs:
           emulator-boot-timeout: 1200
           pre-emulator-launch-script: python3 tests/check-recorder-acceleration.py ${{ matrix.api }} ${{ matrix.mode == 'decoder-only' && runner.os == 'Linux' && 'kvm' || '' }}
           emulator-options: ${{ matrix.acceleration-options }} -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
-          script: bash tests/run-recorder-media-checks.sh ${{ matrix.application }} ${{ matrix.mode }} ${{ matrix.mode == 'decoder-only' && runner.os == 'Linux' && '2' || '1' }}
+          script: bash tests/run-recorder-media-checks.sh ${{ matrix.application }} ${{ matrix.mode }} ${{ matrix.cores }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

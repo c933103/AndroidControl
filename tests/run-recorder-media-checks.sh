@@ -25,11 +25,13 @@ sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 python3 - "$sdk" "$media_mode" "${3:-1}" <<'ACCEL'
 import json
 from pathlib import Path
+import os
 import sys
 capability = json.loads(Path('recorder-media-results/acceleration.json').read_text())
 sdk, media_mode, cpus = sys.argv[1:]
 linux_decoder = (sdk, media_mode, cpus) == ('35', 'decoder-only', '2')
-assert cpus == '1' or linux_decoder, 'Unsupported recorder runtime profile'
+mac_cpu_comparison = (sdk, media_mode, cpus) == ('35', 'integration', '2') and os.environ.get('RECORDER_MAC_AAC_CPU_COMPARISON') == '2'
+assert cpus == '1' or linux_decoder or mac_cpu_comparison, 'Unsupported recorder runtime profile'
 expected_host, expected_hypervisor = ('Linux', 'kvm') if linux_decoder else ('Darwin', 'hvf')
 assert (capability.get('usable') is True and capability.get('required') is True
         and capability.get('requestedMode') == 'on' and capability.get('requestedApi') == sdk
@@ -38,6 +40,21 @@ assert (capability.get('usable') is True and capability.get('required') is True
 ACCEL
 # Fail closed before media if exact package/guest identity cannot be retained.
 python3 tests/recorder-runtime-identity.py "$sdk" "${3:-1}"
+# This experiment uses the exact previously observed Android 15 runner image.
+# The ordinary runner checks are unchanged outside these two labeled lanes.
+if [[ -n "${RECORDER_MAC_AAC_CPU_COMPARISON:-}" ]]; then
+    python3 - "${3:-1}" "${RECORDER_MAC_AAC_CPU_COMPARISON}" <<'MAC_IDENTITY'
+import json
+from pathlib import Path
+import sys
+assert sys.argv[1] == sys.argv[2] and sys.argv[1] in ('1','2')
+r = json.loads(Path('recorder-media-results/runtime-identity.json').read_text())
+assert r['guestOnlineCpus'] == int(sys.argv[1]), 'Comparison CPU count was not actually applied'
+assert r['packages']['emulator']['revision'] == '37.3.10', 'Emulator revision changed'
+assert r['packages']['systemImage']['revision'] == '9', 'System image revision changed'
+assert r['guest']['ro.build.fingerprint'] == 'google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys'
+MAC_IDENTITY
+fi
 shopt -s nullglob
 apps=(manager/build/outputs/apk/debug/*.apk)
 tests=(manager/build/outputs/apk/androidTest/debug/*.apk)
