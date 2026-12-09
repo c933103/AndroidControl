@@ -14,7 +14,7 @@ jobs:
       matrix:
         include:
           - lane: settled-reversal-candidate
-            revision: 5f6c7c9e12bdb4c900074f386547555c6a10af8f
+            revision: d1a75f1128ee13e25423216c12283176d750113b
           - lane: current-master
             revision: ad95a8ae5756dbe10e01166251c4a37640f0894f
     env:
@@ -67,9 +67,24 @@ jobs:
               }
           }
           GRADLE_INIT
+          build_exact() {
+            local tag="$1"; shift
+            local attempt log
+            for attempt in 1 2 3; do
+              log="$RUNNER_TEMP/gradle-$tag-$attempt.log"
+              if ./gradlew --init-script "$RUNNER_TEMP/api33-reference-deps.gradle" "$@" 2>&1 | tee "$log"; then
+                return 0
+              fi
+              if [ "$attempt" -eq 3 ] || ! grep -Eq 'repo[.]maven[.]apache[.]org.*Received status code 429' "$log"; then
+                return 1
+              fi
+              printf 'Maven Central returned HTTP 429 during exact %s build; retry %s after %s seconds\n' "$tag" "$attempt" "$((attempt * 30))"
+              sleep "$((attempt * 30))"
+            done
+          }
           git checkout --detach "$UPGRADE_REVISION"
           git submodule update --init --recursive
-          ./gradlew --init-script "$RUNNER_TEMP/api33-reference-deps.gradle" :manager:assembleDebug
+          build_exact predecessor :manager:assembleDebug
           cp manager/build/outputs/apk/debug/*.apk "$RUNNER_TEMP/baseline.apk"
           rm manager/build/outputs/apk/debug/*.apk
           git checkout --detach "$TARGET_REVISION"
@@ -151,7 +166,7 @@ jobs:
           )
           PY_INSTRUMENT
           bash tests/run-portrait-checks.sh
-          ./gradlew --init-script "$RUNNER_TEMP/api33-reference-deps.gradle" :manager:assembleDebug :manager:assembleDebugAndroidTest
+          build_exact candidate :manager:assembleDebug :manager:assembleDebugAndroidTest
           mkdir -p runtime-results
           printf 'tested_commit=%s\nupgrade_commit=%s\nscript_blob=%s\nrunner_image=%s\n' \
             "$TARGET_REVISION" "$UPGRADE_REVISION" "$RUNTIME_SCRIPT_BLOB" "${ImageVersion:-unknown}" > runtime-results/comparison-identity.txt
