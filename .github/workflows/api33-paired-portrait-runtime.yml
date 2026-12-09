@@ -64,6 +64,40 @@ jobs:
           mkdir -p runtime-results
           printf 'tested_commit=%s\nupgrade_commit=%s\nscript_blob=%s\nrunner_image=%s\n' \
             "$TARGET_REVISION" "$UPGRADE_REVISION" "$RUNTIME_SCRIPT_BLOB" "${ImageVersion:-unknown}" > runtime-results/comparison-identity.txt
+      - name: Prepare the isolated focus witness
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/api33-focus-witness.sh" <<'FOCUS_WITNESS'
+          # Only lifecycle/input records from the disposable fixture, on either outcome.
+          filter_focus_witness() {
+            awk '
+              /PortraitFocusActivity|Portrait focus requested=|occlusion by org[.]androidcontrol[.]app\/|Dropping untrusted touch event due to org[.]androidcontrol[.]app\/|\[TOUCHED\] package=org[.]androidcontrol[.]regression[.]target\// {
+                sub(/, applicationInfo[.]token=.*/, "")
+                if (n++ < 240) print
+              }
+              END { printf "capture-matches=%d\n", n; if (n > 240) print "capture-overflow=" n-240 }
+            '
+          }
+          fifo="$RUNNER_TEMP/focus-bridge-witness.fifo"
+          mkfifo "$fifo"
+          adb logcat -v threadtime -T 1 -s ActivityTaskManager CoreBackPreview AndroidControlService InputDispatcher InputManager-JNI > "$fifo" &
+          source_pid=$!
+          filter_focus_witness < "$fifo" > runtime-results/focus-bridge-witness.txt &
+          filter_pid=$!
+          trap 'kill "$source_pid" 2>/dev/null || true; rm -f "$fifo"' EXIT
+          run_result=0
+          bash tests/run-runtime-regressions.sh || run_result=$?
+          if kill -0 "$source_pid" 2>/dev/null; then
+            printf 'stream=alive-after-suite\n' > runtime-results/focus-bridge-witness-status.txt
+            kill "$source_pid" 2>/dev/null || true
+          else
+            printf 'stream=ended-before-suite\n' > runtime-results/focus-bridge-witness-status.txt
+          fi
+          wait "$source_pid" 2>/dev/null || true
+          wait "$filter_pid"
+          exit "$run_result"
+          FOCUS_WITNESS
+          bash -n "$RUNNER_TEMP/api33-focus-witness.sh"
       - name: Run unchanged installed checks from the pinned source
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -78,7 +112,7 @@ jobs:
             emulator -version | head -1 >> runtime-results/comparison-identity.txt
             adb shell getprop ro.build.fingerprint | tr -d '\r' >> runtime-results/comparison-identity.txt
             test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 33
-            bash tests/run-runtime-regressions.sh
+            bash "$RUNNER_TEMP/api33-focus-witness.sh"
       - name: Restore the disposable runner's original KVM access
         if: always()
         shell: bash
