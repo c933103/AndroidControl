@@ -1,0 +1,78 @@
+name: API33 paired portrait and root runtime
+on:
+  push:
+    branches: [diagnostics/portrait-api33-paired-20261209]
+permissions:
+  contents: read
+jobs:
+  installed-runtime:
+    name: Android 13 / ${{ matrix.lane }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 38
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lane: master
+            revision: ad95a8ae5756dbe10e01166251c4a37640f0894f
+          - lane: recorder-candidate
+            revision: 7da502739520466154e53e6e6825357ff162be2e
+    env:
+      UPGRADE_REVISION: 6a1c2a5e25a9d3d2cc2dcfe5e828d153ce76531c
+      TARGET_REVISION: ${{ matrix.revision }}
+      RUNTIME_SCRIPT_BLOB: feeaec3be150cd237a73316fd35aa0b6dcdf5be9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.revision }}
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build pinned predecessor and exact source with the same test signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$TARGET_REVISION"
+          test "$(git rev-parse HEAD:tests/run-runtime-regressions.sh)" = "$RUNTIME_SCRIPT_BLOB"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          git checkout --detach "$UPGRADE_REVISION"
+          git submodule update --init --recursive
+          ./gradlew :manager:assembleDebug
+          cp manager/build/outputs/apk/debug/*.apk "$RUNNER_TEMP/baseline.apk"
+          rm manager/build/outputs/apk/debug/*.apk
+          git checkout --detach "$TARGET_REVISION"
+          git submodule update --init --recursive
+          ./gradlew :manager:assembleDebug :manager:assembleDebugAndroidTest
+          mkdir -p runtime-results
+          printf 'tested_commit=%s\nupgrade_commit=%s\nscript_blob=%s\nrunner_image=%s\n' \
+            "$TARGET_REVISION" "$UPGRADE_REVISION" "$RUNTIME_SCRIPT_BLOB" "${ImageVersion:-unknown}" > runtime-results/comparison-identity.txt
+      - name: Require existing KVM access
+        shell: bash
+        run: |
+          test -c /dev/kvm && test -r /dev/kvm && test -w /dev/kvm
+      - name: Run unchanged installed checks from the pinned source
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          emulator-build: '16428233'
+          disable-linux-hw-accel: false
+          disable-animations: true
+          emulator-options: -accel on -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            emulator -version | head -1 >> runtime-results/comparison-identity.txt
+            adb shell getprop ro.build.fingerprint | tr -d '\r' >> runtime-results/comparison-identity.txt
+            test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 33
+            bash tests/run-runtime-regressions.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api33-portrait-pair-${{ matrix.lane }}
+          path: runtime-results
+          if-no-files-found: warn
