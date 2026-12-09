@@ -13,7 +13,11 @@ class Task(
     @JvmField val visible: Boolean = true,
     @JvmField val childTaskIds: IntArray = intArrayOf(),
     @JvmField val topActivity: ComponentName? = null,
-    @JvmField val baseActivity: ComponentName? = topActivity
+    @JvmField val baseActivity: ComponentName? = topActivity,
+    @JvmField val childTaskNames: Array<String> = emptyArray(),
+    @JvmField val topActivityType: Int = 0,
+    @JvmField val numActivities: Int = if (topActivity == null) 0 else 1,
+    @JvmField val isRunning: Boolean = topActivity != null
 )
 
 class Fixture {
@@ -116,6 +120,31 @@ class Fixture {
                     seedPhysicalBridge()
                     targetPortraitHostToken = object : IBinder {}
                 }) { check(launches.isEmpty()) }
+                fun emptyRoot(id: Int = 80, kids: IntArray = intArrayOf(81, 82),
+                              names: Array<String> = arrayOf("unknown", "unknown"), type: Int = 0,
+                              count: Int = 0, visible: Boolean = false, running: Boolean = false,
+                              top: ComponentName? = null) = Task(id, visible, kids, top, null,
+                                                                names, type, count, running)
+                Fixture().checkCase("anonymous empty two-leaf root does not mask proven settlement", 33, {
+                    seedPhysicalBridge()
+                    physical += emptyRoot()
+                }) { check(launches.single()[2] == "7") }
+                listOf(
+                    "unseen leaf" to emptyRoot(names = arrayOf("unknown")),
+                    "named leaf" to emptyRoot(names = arrayOf("unknown", "test/.Bridge")),
+                    "previous root nested" to emptyRoot(kids = intArrayOf(31, 82)),
+                    "duplicate leaf" to emptyRoot(kids = intArrayOf(82, 82)),
+                    "ordinary activity type" to emptyRoot(type = 1),
+                    "zero count cannot override running" to emptyRoot(running = true),
+                    "visible root" to emptyRoot(visible = true),
+                    "active root" to emptyRoot(count = 1),
+                    "active named top cannot be overridden" to emptyRoot(top = ComponentName(TargetPortraitDisplayActivity::class.java.name))
+                ).forEach { (label, unrelated) ->
+                    Fixture().checkCase(label, 33, {
+                        seedPhysicalBridge()
+                        physical += unrelated
+                    }) { check(launches.isEmpty()) }
+                }
                 Fixture().checkCase("unknown metadata preserves ordinary late retry", 33, {
                     seedPhysicalBridge()
                     physical = listOf(Task(31, topActivity = host, baseActivity = null))

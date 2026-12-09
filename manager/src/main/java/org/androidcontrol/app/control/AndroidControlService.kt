@@ -458,6 +458,25 @@ class AndroidControlService @Keep constructor() : IAndroidControlService.Stub() 
             activity?.className == TargetPortraitDisplayActivity::class.java.name
     }
 
+    // Android 13 counts non-finishing activities across the entire root. Its
+    // empty multi-window containers can have leaf slots but no app task.
+    // Unknown identity alone must never count as absence.
+    private fun isEmptyAnonymousRoot(info: Any, rootId: Int, previousRootId: Int): Boolean {
+        if (android.os.Build.VERSION.SDK_INT != 33 || rootId <= 0 || rootId == previousRootId) return false
+        return runCatching {
+            val type = info.javaClass
+            val ids = type.getField("childTaskIds").get(info) as? IntArray ?: return@runCatching false
+            val names = type.getField("childTaskNames").get(info) as? Array<*> ?: return@runCatching false
+            type.getField("topActivityType").getInt(info) == 0 &&
+                type.getField("numActivities").getInt(info) == 0 &&
+                !type.getField("isRunning").getBoolean(info) &&
+                !type.getField("visible").getBoolean(info) &&
+                ids.size >= 2 && ids.size == names.size && ids.toSet().size == ids.size &&
+                ids.all { it > 0 && it != rootId && it != previousRootId } &&
+                names.all { it == "unknown" }
+        }.getOrDefault(false)
+    }
+
     private fun bridgeTaskIsConfirmedAbsent(atm: Any, previous: FocusBridgeAttempt): Boolean =
         runCatching {
             val roots = invokeActivityTaskManager(atm, "getAllRootTaskInfosOnDisplay",
@@ -471,8 +490,12 @@ class AndroidControlService @Keep constructor() : IAndroidControlService.Stub() 
                     return activity.packageName == org.androidcontrol.app.BuildConfig.APPLICATION_ID &&
                         activity.className == PortraitFocusActivity::class.java.name
                 }
-                PortraitFocusBridgeAdmission.RootEvidence(type.getField("taskId").getInt(info),
-                    isBridge("topActivity"), isBridge("baseActivity"))
+                val taskId = type.getField("taskId").getInt(info)
+                val top = isBridge("topActivity")
+                val base = isBridge("baseActivity")
+                if (top == null && base == null && isEmptyAnonymousRoot(info, taskId, previous.rootTaskId)) {
+                    PortraitFocusBridgeAdmission.RootEvidence(taskId, false, false)
+                } else PortraitFocusBridgeAdmission.RootEvidence(taskId, top, base)
             }
             PortraitFocusBridgeAdmission.confirmsPreviousBridgeAbsent(previous.rootTaskId, evidence)
         }.getOrDefault(false)
