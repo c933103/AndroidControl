@@ -1,0 +1,48 @@
+{
+  "sharedRuntime": {
+    "image": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+    "emulator": "37.3.10",
+    "imageRevision": "9"
+  },
+  "lanes": {
+    "mac1": {
+      "archiveSha256": "3fadb1025049ab41f4f3cf6a9dee99491c1e68e1d65acae9e68fb33b28ec77a5",
+      "host": "Darwin",
+      "accelerator": "hvf",
+      "onlineGuestCPUs": 1,
+      "createCallMs": 4843,
+      "nativeAllocToWatchdogMs": 3367,
+      "watchdogBeforeAppConfigureMs": 820,
+      "fatalBeforeAppConfigureMs": 172,
+      "componentCreatedBeforeWatchdogMs": 970,
+      "framesQueued": 0,
+      "kind": "watchdog release before application configure",
+      "negativeControlsPassed": 5
+    },
+    "mac2": {
+      "archiveSha256": "78f4849f85d0bdb3a469f440262436d4098bf7602d932cdf2269ebf18ce2a0ec",
+      "host": "Darwin",
+      "accelerator": "hvf",
+      "onlineGuestCPUs": 1,
+      "outcome": "no codec result: guest CPU admission"
+    },
+    "linux1": {
+      "archiveSha256": "1093054a41c405bb84aa034484a4a1923c24815d49ab2b4d42ef2c1c2ee0880b",
+      "host": "Linux",
+      "accelerator": "kvm",
+      "onlineGuestCPUs": 1,
+      "outcome": "terminal synthetic pass",
+      "completedCases": 11,
+      "createCallMs": 104
+    },
+    "linux2": {
+      "archiveSha256": "27d4d8a5eb509459d52fd79525b79c264701ec6a734df53304c2e882b8b86365",
+      "host": "Linux",
+      "accelerator": "kvm",
+      "onlineGuestCPUs": 2,
+      "outcome": "terminal synthetic pass",
+      "completedCases": 11,
+      "createCallMs": 46
+    }
+  }
+}
