@@ -14,7 +14,7 @@ jobs:
       matrix:
         include:
           - lane: settled-reversal-candidate
-            revision: 27f73e5daeb34587aa2d10a8dd4ee5cce72b5e67
+            revision: 5f6c7c9e12bdb4c900074f386547555c6a10af8f
           - lane: current-master
             revision: ad95a8ae5756dbe10e01166251c4a37640f0894f
     env:
