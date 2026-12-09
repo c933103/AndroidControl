@@ -33,6 +33,19 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
+      - name: Enable access to the disposable runner's KVM device for this job user
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          stat -c 'runner KVM device type=%F access=%a owner=%u group=%g' /dev/kvm
+          if ! { test -r /dev/kvm && test -w /dev/kvm; }; then
+            command -v getfacl
+            command -v setfacl
+            getfacl --absolute-names /dev/kvm > "$RUNNER_TEMP/api33-kvm-original.acl"
+            sudo setfacl -m "u:$(id -u):rw" /dev/kvm
+          fi
+          test -r /dev/kvm && test -w /dev/kvm
       - name: Build pinned predecessor and exact source with the same test signing
         shell: bash
         run: |
@@ -51,10 +64,6 @@ jobs:
           mkdir -p runtime-results
           printf 'tested_commit=%s\nupgrade_commit=%s\nscript_blob=%s\nrunner_image=%s\n' \
             "$TARGET_REVISION" "$UPGRADE_REVISION" "$RUNTIME_SCRIPT_BLOB" "${ImageVersion:-unknown}" > runtime-results/comparison-identity.txt
-      - name: Require existing KVM access
-        shell: bash
-        run: |
-          test -c /dev/kvm && test -r /dev/kvm && test -w /dev/kvm
       - name: Run unchanged installed checks from the pinned source
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -70,6 +79,13 @@ jobs:
             adb shell getprop ro.build.fingerprint | tr -d '\r' >> runtime-results/comparison-identity.txt
             test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 33
             bash tests/run-runtime-regressions.sh
+      - name: Restore the disposable runner's original KVM access
+        if: always()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/api33-kvm-original.acl" ]; then
+            sudo setfacl --restore="$RUNNER_TEMP/api33-kvm-original.acl"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
