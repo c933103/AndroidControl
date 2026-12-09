@@ -31,8 +31,10 @@ capability = json.loads(Path('recorder-media-results/acceleration.json').read_te
 sdk, media_mode, cpus = sys.argv[1:]
 linux_decoder = (sdk, media_mode, cpus) == ('35', 'decoder-only', '2')
 mac_cpu_comparison = (sdk, media_mode, cpus) == ('35', 'integration', '2') and os.environ.get('RECORDER_MAC_AAC_CPU_COMPARISON') == '2'
-assert cpus == '1' or linux_decoder or mac_cpu_comparison, 'Unsupported recorder runtime profile'
-expected_host, expected_hypervisor = ('Linux', 'kvm') if linux_decoder else ('Darwin', 'hvf')
+linux_cpu_comparison = (sdk, media_mode) == ('35', 'integration') and cpus in ('1', '2') and os.environ.get('RECORDER_LINUX_AAC_CPU_COMPARISON') == cpus
+assert not (os.environ.get('RECORDER_MAC_AAC_CPU_COMPARISON') and os.environ.get('RECORDER_LINUX_AAC_CPU_COMPARISON')), 'Conflicting CPU comparison profiles'
+assert cpus == '1' or linux_decoder or mac_cpu_comparison or linux_cpu_comparison, 'Unsupported recorder runtime profile'
+expected_host, expected_hypervisor = ('Linux', 'kvm') if linux_decoder or linux_cpu_comparison else ('Darwin', 'hvf')
 assert (capability.get('usable') is True and capability.get('required') is True
         and capability.get('requestedMode') == 'on' and capability.get('requestedApi') == sdk
         and capability.get('hostSystem') == expected_host and capability.get('hostArch') == 'x86_64'
@@ -42,8 +44,9 @@ ACCEL
 python3 tests/recorder-runtime-identity.py "$sdk" "${3:-1}"
 # This experiment uses the exact previously observed Android 15 runner image.
 # The ordinary runner checks are unchanged outside these two labeled lanes.
-if [[ -n "${RECORDER_MAC_AAC_CPU_COMPARISON:-}" ]]; then
-    python3 - "${3:-1}" "${RECORDER_MAC_AAC_CPU_COMPARISON}" <<'MAC_IDENTITY'
+comparison_cpus="${RECORDER_LINUX_AAC_CPU_COMPARISON:-${RECORDER_MAC_AAC_CPU_COMPARISON:-}}"
+if [[ -n "$comparison_cpus" ]]; then
+    python3 - "${3:-1}" "$comparison_cpus" <<'MAC_IDENTITY'
 import json
 from pathlib import Path
 import sys
