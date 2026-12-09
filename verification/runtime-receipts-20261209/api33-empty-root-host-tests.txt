@@ -1,0 +1,25 @@
+PASS API33 existing no-op still bridges to the virtual display
+PASS Home takes over during the focus request
+PASS same root id but a native dialog takes over
+PASS screen locks during the focus request
+PASS surface is detached during the focus request
+PASS another virtual display replaces the session
+PASS normal requested focus needs no bridge
+PASS valid grouped portrait root still allows bridge
+PASS API33 WebView still restores physical focus
+PASS complete settled bridge proof permits the early reverse
+PASS unknown base activity does not prove a bridge is gone
+PASS bridge hidden at the base of a root prevents early reversal
+PASS host token change invalidates the proof
+PASS anonymous empty two-leaf root does not mask proven settlement
+PASS unseen leaf
+PASS named leaf
+PASS previous root nested
+PASS duplicate leaf
+PASS ordinary activity type
+PASS zero count cannot override running
+PASS visible root
+PASS active root
+PASS active named top cannot be overridden
+PASS unknown metadata preserves ordinary late retry
+PASS API35 independent focus stays on physical host
