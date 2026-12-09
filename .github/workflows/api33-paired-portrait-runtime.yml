@@ -1,7 +1,7 @@
-name: API33 paired portrait and root runtime
+name: API33 paired first tap after WebView
 on:
   push:
-    branches: [diagnostics/portrait-api33-paired-20261209]
+    branches: [diagnostics/portrait-api33-first-tap-20261209]
 permissions:
   contents: read
 jobs:
@@ -60,45 +60,120 @@ jobs:
           rm manager/build/outputs/apk/debug/*.apk
           git checkout --detach "$TARGET_REVISION"
           git submodule update --init --recursive
+          python3 - <<'PY_INSTRUMENT'
+          from pathlib import Path
+          import hashlib
+
+          def patch(path, sha, substitutions):
+              path = Path(path)
+              original = path.read_bytes()
+              actual = hashlib.sha1(b"blob %d\0" % len(original) + original).hexdigest()
+              assert actual == sha, (path, actual)
+              s = original.decode()
+              for old, new in substitutions:
+                  assert s.count(old) == 1, (path, old)
+                  s = s.replace(old, new, 1)
+              path.write_bytes(s.encode())
+
+          patch(
+              "manager/src/androidTest/java/org/androidcontrol/app/regression/RuntimeRegressionInstrumentation.kt",
+              "7cdf747a03c1d96fef5b0a3d2b7293883fa5b7d7",
+              [
+                  (
+                      "                runOnMainSync { (panelField.get(activity) as org.androidcontrol.app.control.PortraitWebPanel).back() }",
+                      """                fun mark(stage: String) = android.util.Log.i("FocusTrial",
+                              "case=new-task:$newTask stage=$stage uptime-ms=${SystemClock.uptimeMillis()}")
+                          mark("close-request")
+                          runOnMainSync { (panelField.get(activity) as org.androidcontrol.app.control.PortraitWebPanel).back() }
+                          mark("back-returned")""",
+                  ),
+                  (
+                      '                val before = fixtureFile("touches")\n                tapScene(activity)\n                awaitState("Game input failed after returning from WebView") { fixtureFile("touches").length > before.length }',
+                      '''                mark("focus-file-ready")
+                          val before = fixtureFile("touches")
+                          mark("first-tap-start")
+                          tapScene(activity)
+                          mark("first-tap-returned")
+                          awaitState("Game input failed after returning from WebView") { fixtureFile("touches").length > before.length }
+                          mark("first-tap-observed")''',
+                  ),
+              ],
+          )
+          patch(
+              "tests/portrait-fixture/RegressionGame.java",
+              "524e75fd8387430dcfbbdc7e221a3c1115ae3f4a",
+              [
+                  (
+                      "        scene.setOnTouchListener((view, event) -> {",
+                      """        scene.setOnTouchListener((view, event) -> {
+                      int action = event.getActionMasked();
+                      if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                          android.util.Log.i("FocusTrial", "target=" + getPackageName() + " action=" + action
+                                  + " event-ms=" + event.getEventTime() + " uptime-ms=" + SystemClock.uptimeMillis());
+                      }""",
+                  ),
+                  (
+                      "        focused = hasFocus;",
+                      """        focused = hasFocus;
+                  android.util.Log.i("FocusTrial", "target=" + getPackageName() + " focus=" + hasFocus
+                          + " uptime-ms=" + SystemClock.uptimeMillis());""",
+                  ),
+              ],
+          )
+          PY_INSTRUMENT
           ./gradlew :manager:assembleDebug :manager:assembleDebugAndroidTest
           mkdir -p runtime-results
           printf 'tested_commit=%s\nupgrade_commit=%s\nscript_blob=%s\nrunner_image=%s\n' \
             "$TARGET_REVISION" "$UPGRADE_REVISION" "$RUNTIME_SCRIPT_BLOB" "${ImageVersion:-unknown}" > runtime-results/comparison-identity.txt
-      - name: Prepare the isolated focus witness
+      - name: Scope the observation to WebView return
         shell: bash
         run: |
-          cat > "$RUNNER_TEMP/api33-focus-witness.sh" <<'FOCUS_WITNESS'
-          # Only lifecycle/input records from the disposable fixture, on either outcome.
-          filter_focus_witness() {
-            awk '
-              /PortraitFocusActivity|Portrait focus requested=|occlusion by org[.]androidcontrol[.]app\/|Dropping untrusted touch event due to org[.]androidcontrol[.]app\/|\[TOUCHED\] package=org[.]androidcontrol[.]regression[.]target\// {
-                sub(/, applicationInfo[.]token=.*/, "")
-                if (n++ < 240) print
-              }
-              END { printf "capture-matches=%d\n", n; if (n > 240) print "capture-overflow=" n-240 }
-            '
+          cat > "$RUNNER_TEMP/api33-focus-phase.sh" <<'FOCUS_PHASE'
+          #!/usr/bin/env bash
+          # Scope log capture to WebView return; no adb root occurs in this phase.
+          focus_witness_web_links() {
+              local result=0 source_pid filter_pid
+              local fifo="$RUNNER_TEMP/web-return-witness.fifo"
+              mkfifo "$fifo"
+              adb logcat -v threadtime -v monotonic -T 1 -s \
+                  FocusTrial ActivityTaskManager CoreBackPreview AndroidControlService \
+                  InputDispatcher InputManager-JNI > "$fifo" &
+              source_pid=$!
+              awk '
+                  /FocusTrial: (case=new-task:|target=org[.]androidcontrol[.]regression[.]target )|PortraitFocusActivity|Portrait focus requested=|occlusion by org[.]androidcontrol[.]app\/|Dropping untrusted touch event due to org[.]androidcontrol[.]app\// {
+                      sub(/, applicationInfo[.]token=.*/, "")
+                      if (n++ < 360) print
+                  }
+                  END { printf "capture-matches=%d\n", n; if (n > 360) print "capture-overflow=" n-360 }
+              ' < "$fifo" > runtime-results/web-return-witness.txt &
+              filter_pid=$!
+              run_phase web-links || result=$?
+              if kill -0 "$source_pid" 2>/dev/null; then
+                  printf 'stream=alive-through-web-links\n' > runtime-results/web-return-witness-status.txt
+                  kill "$source_pid" 2>/dev/null || true
+              else
+                  printf 'stream=ended-during-web-links\n' > runtime-results/web-return-witness-status.txt
+              fi
+              wait "$source_pid" 2>/dev/null || true
+              wait "$filter_pid"
+              rm -f "$fifo"
+              return "$result"
           }
-          fifo="$RUNNER_TEMP/focus-bridge-witness.fifo"
-          mkfifo "$fifo"
-          adb logcat -v threadtime -T 1 -s ActivityTaskManager CoreBackPreview AndroidControlService InputDispatcher InputManager-JNI > "$fifo" &
-          source_pid=$!
-          filter_focus_witness < "$fifo" > runtime-results/focus-bridge-witness.txt &
-          filter_pid=$!
-          trap 'kill "$source_pid" 2>/dev/null || true; rm -f "$fifo"' EXIT
-          run_result=0
-          bash tests/run-runtime-regressions.sh || run_result=$?
-          if kill -0 "$source_pid" 2>/dev/null; then
-            printf 'stream=alive-after-suite\n' > runtime-results/focus-bridge-witness-status.txt
-            kill "$source_pid" 2>/dev/null || true
-          else
-            printf 'stream=ended-before-suite\n' > runtime-results/focus-bridge-witness-status.txt
-          fi
-          wait "$source_pid" 2>/dev/null || true
-          wait "$filter_pid"
-          exit "$run_result"
-          FOCUS_WITNESS
-          bash -n "$RUNNER_TEMP/api33-focus-witness.sh"
-      - name: Run unchanged installed checks from the pinned source
+          FOCUS_PHASE
+          bash -n "$RUNNER_TEMP/api33-focus-phase.sh"
+          python3 - <<'PY_SCOPE'
+          from pathlib import Path
+          p = Path("tests/run-runtime-regressions.sh")
+          s = p.read_text()
+          entry = "run_phase web-links || result=1"
+          assert s.count(entry) == 1
+          p.write_text(s.replace(entry, 'source "$RUNNER_TEMP/api33-focus-phase.sh"\n'
+            'focus_witness_web_links || result=1'))
+          PY_SCOPE
+          bash -n tests/run-runtime-regressions.sh
+          git hash-object manager/build/outputs/apk/debug/*.apk >> runtime-results/comparison-identity.txt
+          git hash-object manager/src/androidTest/java/org/androidcontrol/app/regression/RuntimeRegressionInstrumentation.kt tests/portrait-fixture/RegressionGame.java tests/run-runtime-regressions.sh >> runtime-results/comparison-identity.txt
+      - name: Run pinned application with observed WebView return
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 33
@@ -112,7 +187,7 @@ jobs:
             emulator -version | head -1 >> runtime-results/comparison-identity.txt
             adb shell getprop ro.build.fingerprint | tr -d '\r' >> runtime-results/comparison-identity.txt
             test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 33
-            bash "$RUNNER_TEMP/api33-focus-witness.sh"
+            bash tests/run-runtime-regressions.sh
       - name: Restore the disposable runner's original KVM access
         if: always()
         shell: bash
@@ -123,6 +198,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: api33-portrait-pair-${{ matrix.lane }}
+          name: api33-web-return-first-tap-${{ matrix.lane }}
           path: runtime-results
           if-no-files-found: warn
