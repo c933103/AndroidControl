@@ -1,0 +1,55 @@
+name: Android 13 WebView return timing diagnostic
+
+on:
+  push:
+    branches: [diagnostics/web-return-timing-20261210]
+
+permissions:
+  contents: read
+
+jobs:
+  api33:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Verify the trace collector on pass, fail and invalid captures
+        run: bash tests/test-portrait-web-return-trace.sh
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Build both APKs with the existing test identity
+        run: |
+          git checkout --detach origin/ci/upgrade-baseline
+          ./gradlew :manager:assembleDebug
+          cp manager/build/outputs/apk/debug/*.apk "$RUNNER_TEMP/baseline.apk"
+          rm manager/build/outputs/apk/debug/*.apk
+          git checkout --detach "$GITHUB_SHA"
+          ./gradlew :manager:assembleDebug :manager:assembleDebugAndroidTest
+      - name: Enable KVM using the existing runtime job setup
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the same installed API 33 runtime regression order and first touch
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash tests/run-runtime-regressions.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-33-compact-web-return
+          path: |
+            runtime-results/web-links-handoff.tsv
+            runtime-results/web-links.txt

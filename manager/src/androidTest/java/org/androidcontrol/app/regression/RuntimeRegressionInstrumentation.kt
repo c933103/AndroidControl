@@ -749,15 +749,27 @@ class RuntimeRegressionInstrumentation : Instrumentation() {
                     runOnMainSync { activity.onBackPressed() }
                     awaitState("Closing web popup did not return to its parent") { url()?.endsWith("/one") == true }
                 }
-                runOnMainSync { (panelField.get(activity) as org.androidcontrol.app.control.PortraitWebPanel).back() }
-                awaitState("Closing the web page did not restore the game's focus") {
-                    fixtureFile("window-focus").trim() == "true" && panelField.get(activity) == null
+                val route = if (newTask) "NEW_TASK" else "SAME_TASK"
+                fun traceWebReturn(stage: String) {
+                    android.util.Log.i("PortraitWebReturnTest", "$route $originalDisplay $stage")
                 }
-                check(!activity.isFinishing && displayField.getInt(activity) == originalDisplay)
-                check(shell("pidof ${fixturePackage}") == pid) { "Opening a link restarted the game" }
-                val before = fixtureFile("touches")
-                tapScene(activity)
-                awaitState("Game input failed after returning from WebView") { fixtureFile("touches").length > before.length }
+                traceWebReturn("CLOSE")
+                var returned = false
+                try {
+                    runOnMainSync { (panelField.get(activity) as org.androidcontrol.app.control.PortraitWebPanel).back() }
+                    awaitState("Closing the web page did not restore the game's focus") {
+                        fixtureFile("window-focus").trim() == "true" && panelField.get(activity) == null
+                    }
+                    check(!activity.isFinishing && displayField.getInt(activity) == originalDisplay)
+                    check(shell("pidof ${fixturePackage}") == pid) { "Opening a link restarted the game" }
+                    val before = fixtureFile("touches")
+                    traceWebReturn("TAP")
+                    tapScene(activity)
+                    awaitState("Game input failed after returning from WebView") { fixtureFile("touches").length > before.length }
+                    returned = true
+                } finally {
+                    traceWebReturn(if (returned) "FIRST_TAP_DELIVERED" else "CASE_FAILED")
+                }
             }
             checkpoint("WebView kept redirects, history, popups and lock/unlock; both browser launch modes returned to the same live game")
             passed = true

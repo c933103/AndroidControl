@@ -111,6 +111,13 @@ run_phase separate-controls || result=1
 run_phase appops || result=1
 run_phase appops-user || result=1
 run_phase web-links || result=1
+# Read after the original first-tap assertion, on both success and failure.
+# Record only selected event kinds and test/display markers, not raw log entries.
+web_trace=runtime-results/web-links-handoff.tsv
+if ! timeout 8s adb logcat -d -v brief -s PortraitWebReturnTest AndroidControlService \
+    ActivityTaskManager InputDispatcher InputManager-JNI | awk -f tests/portrait-web-return-trace.awk > "$web_trace"; then
+    printf 'TRACE_UNAVAILABLE\n' > "$web_trace"
+fi
 run_phase external-dialog || result=1
 run_phase interrupted-handoff || result=1
 run_phase lock-unlock || result=1
