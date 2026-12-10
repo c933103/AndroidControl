@@ -143,6 +143,7 @@ jobs:
           test -n "$gradle_lib"
           python3 tests/runtime-control-fixture/check.py --gradle-lib "$gradle_lib"
           python3 tests/portrait-focus-fixture/check.py --lib "$gradle_lib"
+          python3 tests/portrait-web-return-fixture/check.py --lib "$gradle_lib"
           python3 tests/run-checkout-readiness-host-checks.py --kotlin-lib "$gradle_lib"
 
       - name: Upload APK

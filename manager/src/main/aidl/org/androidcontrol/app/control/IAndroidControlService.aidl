@@ -22,6 +22,7 @@ interface IAndroidControlService {
         IBinder hostToken, String packageName, int hostTaskId) = 11;
     void attachTargetPortraitSurface(int displayId, IBinder hostToken, in Surface surface) = 12;
     void sendTargetBack(int displayId, IBinder hostToken) = 13;
+    // 0 ended; 1 active; 2 handed off; 3 returning from WebView, input not yet ready.
     int getTargetPortraitSessionState(int displayId, IBinder hostToken) = 14;
     void handoffTargetToPhone(int displayId, IBinder hostToken) = 15;
     String getTargetPortraitLink(int displayId, IBinder hostToken) = 16;

@@ -79,6 +79,8 @@ class AndroidControlService @Keep constructor() : IAndroidControlService.Stub() 
     private var handedOffDisplayId = -1
     private val handoffFile = AtomicFile(File("/data/local/tmp/androidcontrol-portrait-native-handoff"))
     @Volatile private var portraitBrowserVisible = false
+    @Volatile private var portraitInputSettling = false
+    private var portraitInputGeneration = 0L
     private var portraitPendingLink: String? = null
     private var portraitInitialTaskIds = emptySet<Int>()
     private var closingBrowser: BrowserClose? = null
@@ -291,6 +293,7 @@ class AndroidControlService @Keep constructor() : IAndroidControlService.Stub() 
             if (displayId != targetPortraitDisplayId || targetPortraitHostToken !== hostToken) return
             val valid = surface?.takeIf { it.isValid }
             ownedPortraitDisplay?.surface = valid
+            if (portraitInputSettling) portraitInputGeneration++
             portraitSurfaceAttached = valid != null
             portraitSurfaceBoundsRefreshes = if (valid != null) 4 else 0
             portraitFocusNeedsRefresh = true
@@ -298,19 +301,47 @@ class AndroidControlService @Keep constructor() : IAndroidControlService.Stub() 
         }
     }
 
-    override fun getTargetPortraitSessionState(displayId: Int, hostToken: IBinder): Int =
-        synchronized(targetPortraitSessionLock) {
-            when {
-                handedOffDisplayId == displayId && handedOffToken === hostToken -> 2
-                targetPortraitDisplayId == displayId && targetPortraitHostToken === hostToken -> 1
-                else -> 0
-            }
+    private fun portraitSessionStateLocked(displayId: Int, hostToken: IBinder): Int = when {
+        handedOffDisplayId == displayId && handedOffToken === hostToken -> 2
+        targetPortraitDisplayId != displayId || targetPortraitHostToken !== hostToken -> 0
+        portraitInputSettling -> 3
+        else -> 1
+    }
+
+    override fun getTargetPortraitSessionState(displayId: Int, hostToken: IBinder): Int {
+        val (generation, owner) = synchronized(targetPortraitSessionLock) {
+            val state = portraitSessionStateLocked(displayId, hostToken)
+            if (state != 3 || !portraitSurfaceAttached || !isPhoneUnlocked()) return state
+            portraitInputGeneration to targetPackage
         }
+        // The dispatcher publishes its input window list asynchronously. The
+        // focus restore call can return while the transparent task still owns a
+        // touch sink. Don't hold the session lock while observing that list.
+        val ready = runCatching {
+            PortraitWebInputReadiness.hasTargetInput(
+                runCommand("/system/bin/dumpsys", "-t", "1", "input"), displayId, owner,
+                org.androidcontrol.app.BuildConfig.APPLICATION_ID)
+        }.getOrDefault(false)
+        return synchronized(targetPortraitSessionLock) {
+            val state = portraitSessionStateLocked(displayId, hostToken)
+            if (state != 3 || !ready || portraitInputGeneration != generation ||
+                targetPackage != owner || portraitBrowserVisible || !portraitSurfaceAttached || !isPhoneUnlocked()) {
+                return@synchronized state
+            }
+            val hostOwnsForeground = runCatching {
+                val top = topVisiblePhysicalRoot(getActivityTaskManagerService())
+                top != null && ownsPortraitPhysicalRoot(top, portraitHostTaskId)
+            }.getOrDefault(false)
+            if (!hostOwnsForeground) return@synchronized state
+            portraitInputSettling = false
+            1
+        }
+    }
 
     override fun sendTargetBack(displayId: Int, hostToken: IBinder) {
         synchronized(targetPortraitSessionLock) {
             if (displayId != targetPortraitDisplayId || targetPortraitHostToken !== hostToken ||
-                !portraitSurfaceAttached || portraitBrowserVisible) return
+                !portraitSurfaceAttached || portraitBrowserVisible || portraitInputSettling) return
             portraitFocusNeedsRefresh = true
             restoreSessionFocus()
             val now = SystemClock.uptimeMillis()
@@ -328,6 +359,10 @@ class AndroidControlService @Keep constructor() : IAndroidControlService.Stub() 
     override fun setTargetBrowserVisible(displayId: Int, hostToken: IBinder, visible: Boolean) {
         synchronized(targetPortraitSessionLock) {
             check(targetPortraitDisplayId == displayId && targetPortraitHostToken === hostToken) { "Portrait session ended" }
+            if (visible || portraitBrowserVisible) {
+                portraitInputGeneration++
+                portraitInputSettling = !visible && android.os.Build.VERSION.SDK_INT == 33
+            }
             portraitBrowserVisible = visible
             portraitPendingLink = null
             portraitFocusNeedsRefresh = true
@@ -984,7 +1019,7 @@ class AndroidControlService @Keep constructor() : IAndroidControlService.Stub() 
 
     override fun injectTargetMotionEvent(displayId: Int, event: MotionEvent) {
         if (displayId <= 0 || displayId != targetPortraitDisplayId || !portraitSurfaceAttached ||
-            portraitBrowserVisible || !isPhoneUnlocked()) return
+            portraitBrowserVisible || portraitInputSettling || !isPhoneUnlocked()) return
         try {
             injectEvent(displayId, event)
             if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
@@ -1178,6 +1213,8 @@ class AndroidControlService @Keep constructor() : IAndroidControlService.Stub() 
     private fun unregisterTargetPortraitHostLocked() {
         portraitPendingLink = null
         portraitBrowserVisible = false
+        portraitInputSettling = false
+        portraitInputGeneration++
         closingBrowser = null
         val token = targetPortraitHostToken
         val recipient = targetPortraitHostDeathRecipient
