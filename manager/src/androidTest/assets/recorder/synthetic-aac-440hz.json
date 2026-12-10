@@ -1,0 +1,12 @@
+{
+  "scope": "Synthetic diagnostic input only; not user audio",
+  "sourceHead": "01bec3a2b76d89c9869991b840484c9d7c968aaa",
+  "sourceJob": 148861806678,
+  "sourceRun": 48461232270,
+  "sourceArtifact": 16361939170,
+  "sourceFile": "aac-1.m4a",
+  "bytes": 7158,
+  "sha256": "9c823a7941ede011648f06c9646154c7e2c5d617e076766b22675ad50f73c059",
+  "input": "one second generated 440 Hz PCM, 48000 Hz stereo, amplitude 6000",
+  "verifiedIndependentPcmSha256": "f2fb2f26d05e1bbbc7a566f563976a863a8fd083b99d5247411b8ebd45269caa"
+}

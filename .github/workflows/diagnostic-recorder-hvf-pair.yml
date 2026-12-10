@@ -1,0 +1,51 @@
+name: Recorder API35 paired HVF diagnostic
+on:
+  push:
+    branches: ['diagnostic/recorder-hvf-pair-20261210']
+permissions:
+  contents: read
+jobs:
+  paired-hvf:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Verify host-side scope and deadlines
+        run: |
+          python3 tests/test-recorder-instrument-args.py
+          python3 tests/test-recorder-command-timing.py
+          python3 tests/test-recorder-acceleration.py
+          python3 tests/test-recorder-runtime-identity.py
+          bash -n tests/run-recorder-media-checks.sh tests/run-recorder-hvf-pair.sh
+      - name: Accept existing Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Build the same synthetic application-control fixture
+        run: ./gradlew --no-daemon -Pkotlin.compiler.execution.strategy=in-process -PrecorderMediaTests=true -PrecorderMediaControl=true :manager:assembleDebug :manager:assembleDebugAndroidTest
+      - name: Compare isolated decoder with full integration on one API35 guest
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          emulator-build: 16970787
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-linux-hw-accel: true
+          disable-animations: false
+          disable-spellchecker: false
+          enable-hw-keyboard: false
+          emulator-boot-timeout: 1200
+          pre-emulator-launch-script: python3 tests/check-recorder-acceleration.py 35
+          emulator-options: -accel on -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash tests/run-recorder-hvf-pair.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recorder-api35-hvf-causal-pair
+          path: recorder-pair-results
+          if-no-files-found: error

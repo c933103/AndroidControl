@@ -30,8 +30,8 @@ import tempfile
 from unittest.mock import patch
 
 gate = Path(__file__).with_name('run-recorder-media-checks.sh').read_text().split("<<'ACCEL'\n", 1)[1].split('\nACCEL', 1)[0]
-def allowed_for(installed_sdk):
-    with patch.object(m.sys, 'argv', ['gate', installed_sdk]):
+def allowed_for(installed_sdk, mode='integration', hvf_probe='0'):
+    with patch.object(m.sys, 'argv', ['gate', installed_sdk, mode, hvf_probe]):
         try:
             exec(gate, {})
         except (AssertionError, FileNotFoundError, json.JSONDecodeError):
@@ -71,7 +71,7 @@ with tempfile.TemporaryDirectory() as directory:
             print('PASS rejects wrong API/host', api, host, arch)
 
         path = Path('recorder-media-results/acceleration.json')
-        good = dict(required=True, usable=True, requestedMode='on', requestedApi='33', hostSystem='Darwin', hostArch='x86_64')
+        good = dict(required=True, usable=True, requestedMode='on', requestedApi='33', hostSystem='Darwin', hostArch='x86_64', hypervisor='hvf')
         for name, fields in (
             ('empty', {}), ('false-receipt', good | dict(usable=False)),
             ('non-required', good | dict(required=False)), ('wrong-mode', good | dict(requestedMode='auto')),
@@ -80,6 +80,16 @@ with tempfile.TemporaryDirectory() as directory:
             path.write_text(json.dumps(fields))
             assert not allowed_for('33'), name
             print('PASS gate-', name)
+        with patch.object(m.platform, 'system', return_value='Linux'), patch.object(m.platform, 'machine', return_value='x86_64'), patch.dict(m.os.environ, {'ANDROID_HOME': '/synthetic-sdk'}), patch.object(m.subprocess, 'run') as probe, patch.object(m.sys, 'argv', ['script', '35', 'kvm']), contextlib.redirect_stdout(io.StringIO()):
+            probe.return_value = type('Result', (), dict(returncode=0, stdout=b'accel:\n0\nKVM usable\naccel\n'))()
+            assert m.main() == 0
+        assert allowed_for('35', 'decoder-only') and not allowed_for('35') and not allowed_for('33', 'decoder-only')
+        print('PASS isolated API35 KVM receipt and wrong-lane controls')
+        assert not allowed_for('35', 'decoder-only', '1'), 'KVM must not authorize the HVF diagnostic'
+        path.write_text(json.dumps(good | dict(requestedApi='35')))
+        assert allowed_for('35', 'decoder-only', '1')
+        assert not allowed_for('35', 'decoder-only') and not allowed_for('33', 'decoder-only', '1')
+        print('PASS isolated API35 HVF requires explicit diagnostic scope and verified host')
         for malformed in (None, '{'):
             path.unlink(missing_ok=True)
             if malformed is not None:
@@ -88,3 +98,8 @@ with tempfile.TemporaryDirectory() as directory:
         print('PASS rejects missing and malformed receipts')
     finally:
         os.chdir(previous)
+
+
+for code, output, expected in [(0, 'accel:\n0\nKVM (version 12) is installed and usable.\naccel', True), (1, 'accel:\n0\nKVM usable\naccel', False), (0, 'accel:\n0\nHVF usable\naccel', False), (0, '', False)]:
+    assert m.usable(code, output, 'kvm') == expected
+print('PASS explicit KVM acceleration scope and failure controls')
