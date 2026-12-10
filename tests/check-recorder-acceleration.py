@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 AndroidControl contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Read-only API33/API35 HVF capability check; never install or reconfigure a hypervisor."""
+"""Read-only API33/API35 HVF and API35 KVM capability checks."""
 import json
 import os
 from pathlib import Path
@@ -11,24 +11,28 @@ import subprocess
 import sys
 
 
-def usable(returncode, output):
+def usable(returncode, output, mode="hvf"):
+    hypervisor = r"(?:Hypervisor\.Framework|HVF)" if mode == "hvf" else r"KVM" if mode == "kvm" else r"(?!)"
     return (returncode == 0 and len(output.encode()) <= 4096
-            and re.fullmatch(r'accel:\r?\n0\r?\n(?:Hypervisor\.Framework|HVF)[^\r\n]*\r?\naccel', output.strip()) is not None)
+            and re.fullmatch(r'accel:\r?\n0\r?\n' + hypervisor + r'[^\r\n]*\r?\naccel', output.strip()) is not None)
 
 
 def main():
-    requested_api = sys.argv[1] if len(sys.argv) == 2 and sys.argv[1] in ('33', '35') else None
+    args = sys.argv[1:]
+    requested_api = args[0] if args in (['33'], ['35'], ['35', 'kvm']) else None
     result = dict(required=True, usable=False, requestedMode='on', requestedApi=requested_api)
     try:
-        if requested_api is None or platform.system() != 'Darwin' or platform.machine() != 'x86_64':
+        mode = 'kvm' if args == ['35', 'kvm'] else 'hvf'
+        expected_system = 'Linux' if mode == 'kvm' else 'Darwin'
+        if requested_api is None or platform.system() != expected_system or platform.machine() != 'x86_64':
             raise ValueError('Unexpected synthetic-media host')
         emulator = Path(os.environ['ANDROID_HOME']) / 'emulator' / 'emulator'
         probe = subprocess.run([str(emulator), '-accel-check'], capture_output=True, timeout=15)
         output = probe.stdout.decode('utf-8', errors='strict').strip()
-        result.update(returncode=probe.returncode, hostSystem='Darwin', hostArch='x86_64')
+        result.update(returncode=probe.returncode, hostSystem=expected_system, hostArch='x86_64', hypervisor=mode)
         if len(output.encode()) <= 4096:
             result['capabilityOutput'] = output
-        result['usable'] = usable(probe.returncode, output)
+        result['usable'] = usable(probe.returncode, output, mode)
     except (ValueError, KeyError, OSError, subprocess.SubprocessError):
         result['error'] = 'capability-unavailable'
     directory = Path('recorder-media-results')
@@ -40,3 +44,4 @@ def main():
 
 if __name__ == '__main__':
     raise SystemExit(main())
+
