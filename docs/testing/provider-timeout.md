@@ -1,9 +1,10 @@
 # Provider attachment timeout
 
 `ShizukuManagerProvider` waits at most five seconds for the Shizuku binder
-callback to complete a requested user-service attachment. `CountDownLatch.await`
-returns false on timeout; it does not throw `TimeoutException`. Previously this
-returned an empty bundle and retained the callback listener.
+callback to complete a requested user-service attachment. The original
+`CountDownLatch.await` returned false on timeout; ignoring that result returned
+an empty bundle and retained the callback listener. The provider now uses the
+mainline single-delivery `FutureTask` implementation.
 
 The provider now returns null on timeout, always removes the listener, and
 restores the calling thread's interrupt flag after interruption. A one-shot
@@ -15,7 +16,7 @@ Its completion cannot replace the null result already returned to the caller.
 Run `python3 tests/provider-timeout-fixture/check.py --gradle-lib DIR`, where
 DIR is the existing Gradle8.14 lib directory. The fixture compiles the complete
 production class, replacing only Android/Shizuku imports with host doubles.
-It uses real JVM latches/threads and the unchanged five-second production wait.
+It uses real JVM tasks, latches and threads and the unchanged five-second wait.
 Six cases cover success/duplicates, attachment failure, timeout/late callback,
 interruption, registration failure and an in-flight attachment across timeout.
 The original source fails five cases, including both timeout cases; the fix
