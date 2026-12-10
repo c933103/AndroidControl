@@ -32,6 +32,10 @@ class TargetPortraitDisplayActivity : Activity(), SurfaceHolder.Callback, View.O
     private lateinit var showControlsButton: ImageButton
     private var controlsCollapsed = false
     private var webPanel: PortraitWebPanel? = null
+    private var webReturning = false
+    private var webCloseAcknowledged = false
+    private var webCloseGeneration = 0
+    private var webReturnChecks = 0
     private var displayId = -1
     private var virtualWidth = 0
     private var virtualHeight = 0
@@ -73,7 +77,7 @@ class TargetPortraitDisplayActivity : Activity(), SurfaceHolder.Callback, View.O
                 // navigation/cutout space explicitly so the controls stay usable.
                 if (Build.VERSION.SDK_INT >= 30) {
                     val types = WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or
-                        (if (webPanel != null) WindowInsets.Type.ime() else 0)
+                        (if (webPanel != null && !webReturning) WindowInsets.Type.ime() else 0)
                     val safe = insets.getInsets(types)
                     view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
                     WindowInsets.CONSUMED
@@ -177,7 +181,7 @@ class TargetPortraitDisplayActivity : Activity(), SurfaceHolder.Callback, View.O
             showControlsButton.alpha = 1f
             main.postDelayed(concealRestoreHandle, RESTORE_HANDLE_TIMEOUT_MS)
         }
-        webPanel?.resume()
+        if (!webReturning) webPanel?.resume()
         attachSurface()
     }
 
@@ -200,7 +204,7 @@ class TargetPortraitDisplayActivity : Activity(), SurfaceHolder.Callback, View.O
         // must not reclaim focus from a game that suspends rendering on blur.
         // NOT_FOCUSABLE still permits touch on the surface and exit controls.
         // Web content needs physical-display focus and the IME while it is open.
-        if (launched && webPanel == null) window.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+        if (launched && (webPanel == null || webReturning)) window.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
     }
 
@@ -245,7 +249,10 @@ class TargetPortraitDisplayActivity : Activity(), SurfaceHolder.Callback, View.O
             if (generation != attachGeneration || stopping || isDestroyed) return@attach
             surfaceReady = error == null && surface != null && surfaceView.holder.surface.isValid && foreground
             if (error != null) showFailure(error)
-            else if (surfaceReady) statusView.visibility = View.GONE
+            else if (surfaceReady) {
+                if (webReturning && webCloseAcknowledged) scheduleSessionPoll(0)
+                else if (!webReturning) statusView.visibility = View.GONE
+            }
         }
     }
 
@@ -276,6 +283,7 @@ class TargetPortraitDisplayActivity : Activity(), SurfaceHolder.Callback, View.O
 
     @Deprecated("Deprecated in Android")
     override fun onBackPressed() {
+        if (webReturning) return
         if (webPanel != null) webPanel?.back()
         else if (launched && surfaceReady) {
             TargetPortraitDisplayClient.back(displayId, hostToken) { error -> if (error != null) showFailure(error) }
@@ -302,20 +310,51 @@ class TargetPortraitDisplayActivity : Activity(), SurfaceHolder.Callback, View.O
     }
 
     private fun closeWebLink() {
-        webPanel?.let {
-            getSystemService(android.view.inputmethod.InputMethodManager::class.java)
-                .hideSoftInputFromWindow(it.windowToken, 0)
-            scene.removeView(it)
-            it.destroy()
+        val panel = webPanel ?: return
+        if (webReturning) return
+        getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+            .hideSoftInputFromWindow(panel.windowToken, 0)
+        if (Build.VERSION.SDK_INT == 33 && launched && !stopping && displayId >= 0) {
+            // Give up browser focus now, but keep the session in "returning"
+            // until the daemon verifies the target dispatcher owns input again.
+            webReturning = true
+            webCloseAcknowledged = false
+            webReturnChecks = 0
+            val generation = ++webCloseGeneration
+            panel.pause()
+            panel.visibility = View.INVISIBLE
+            updateHostFocusability()
+            (scene.parent as View).requestApplyInsets()
+            statusView.setText(R.string.target_portrait_web_returning)
+            statusView.visibility = View.VISIBLE
+            TargetPortraitDisplayClient.browser(displayId, hostToken, false) { error ->
+                if (generation != webCloseGeneration || stopping || isDestroyed) return@browser
+                if (error != null) showFailure(error)
+                else {
+                    webCloseAcknowledged = true
+                    scheduleSessionPoll(0)
+                }
+            }
+            return
         }
-        webPanel = null
-        updateHostFocusability()
-        (scene.parent as View).requestApplyInsets()
+        disposeWebPanel()
         if (!stopping && displayId >= 0) {
             TargetPortraitDisplayClient.browser(displayId, hostToken, false) { error ->
                 if (error != null) showFailure(error)
             }
         }
+    }
+
+    private fun disposeWebPanel() {
+        webPanel?.let {
+            scene.removeView(it)
+            it.destroy()
+        }
+        webPanel = null
+        webReturning = false
+        webCloseAcknowledged = false
+        updateHostFocusability()
+        (scene.parent as View).requestApplyInsets()
     }
 
     private fun handoffToPhone() {
@@ -325,19 +364,43 @@ class TargetPortraitDisplayActivity : Activity(), SurfaceHolder.Callback, View.O
         }
     }
 
+    private fun scheduleSessionPoll(delay: Long) {
+        main.removeCallbacks(poll)
+        if (!stopping && !isDestroyed) main.postDelayed(poll, delay)
+    }
+
     private fun pollSession() {
         if (stopping || isDestroyed || displayId < 0) return
+        if (webReturning && (!webCloseAcknowledged || !foreground || !surfaceReady)) return
+        val generation = webCloseGeneration
+        val surfaceGeneration = attachGeneration
         TargetPortraitDisplayClient.state(displayId, hostToken) { state, error ->
-            if (stopping || isDestroyed) return@state
+            if (stopping || isDestroyed || generation != webCloseGeneration) return@state
             if (state == 2) finishPreservedSession()
             else if (state == 0) {
                 launched = false
                 surfaceReady = false
                 showFailure(error ?: getString(R.string.target_portrait_display_ended))
             } else {
+                if (webReturning) {
+                    if (!foreground || !surfaceReady || surfaceGeneration != attachGeneration) return@state
+                    if (state != 1) {
+                        // This is how often we observe the dispatcher, not a
+                        // delay after which the game is declared ready.
+                        scheduleSessionPoll(if (++webReturnChecks <= 12) 90 else 750)
+                        return@state
+                    }
+                    disposeWebPanel()
+                    statusView.visibility = View.GONE
+                }
+                if (state != 1) {
+                    scheduleSessionPoll(750)
+                    return@state
+                }
                 TargetPortraitDisplayClient.link(displayId, hostToken) { url ->
-                    if (url != null && foreground && !stopping && !isDestroyed) openWebLink(url)
-                    if (!stopping && !isDestroyed) main.postDelayed(poll, 750)
+                    if (generation != webCloseGeneration || stopping || isDestroyed) return@link
+                    if (url != null && foreground) openWebLink(url)
+                    scheduleSessionPoll(750)
                 }
             }
         }

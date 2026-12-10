@@ -131,4 +131,5 @@
 \n
 \n操作を有効にするために､ AndroidControlを再起動する必要がある場合があります。</string>
     <string name="dialog_adb_discovery_message_toggle_wireless_debugging">検索され続ける場合は、「ワイヤレスデバッグ」の無効化と有効化をしてみてください。</string>
+    <string name="target_portrait_web_returning">対象アプリに戻っています…</string>
 </resources>
