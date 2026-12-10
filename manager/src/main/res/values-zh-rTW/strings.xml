@@ -131,4 +131,5 @@
 \n通常，在「開發人員選項」中調整一些選項即可解除此限制。請閱讀說明來瞭解具體的作業方式。
 \n
 \n您可能需要重新啟動 AndroidControl 以使作業生效。</string>
+    <string name="target_portrait_web_returning">正在返回目標應用程式…</string>
 </resources>
