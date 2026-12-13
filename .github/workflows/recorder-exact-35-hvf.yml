@@ -1,0 +1,85 @@
+name: Exact Android 15 manager integration with Intel HVF
+on:
+  push:
+    branches: ['verification/recorder-api35-hvf-pinned-20261213']
+    paths: ['.github/workflows/recorder-exact-35-hvf.yml']
+permissions:
+  contents: read
+jobs:
+  installed-manager-integration:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Bind the run to the unchanged PR and record its host
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p recorder-media-results
+          test "$(git rev-parse HEAD^)" = "dc8072a67a0cb07dffe546fc96f410d5de6564ca"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/recorder-exact-35-hvf.yml"
+          git rev-parse HEAD HEAD^ HEAD^{tree} > recorder-media-results/diagnostic-source.txt
+          uname -sm > recorder-media-results/host-version.txt
+          sw_vers >> recorder-media-results/host-version.txt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check bounded crash filter
+        run: |
+          python3 tests/test-recorder-host-resources.py
+          python3 tests/test-recorder-command-timing.py
+          python3 tests/test-recorder-instrument-args.py
+          python3 tests/test-recorder-crash-filter.py
+          python3 tests/test-recorder-exit-info.py
+          python3 tests/test-recorder-acceleration.py
+          python3 tests/test-recorder-runtime-identity.py
+          python3 tests/test-recorder-kvm-access.py
+          python3 tests/test-recorder-anr-request.py
+      - name: Accept existing project Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Build unchanged debug signing configuration
+        run: ./gradlew --no-daemon -Pkotlin.compiler.execution.strategy=in-process -PrecorderMediaTests=true -PrecorderMediaControl=false :manager:assembleDebug :manager:assembleDebugAndroidTest
+      - name: Check target-only ANR thread selector
+        run: |
+          gradle_lib=$(find "$HOME/.gradle/wrapper/dists" -type d -path '*/gradle-8.14/lib' -print -quit)
+          python3 tests/recorder-anr-fixture/check.py --gradle-lib "$gradle_lib"
+          python3 tests/recorder-readiness-fixture/check.py --gradle-lib "$gradle_lib"
+          python3 tests/recorder-application-control-fixture/check.py --gradle-lib "$gradle_lib"
+      - name: Verify build JVMs exited and retain numeric host resources
+        run: python3 tests/recorder-host-resources.py
+      - name: Run the original manager assertions with the matched emulator build and vCPU count
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          emulator-build: '16428233'
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          cores: 2
+          disable-linux-hw-accel: true
+          disable-animations: false
+          disable-spellchecker: false
+          enable-hw-keyboard: false
+          emulator-boot-timeout: 1200
+          pre-emulator-launch-script: python3 tests/check-recorder-acceleration.py 35
+          emulator-options: -accel on -cores 2 -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: |
+            set -euo pipefail
+            emulator="$ANDROID_HOME/emulator/emulator"
+            python3 -c 'import subprocess,sys; print(subprocess.check_output([sys.argv[1], "-no-window", "-version"], timeout=10, text=True), end="")' "$emulator" > recorder-media-results/emulator-version.txt
+            grep -F 'Android emulator version 37.2.12.0 (build_id 16428233)' recorder-media-results/emulator-version.txt
+            adb shell getprop ro.build.fingerprint | tr -d '\r' > recorder-media-results/guest-fingerprint.txt
+            grep -Fx 'google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys' recorder-media-results/guest-fingerprint.txt
+            test "$(adb shell cat /sys/devices/system/cpu/online | tr -d '\r')" = '0-1'
+            bash tests/run-recorder-media-checks.sh manager integration 2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recorder-api35-pinned-hvf-manager-full
+          path: recorder-media-results
+          if-no-files-found: warn
