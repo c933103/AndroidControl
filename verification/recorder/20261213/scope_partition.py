@@ -23,7 +23,7 @@ def split(switches, windows, owners, app, service):
     if sum(total.values()) != sum(y-x for x,y,*_ in windows): raise ValueError("accounting gap")
     return dict(total)
 
-def measure(rd,p):
+def scoped(rd,p):
     if rd.verify_receipts(p)["captureStatus"]!="parsed": raise ValueError("not parsed")
     rep=json.loads((p/"report.json").read_text()); a,b=bracket(rep); app=rep["pid"]
     raw=(p/"guest-sched.perfetto-trace").read_bytes()
@@ -47,9 +47,40 @@ def measure(rd,p):
         windows.append((t,d,th,caller))
     windows.sort()
     if not windows: raise ValueError("missing comparable events")
-    out=split(sorted(ev["switch"]),windows,own,app,service)
+    return sorted(ev["switch"]),windows,own,app,service
+
+def measure(rd,p):
+    switches,windows,own,app,service=scoped(rd,p)
+    out=split(switches,windows,own,app,service)
     return {"count":len(windows),"guest_total_ns":sum(out.values()),"guest_partition_ns":out}
+
+def analyze(switches, windows, owners, app, service):
+    original = split(switches, windows, owners, app, service)
+    keys = [e[0] for e in switches]
+    by_thread, by_window = Counter(), []
+    for start, end, receiver, sender in windows:
+        total = 0
+        for idx in range(bisect_right(keys, start)-1, min(len(keys)-1,bisect_right(keys, end))):
+            at, cpu, tid, state = switches[idx]
+            amount = max(0, min(end, keys[idx+1])-max(start, at))
+            if tid in (0, sender, receiver, app, service) or owners.get(tid) in ({app},{service}):
+                continue
+            if amount:
+                total += amount
+                by_thread[tid] += amount
+        by_window.append(total)
+    residual = original.get("outside_or_unattributed", 0)
+    if sum(by_thread.values()) != residual or sum(by_window) != residual:
+        raise ValueError("guest time concentration does not close")
+    return {"windows": len(windows), "outside_ns": residual,
+            "outside_or_unattributed_guest_threads": len(by_thread),
+            "top_thread_totals_ns": sorted(by_thread.values(),reverse=True)[:5],
+            "top_window_totals_ns": sorted(by_window,reverse=True)[:5]}
 
 if __name__=="__main__":
     reader=readback(Path(__file__).with_name("recorder-guest-trace-readback.py"))
-    print(json.dumps([measure(reader,Path(d)) for d in sys.argv[1:]],indent=2,sort_keys=True))
+    if sys.argv[1:2]==["--concentration"]:
+        output=[analyze(*scoped(reader,Path(d))) for d in sys.argv[2:]]
+    else:
+        output=[measure(reader,Path(d)) for d in sys.argv[1:]]
+    print(json.dumps(output,indent=2,sort_keys=True))
