@@ -30,8 +30,8 @@ import tempfile
 from unittest.mock import patch
 
 gate = Path(__file__).with_name('run-recorder-media-checks.sh').read_text().split("<<'ACCEL'\n", 1)[1].split('\nACCEL', 1)[0]
-def allowed_for(installed_sdk, mode='integration'):
-    with patch.object(m.sys, 'argv', ['gate', installed_sdk, mode]):
+def allowed_for(installed_sdk, mode='integration', application='manager', comparison=''):
+    with patch.object(m.sys, 'argv', ['gate', installed_sdk, mode, application, comparison]):
         try:
             exec(gate, {})
         except (AssertionError, FileNotFoundError, json.JSONDecodeError):
@@ -85,6 +85,14 @@ with tempfile.TemporaryDirectory() as directory:
             assert m.main() == 0
         assert allowed_for('35', 'decoder-only') and not allowed_for('35') and not allowed_for('33', 'decoder-only')
         print('PASS isolated API35 KVM receipt and wrong-lane controls')
+        diagnostic = 'api35-manager-kvm'
+        assert allowed_for('35', 'integration', 'manager', diagnostic)
+        assert not allowed_for('35', 'integration', 'manager', 'unrelated')
+        assert not allowed_for('35', 'integration', 'control', diagnostic)
+        assert not allowed_for('33', 'integration', 'manager', diagnostic)
+        path.write_text(json.dumps(json.loads(path.read_text()) | dict(usable=False)))
+        assert not allowed_for('35', 'integration', 'manager', diagnostic)
+        print('PASS opt-in Linux manager integration gate and negative controls')
         for malformed in (None, '{'):
             path.unlink(missing_ok=True)
             if malformed is not None:

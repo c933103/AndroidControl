@@ -21,10 +21,11 @@ jobs:
           set -euo pipefail
           mkdir -p recorder-media-results
           pr_head=dc8072a67a0cb07dffe546fc96f410d5de6564ca
-          test "$(git rev-parse HEAD^)" = "$pr_head"
-          diff -u <(printf '%s\n' .github/workflows/recorder-exact-35-kvm-full.yml tests/run-recorder-media-checks.sh) <(git diff --name-only "$pr_head" HEAD)
+          test "$(git rev-parse HEAD^^)" = "$pr_head"
+          test "$(git rev-parse HEAD^)" = "a2ecca852d0efa1c31758c81bd48ecd09bd05318"
+          diff -u <(printf '%s\n' .github/workflows/recorder-exact-35-kvm-full.yml tests/run-recorder-media-checks.sh tests/test-recorder-acceleration.py) <(git diff --name-only "$pr_head" HEAD)
           printf '%s\n' "$pr_head" > recorder-media-results/pr-32-source.txt
-          git rev-parse HEAD HEAD^ HEAD^{tree} > recorder-media-results/diagnostic-source.txt
+          git rev-parse HEAD HEAD^ HEAD^^ HEAD^{tree} > recorder-media-results/diagnostic-source.txt
       - name: Enable access to the disposable runner's KVM device for this job user
         shell: bash
         run: |
