@@ -22,14 +22,16 @@ mkdir -p "$results"
 [[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]] || { echo 'Emulator required'; exit 1; }
 sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 [[ "$sdk" == 33 || "$sdk" == 35 ]] || { echo "Unsupported test API: $sdk"; exit 1; }
-python3 - "$sdk" "$media_mode" <<'ACCEL'
+python3 - "$sdk" "$media_mode" "$application_mode" "${RECORDER_MEDIA_DIAGNOSTIC:-}" <<'ACCEL'
 import json
 from pathlib import Path
 import sys
-sdk, mode = sys.argv[1:]
+sdk, mode, application, comparison = sys.argv[1:]
 assert mode in ('integration', 'decoder-only')
 assert mode != 'decoder-only' or sdk == '35'
 host, hypervisor = ('Linux', 'kvm') if mode == 'decoder-only' else ('Darwin', 'hvf')
+if comparison == 'api35-manager-kvm' and application == 'manager' and mode == 'integration' and sdk == '35':
+    host, hypervisor = 'Linux', 'kvm'
 capability = json.loads(Path('recorder-media-results/acceleration.json').read_text())
 assert (capability.get('usable') is True and capability.get('required') is True
         and capability.get('requestedMode') == 'on' and capability.get('requestedApi') == sdk
