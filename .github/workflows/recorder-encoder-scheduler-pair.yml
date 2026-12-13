@@ -1,0 +1,203 @@
+name: Paired Android 15 synthetic encoder scheduler diagnosis
+on:
+  push:
+    branches: ['verification/recorder-encoder-scheduler-v2-20261213']
+    paths: ['.github/workflows/recorder-encoder-scheduler-pair.yml']
+permissions:
+  contents: read
+jobs:
+  kvm-one-vcpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Bind the run to the reviewed PR source and existing media assertions
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p recorder-media-results
+          test "$(git rev-parse HEAD^)" = "9270f5434ffb3460d3aa829c7e27513f9e9ee9e2"
+          test "$(git rev-parse HEAD^^)" = "7cf608746fb77c9b9132712afd2f58a2c8252377"
+          test "$(git rev-parse HEAD^^^)" = "0866aac70ebe5d6c21c5a681610572cf72acae21"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/recorder-encoder-scheduler-pair.yml"
+          test "$(git diff --name-only HEAD^^ HEAD^)" = "tests/recorder-readiness-fixture/Probe.kt"
+          test "$(git diff --name-only HEAD^^^ HEAD^^)" = "manager/src/androidTest/java/org/androidcontrol/app/regression/RecorderMediaChecks.kt"
+          printf '%s\n' 'dc8072a67a0cb07dffe546fc96f410d5de6564ca' > recorder-media-results/pr-32-source.txt
+          git rev-parse HEAD HEAD^ HEAD^^ HEAD^^^ HEAD^{tree} > recorder-media-results/diagnostic-source.txt
+          git rev-parse "HEAD:manager/src/androidTest/java/org/androidcontrol/app/regression/RecorderMediaChecks.kt" > recorder-media-results/encoder-instrumentation-blob.txt
+      - name: Enable access to the disposable runner's KVM device for this job user
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          stat -c 'runner KVM device type=%F access=%a owner=%u group=%g' /dev/kvm
+          if ! { test -r /dev/kvm && test -w /dev/kvm; }; then
+            command -v getfacl
+            command -v setfacl
+            getfacl --absolute-names /dev/kvm > "$RUNNER_TEMP/recorder-kvm-original.acl"
+            sudo -n setfacl -m "u:$(id -u):rw" /dev/kvm
+          fi
+          test -r /dev/kvm && test -w /dev/kvm
+      - name: Require verified Linux KVM access
+        run: |
+          python3 tests/test-recorder-kvm-access.py
+          python3 tests/test-recorder-runtime-identity.py
+          python3 tests/test-recorder-instrument-args.py
+          python3 tests/check-recorder-kvm-access.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check bounded crash filter
+        run: |
+          python3 tests/test-recorder-host-resources.py
+          python3 tests/test-recorder-command-timing.py
+          python3 tests/test-recorder-instrument-args.py
+          python3 tests/test-recorder-crash-filter.py
+          python3 tests/test-recorder-exit-info.py
+          python3 tests/test-recorder-acceleration.py
+          python3 tests/test-recorder-runtime-identity.py
+          python3 tests/test-recorder-kvm-access.py
+          python3 tests/test-recorder-anr-request.py
+      - name: Accept existing project Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Build unchanged debug signing configuration
+        run: ./gradlew --no-daemon -Pkotlin.compiler.execution.strategy=in-process -PrecorderMediaTests=true -PrecorderMediaControl=false :manager:assembleDebug :manager:assembleDebugAndroidTest
+      - name: Check target-only ANR thread selector
+        run: |
+          gradle_lib=$(find "$HOME/.gradle/wrapper/dists" -type d -path '*/gradle-8.14/lib' -print -quit)
+          python3 tests/recorder-anr-fixture/check.py --gradle-lib "$gradle_lib"
+          python3 tests/recorder-readiness-fixture/check.py --gradle-lib "$gradle_lib"
+          python3 tests/recorder-application-control-fixture/check.py --gradle-lib "$gradle_lib"
+      - name: Verify build JVMs exited and retain numeric host resources
+        run: python3 tests/recorder-host-resources.py
+      - name: Run the existing API35 manager integration cases on exactly one online guest CPU
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        env:
+          RECORDER_MEDIA_DIAGNOSTIC: api35-manager-kvm
+        with:
+          emulator-build: '16428233'
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          cores: 1
+          disable-linux-hw-accel: false
+          disable-animations: false
+          disable-spellchecker: false
+          enable-hw-keyboard: false
+          emulator-boot-timeout: 1200
+          pre-emulator-launch-script: python3 tests/check-recorder-acceleration.py 35 kvm
+          emulator-options: -accel on -cores 1 -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: >-
+            python3 -c 'import subprocess,sys; print(subprocess.check_output([sys.argv[1], "-no-window", "-version"], timeout=10, text=True), end="")' "$ANDROID_HOME/emulator/emulator" > recorder-media-results/emulator-version.txt &&
+            grep -F 'Android emulator version 37.2.12.0 (build_id 16428233)' recorder-media-results/emulator-version.txt &&
+            adb shell getprop ro.build.fingerprint | tr -d '\r' > recorder-media-results/guest-fingerprint.txt &&
+            grep -Fx 'google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys' recorder-media-results/guest-fingerprint.txt &&
+            adb shell cat /sys/devices/system/cpu/online | tr -d '\r' > recorder-media-results/guest-cpu-online.txt &&
+            grep -Fx '0' recorder-media-results/guest-cpu-online.txt &&
+            bash tests/run-recorder-media-checks.sh manager integration 1
+      - name: Restore the disposable runner's original KVM access
+        if: always()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/recorder-kvm-original.acl" ]; then
+            sudo -n setfacl --restore="$RUNNER_TEMP/recorder-kvm-original.acl"
+            getfacl --absolute-names /dev/kvm | cmp - "$RUNNER_TEMP/recorder-kvm-original.acl"
+            echo restored > recorder-media-results/host-kvm-restoration.txt
+          else
+            echo unchanged > recorder-media-results/host-kvm-restoration.txt
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recorder-api35-scoped-kvm-manager-one-core
+          path: recorder-media-results
+          if-no-files-found: warn
+  hvf-one-vcpu:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 4
+          persist-credentials: false
+      - name: Bind the run to the unchanged PR and record its host
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p recorder-media-results
+          test "$(git rev-parse HEAD^)" = "9270f5434ffb3460d3aa829c7e27513f9e9ee9e2"
+          test "$(git rev-parse HEAD^^)" = "7cf608746fb77c9b9132712afd2f58a2c8252377"
+          test "$(git rev-parse HEAD^^^)" = "0866aac70ebe5d6c21c5a681610572cf72acae21"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/recorder-encoder-scheduler-pair.yml"
+          test "$(git diff --name-only HEAD^^ HEAD^)" = "tests/recorder-readiness-fixture/Probe.kt"
+          test "$(git diff --name-only HEAD^^^ HEAD^^)" = "manager/src/androidTest/java/org/androidcontrol/app/regression/RecorderMediaChecks.kt"
+          printf '%s\n' 'dc8072a67a0cb07dffe546fc96f410d5de6564ca' > recorder-media-results/pr-32-source.txt
+          git rev-parse HEAD HEAD^ HEAD^^ HEAD^^^ HEAD^{tree} > recorder-media-results/diagnostic-source.txt
+          git rev-parse "HEAD:manager/src/androidTest/java/org/androidcontrol/app/regression/RecorderMediaChecks.kt" > recorder-media-results/encoder-instrumentation-blob.txt
+          uname -sm > recorder-media-results/host-version.txt
+          sw_vers >> recorder-media-results/host-version.txt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check bounded crash filter
+        run: |
+          python3 tests/test-recorder-host-resources.py
+          python3 tests/test-recorder-command-timing.py
+          python3 tests/test-recorder-instrument-args.py
+          python3 tests/test-recorder-crash-filter.py
+          python3 tests/test-recorder-exit-info.py
+          python3 tests/test-recorder-acceleration.py
+          python3 tests/test-recorder-runtime-identity.py
+          python3 tests/test-recorder-kvm-access.py
+          python3 tests/test-recorder-anr-request.py
+      - name: Accept existing project Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Build unchanged debug signing configuration
+        run: ./gradlew --no-daemon -Pkotlin.compiler.execution.strategy=in-process -PrecorderMediaTests=true -PrecorderMediaControl=false :manager:assembleDebug :manager:assembleDebugAndroidTest
+      - name: Check target-only ANR thread selector
+        run: |
+          gradle_lib=$(find "$HOME/.gradle/wrapper/dists" -type d -path '*/gradle-8.14/lib' -print -quit)
+          python3 tests/recorder-anr-fixture/check.py --gradle-lib "$gradle_lib"
+          python3 tests/recorder-readiness-fixture/check.py --gradle-lib "$gradle_lib"
+          python3 tests/recorder-application-control-fixture/check.py --gradle-lib "$gradle_lib"
+      - name: Verify build JVMs exited and retain numeric host resources
+        run: python3 tests/recorder-host-resources.py
+      - name: Run the original manager assertions with the pinned build and host-supported guest vCPU
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          emulator-build: '16428233'
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          cores: 1
+          disable-linux-hw-accel: true
+          disable-animations: false
+          disable-spellchecker: false
+          enable-hw-keyboard: false
+          emulator-boot-timeout: 1200
+          pre-emulator-launch-script: python3 tests/check-recorder-acceleration.py 35
+          emulator-options: -accel on -cores 1 -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          # The pinned action runs each line in a separate /bin/sh.
+          script: >-
+            python3 -c 'import subprocess,sys; print(subprocess.check_output([sys.argv[1], "-no-window", "-version"], timeout=10, text=True), end="")' "$ANDROID_HOME/emulator/emulator" > recorder-media-results/emulator-version.txt &&
+            grep -F 'Android emulator version 37.2.12.0 (build_id 16428233)' recorder-media-results/emulator-version.txt &&
+            adb shell getprop ro.build.fingerprint | tr -d '\r' > recorder-media-results/guest-fingerprint.txt &&
+            grep -Fx 'google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys' recorder-media-results/guest-fingerprint.txt &&
+            adb shell cat /sys/devices/system/cpu/online | tr -d '\r' > recorder-media-results/guest-cpu-online.txt &&
+            grep -Fx '0' recorder-media-results/guest-cpu-online.txt &&
+            bash tests/run-recorder-media-checks.sh manager integration 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recorder-api35-pinned-hvf-manager-one-core
+          path: recorder-media-results
+          if-no-files-found: warn
