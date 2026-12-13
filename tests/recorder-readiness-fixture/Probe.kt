@@ -144,10 +144,11 @@ fun main(args: Array<String>) {
     }
     if (args.single() == "encode-progress") {
         val progress = RecorderEncodeProgress()
-        progress.recordInput(960); progress.recordInput(480); progress.recordInput(0)
-        progress.recordOutput(4, config = true, eos = false)
-        progress.recordOutput(124, config = false, eos = false)
-        progress.recordOutput(0, config = false, eos = true)
+        progress.recordInput(960, 10); progress.recordInput(480, 25); progress.recordInput(0, 50)
+        progress.recordOutput(4, config = true, eos = false, nowNs = 11)
+        progress.recordOutput(124, config = false, eos = false, nowNs = 30)
+        progress.recordOutput(0, config = false, eos = true, nowNs = 60)
+        progress.captureWindow(longArrayOf(100, 200, 4), longArrayOf(120, 230, 7), 71, 0, 75)
         progress.inputUnavailable = 4; progress.outputUnavailable = 7; progress.formatChanges = 1
         progress.operation(RecorderEncodeProgress.DEQUEUE_INPUT, 100, 145, 3, 10)
         progress.operation(RecorderEncodeProgress.DEQUEUE_INPUT, 200, 210, 11, 10)
@@ -157,7 +158,16 @@ fun main(args: Array<String>) {
         repeat(10000) { progress.operation(RecorderEncodeProgress.DEQUEUE_OUTPUT, 0, 2) }
         var result: Map<String, Any> = emptyMap()
         progress.onFailure { result = it }
-        check(result.size == 12 && result["queuedInputs"] == 2L && result["queuedFrames"] == 1440L)
+        check(result.size == 14 && result["queuedInputs"] == 2L && result["queuedFrames"] == 1440L)
+        check(progress.windowCaptured)
+        check(result["callerScheduler"] == mapOf("status" to "observed", "callerTid" to 71,
+            "cpuNs" to 20L, "runqueueWaitNs" to 30L, "timeslices" to 3L, "windowWallNs" to 75L))
+        check(result["timelineElapsedNs"] == mapOf("loopStart" to 0L, "loopEnd" to 75L,
+            "firstInput" to 10L, "lastInput" to 25L, "inputEos" to 50L,
+            "firstMedia" to 30L, "lastMedia" to 30L, "outputEos" to 60L))
+        val successful = result
+        progress.snapshot { result = it }
+        check(result == successful)
         check(result["inputEos"] == true && result["outputEos"] == true)
         check(result["outputBuffers"] == 3L && result["mediaPackets"] == 1L && result["configPackets"] == 1L)
         check(result["encodedBytes"] == 128L && result["formatChanges"] == 1L)
@@ -172,8 +182,21 @@ fun main(args: Array<String>) {
         check(fields[2]["totalNs"] == 31L && fields[2]["cpuTotalNs"] == 13L)
         check(fields[3]["totalNs"] == 41L && fields[3]["cpuTotalNs"] == 2L)
         check(fields[4]["totalNs"] == 20000L && fields[4]["calls"] == 10000L && fields[4]["cpuSamples"] == 0L)
-        RecorderEncodeProgress().onFailure { result = it }
+        val incomplete = RecorderEncodeProgress()
+        incomplete.onFailure { result = it }
         check(result["queuedInputs"] == 0L && result["inputEos"] == false && result["outputEos"] == false)
+        check(!incomplete.windowCaptured && result["callerScheduler"] == mapOf("status" to "not-started"))
+        check((result["timelineElapsedNs"] as Map<*, *>).values.all { it == -1L })
+        for ((start, end) in listOf(
+            null to longArrayOf(120, 230, 7), longArrayOf(100, 200, 4) to null,
+            longArrayOf(100, 200, 4) to longArrayOf(120, 199, 7)
+        )) {
+            incomplete.captureWindow(start, end, 71, 1, 80)
+            incomplete.onFailure { result = it }
+            check(incomplete.windowCaptured)
+            check(result["callerScheduler"] == mapOf("status" to "unavailable", "callerTid" to 71))
+            check((result["timelineElapsedNs"] as Map<*, *>)["outputEos"] == -1L)
+        }
         val original = IllegalStateException("original encode timeout")
         val release = IllegalStateException("release error")
         val caught = runCatching {
