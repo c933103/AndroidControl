@@ -187,10 +187,16 @@ def verify_receipts(dirname):
     windows = []
     for e in encoders:
         s, t = e["callerScheduler"], e["timelineElapsedNs"]
-        tid = s["callerTid"]
         a, b = t["loopStart"], t["loopEnd"]
+        if a == b == -1 and s.get("status") == "not-started":
+            windows.append({"coverage": "encoder-loop-not-started"})
+            continue
         if a < switches[0][0] or b > switches[-1][0] or b <= a:
             windows.append({"coverage": "outside-trace"}); continue
+        tid = s.get("callerTid")
+        if not isinstance(tid, int) or isinstance(tid, bool) or tid <= 0:
+            windows.append({"coverage": "caller-thread-unavailable"})
+            continue
         if len(tids.get(tid, ())) > 1 or (tids.get(tid) and r["pid"] not in tids[tid]):
             windows.append({"coverage": "thread-identity-conflict"}); continue
         tids_for_pid = {key for key, vals in tids.items() if vals == {r["pid"]}} | {tid, r["pid"]}
@@ -289,6 +295,23 @@ class ReaderTests(unittest.TestCase):
             (d / "guest-sched.perfetto-trace").write_bytes(bytes(130))
             with self.assertRaisesRegex(ValueError, "does not match"):
                 reader.verify_receipts(d)
+
+    def test_encoder_not_started_and_unidentified_running_caller(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = self.put(d, trace() + dat(1, dat(36, bytes(20))))
+            p = d / "report.json"
+            j = json.loads(p.read_text())
+            j.pop("encoderSuccess")
+            j["encoderFailure"] = {
+                "callerScheduler": {"status": "not-started"},
+                "timelineElapsedNs": {"loopStart": -1, "loopEnd": -1}}
+            p.write_text(json.dumps(j))
+            self.assertEqual(verify_receipts(d)["encoderWindows"],
+                             [{"coverage": "encoder-loop-not-started"}])
+            j["encoderFailure"]["timelineElapsedNs"] = {"loopStart": 10, "loopEnd": 33}
+            p.write_text(json.dumps(j))
+            self.assertEqual(verify_receipts(d)["encoderWindows"],
+                             [{"coverage": "caller-thread-unavailable"}])
 
     def test_reject_truncated_wire(self):
         with self.assertRaisesRegex(ValueError, "truncated"):
