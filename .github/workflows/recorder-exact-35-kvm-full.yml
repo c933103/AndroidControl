@@ -1,4 +1,4 @@
-name: Exact Android 15 manager integration with scoped runner KVM
+name: Exact Android 15 one-core manager integration with scoped runner KVM
 on:
   push:
     branches: ['verification/recorder-api35-kvm-full-20261213']
@@ -21,11 +21,12 @@ jobs:
           set -euo pipefail
           mkdir -p recorder-media-results
           pr_head=dc8072a67a0cb07dffe546fc96f410d5de6564ca
-          test "$(git rev-parse HEAD^^)" = "$pr_head"
-          test "$(git rev-parse HEAD^)" = "a2ecca852d0efa1c31758c81bd48ecd09bd05318"
+          test "$(git rev-parse HEAD^^^)" = "$pr_head"
+          test "$(git rev-parse HEAD^)" = "e4f3e195a1b2ec75ece94e748f7b3c636e7493bd"
+          diff -u <(printf '%s\n' .github/workflows/recorder-exact-35-kvm-full.yml) <(git diff --name-only HEAD^ HEAD)
           diff -u <(printf '%s\n' .github/workflows/recorder-exact-35-kvm-full.yml tests/run-recorder-media-checks.sh tests/test-recorder-acceleration.py) <(git diff --name-only "$pr_head" HEAD)
           printf '%s\n' "$pr_head" > recorder-media-results/pr-32-source.txt
-          git rev-parse HEAD HEAD^ HEAD^^ HEAD^{tree} > recorder-media-results/diagnostic-source.txt
+          git rev-parse HEAD HEAD^ HEAD^^^ HEAD^{tree} > recorder-media-results/diagnostic-source.txt
       - name: Enable access to the disposable runner's KVM device for this job user
         shell: bash
         run: |
@@ -73,25 +74,31 @@ jobs:
           python3 tests/recorder-application-control-fixture/check.py --gradle-lib "$gradle_lib"
       - name: Verify build JVMs exited and retain numeric host resources
         run: python3 tests/recorder-host-resources.py
-      - name: Run the existing two-vCPU API35 manager integration cases
+      - name: Run the existing API35 manager integration cases on exactly one online guest CPU
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         env:
-          RECORDER_EMULATOR_COMPARISON: 37.2.12-kvm2
           RECORDER_MEDIA_DIAGNOSTIC: api35-manager-kvm
         with:
           emulator-build: '16428233'
           api-level: 35
           target: google_apis
           arch: x86_64
-          cores: 2
+          cores: 1
           disable-linux-hw-accel: false
           disable-animations: false
           disable-spellchecker: false
           enable-hw-keyboard: false
           emulator-boot-timeout: 1200
           pre-emulator-launch-script: python3 tests/check-recorder-acceleration.py 35 kvm
-          emulator-options: -accel on -cores 2 -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
-          script: bash tests/run-recorder-media-checks.sh manager integration 2
+          emulator-options: -accel on -cores 1 -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: >-
+            python3 -c 'import subprocess,sys; print(subprocess.check_output([sys.argv[1], "-no-window", "-version"], timeout=10, text=True), end="")' "$ANDROID_HOME/emulator/emulator" > recorder-media-results/emulator-version.txt &&
+            grep -F 'Android emulator version 37.2.12.0 (build_id 16428233)' recorder-media-results/emulator-version.txt &&
+            adb shell getprop ro.build.fingerprint | tr -d '\r' > recorder-media-results/guest-fingerprint.txt &&
+            grep -Fx 'google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys' recorder-media-results/guest-fingerprint.txt &&
+            adb shell cat /sys/devices/system/cpu/online | tr -d '\r' > recorder-media-results/guest-cpu-online.txt &&
+            grep -Fx '0' recorder-media-results/guest-cpu-online.txt &&
+            bash tests/run-recorder-media-checks.sh manager integration 1
       - name: Restore the disposable runner's original KVM access
         if: always()
         shell: bash
@@ -106,6 +113,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: recorder-api35-scoped-kvm-manager-full
+          name: recorder-api35-scoped-kvm-manager-one-core
           path: recorder-media-results
           if-no-files-found: warn
