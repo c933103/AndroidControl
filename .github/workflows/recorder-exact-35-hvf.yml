@@ -13,16 +13,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - name: Bind the run to the unchanged PR and record its host
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p recorder-media-results
-          test "$(git rev-parse HEAD^)" = "dc8072a67a0cb07dffe546fc96f410d5de6564ca"
-          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/recorder-exact-35-hvf.yml"
-          git rev-parse HEAD HEAD^ HEAD^{tree} > recorder-media-results/diagnostic-source.txt
+          product=dc8072a67a0cb07dffe546fc96f410d5de6564ca
+          test "$(git rev-parse HEAD^)" = "2b8ec4dd49c2a5a6bcecc6cddc45b225718bda04"
+          test "$(git rev-parse HEAD^^)" = "$product"
+          test "$(git diff --name-only "$product" HEAD)" = ".github/workflows/recorder-exact-35-hvf.yml"
+          git rev-parse HEAD "$product" HEAD^{tree} > recorder-media-results/diagnostic-source.txt
           uname -sm > recorder-media-results/host-version.txt
           sw_vers >> recorder-media-results/host-version.txt
       - uses: actions/setup-java@v4
@@ -68,14 +70,13 @@ jobs:
           emulator-boot-timeout: 1200
           pre-emulator-launch-script: python3 tests/check-recorder-acceleration.py 35
           emulator-options: -accel on -cores 2 -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
-          script: |
-            set -euo pipefail
-            emulator="$ANDROID_HOME/emulator/emulator"
-            python3 -c 'import subprocess,sys; print(subprocess.check_output([sys.argv[1], "-no-window", "-version"], timeout=10, text=True), end="")' "$emulator" > recorder-media-results/emulator-version.txt
-            grep -F 'Android emulator version 37.2.12.0 (build_id 16428233)' recorder-media-results/emulator-version.txt
-            adb shell getprop ro.build.fingerprint | tr -d '\r' > recorder-media-results/guest-fingerprint.txt
-            grep -Fx 'google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys' recorder-media-results/guest-fingerprint.txt
-            test "$(adb shell cat /sys/devices/system/cpu/online | tr -d '\r')" = '0-1'
+          # The pinned action runs each line in a separate /bin/sh.
+          script: >-
+            python3 -c 'import subprocess,sys; print(subprocess.check_output([sys.argv[1], "-no-window", "-version"], timeout=10, text=True), end="")' "$ANDROID_HOME/emulator/emulator" > recorder-media-results/emulator-version.txt &&
+            grep -F 'Android emulator version 37.2.12.0 (build_id 16428233)' recorder-media-results/emulator-version.txt &&
+            adb shell getprop ro.build.fingerprint | tr -d '\r' > recorder-media-results/guest-fingerprint.txt &&
+            grep -Fx 'google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys' recorder-media-results/guest-fingerprint.txt &&
+            test "$(adb shell cat /sys/devices/system/cpu/online | tr -d '\r')" = '0-1' &&
             bash tests/run-recorder-media-checks.sh manager integration 2
       - uses: actions/upload-artifact@v4
         if: always()
