@@ -164,6 +164,9 @@ object RecorderMediaChecks {
         val packets = mutableListOf<Packet>()
         val progress = RecorderEncodeProgress()
         var primaryFailure: Throwable? = null
+        val callerTid = android.os.Process.myTid()
+        var schedulerStart: LongArray? = null
+        var loopStartNs = -1L
         try {
             val format = MediaFormat.createAudioFormat(codec.mimeType, RATE, CHANNELS).apply {
                 setInteger(MediaFormat.KEY_BIT_RATE, codec.defaultBitRate)
@@ -178,6 +181,9 @@ object RecorderMediaChecks {
             var supplied = 0
             var inputEnded = false
             var outputEnded = false
+            // Two bounded reads per encoder loop, not one per buffer.
+            schedulerStart = callerSchedstat(callerTid)
+            loopStartNs = SystemClock.elapsedRealtimeNanos()
             val deadline = SystemClock.elapsedRealtime() + TIMEOUT_MS
             val info = MediaCodec.BufferInfo()
             while (!outputEnded) {
@@ -206,7 +212,7 @@ object RecorderMediaChecks {
                         }
                         supplied += count
                         inputEnded = count == 0
-                        progress.recordInput(count)
+                        progress.recordInput(count, SystemClock.elapsedRealtimeNanos())
                     }
                 }
                 val index = timeEncode(progress, RecorderEncodeProgress.DEQUEUE_OUTPUT) {
@@ -217,7 +223,7 @@ object RecorderMediaChecks {
                 if (index >= 0) {
                     val config = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
                     val eos = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
-                    progress.recordOutput(info.size, config, eos)
+                    progress.recordOutput(info.size, config, eos, SystemClock.elapsedRealtimeNanos())
                     var copyFailure: Throwable? = null
                     try {
                         timeEncode(progress, RecorderEncodeProgress.COPY_OUTPUT) {
@@ -240,16 +246,26 @@ object RecorderMediaChecks {
                     }
                 }
             }
+            val loopEndNs = SystemClock.elapsedRealtimeNanos()
+            progress.captureWindow(schedulerStart, callerSchedstat(callerTid), callerTid, loopStartNs, loopEndNs)
             check(packets.firstOrNull()?.config == true) { "Encoder did not emit initial CSD: $name" }
             check(packets.filter { !it.config }.all { it.pts >= 0 })
             val packetDigest = MessageDigest.getInstance("SHA-256")
             packets.forEach { packetDigest.update(it.bytes) }
             val payloadHash = packetDigest.digest().joinToString("") { "%02x".format(it) }
+            progress.snapshot { snapshot ->
+                val results = evidence.optJSONArray("encoderSuccess") ?: JSONArray().also { evidence.put("encoderSuccess", it) }
+                results.put(JSONObject(snapshot).put("codec", identity))
+            }
             checkpoint("encoder-output", "$identity packets=${packets.size} payloadSha256=$payloadHash")
             return Encoded(name, packets)
         } catch (failure: Throwable) {
             primaryFailure = failure
-            progress.onFailure { snapshot ->
+            if (loopStartNs >= 0L && !progress.windowCaptured) {
+                val loopEndNs = SystemClock.elapsedRealtimeNanos()
+                progress.captureWindow(schedulerStart, callerSchedstat(callerTid), callerTid, loopStartNs, loopEndNs)
+            }
+            progress.snapshot { snapshot ->
                 evidence.put("encoderFailure", JSONObject(snapshot).put("codec", identity))
                 checkpoint("encoder-failure-progress", identity)
             }
@@ -724,23 +740,68 @@ internal class RecorderEncodeProgress {
             cpuSamples[index]++
         }
     }
-    fun recordInput(frames: Int) {
-        if (frames == 0) inputEos = true else { queuedInputs++; queuedFrames += frames }
+    private var firstInputNs = -1L
+    private var lastInputNs = -1L
+    private var inputEosNs = -1L
+    private var firstMediaNs = -1L
+    private var lastMediaNs = -1L
+    private var outputEosNs = -1L
+    private var loopStartNs = -1L
+    private var loopEndNs = -1L
+    private var scheduler: Map<String, Any> = mapOf("status" to "not-started")
+    val windowCaptured: Boolean get() = loopEndNs >= 0L
+
+    fun captureWindow(start: LongArray?, end: LongArray?, tid: Int, startNs: Long, endNs: Long) {
+        runCatching {
+            loopStartNs = startNs
+            loopEndNs = endNs
+            scheduler = if (start == null || end == null || start.size != 3 || end.size != 3 ||
+                startNs < 0L || endNs < startNs || start.indices.any { start[it] < 0 || end[it] < start[it] }) {
+                mapOf("status" to "unavailable", "callerTid" to tid)
+            } else mapOf("status" to "observed", "callerTid" to tid,
+                "cpuNs" to end[0] - start[0], "runqueueWaitNs" to end[1] - start[1],
+                "timeslices" to end[2] - start[2], "windowWallNs" to endNs - startNs)
+        }
     }
-    fun recordOutput(size: Int, config: Boolean, eos: Boolean) {
+
+    fun recordInput(frames: Int, nowNs: Long = -1L) {
+        if (frames == 0) {
+            inputEos = true
+            inputEosNs = nowNs
+        } else {
+            queuedInputs++
+            queuedFrames += frames
+            if (firstInputNs < 0) firstInputNs = nowNs
+            lastInputNs = nowNs
+        }
+    }
+    fun recordOutput(size: Int, config: Boolean, eos: Boolean, nowNs: Long = -1L) {
         outputBuffers++
         if (size > 0) {
-            if (config) configPackets++ else mediaPackets++
+            if (config) configPackets++ else {
+                mediaPackets++
+                if (firstMediaNs < 0) firstMediaNs = nowNs
+                lastMediaNs = nowNs
+            }
             encodedBytes += size
         }
-        if (eos) outputEos = true
+        if (eos) {
+            outputEos = true
+            outputEosNs = nowNs
+        }
     }
-    fun onFailure(publish: (Map<String, Any>) -> Unit) {
+    fun onFailure(publish: (Map<String, Any>) -> Unit) = snapshot(publish)
+
+    fun snapshot(publish: (Map<String, Any>) -> Unit) {
         runCatching {
             publish(mapOf(
                 "queuedInputs" to queuedInputs, "queuedFrames" to queuedFrames, "inputEos" to inputEos,
                 "outputBuffers" to outputBuffers, "configPackets" to configPackets, "mediaPackets" to mediaPackets,
                 "encodedBytes" to encodedBytes, "outputEos" to outputEos,
+                "callerScheduler" to scheduler,
+                "timelineElapsedNs" to mapOf("loopStart" to loopStartNs, "loopEnd" to loopEndNs,
+                    "firstInput" to firstInputNs, "lastInput" to lastInputNs, "inputEos" to inputEosNs,
+                    "firstMedia" to firstMediaNs, "lastMedia" to lastMediaNs, "outputEos" to outputEosNs),
                 "inputUnavailable" to inputUnavailable, "outputUnavailable" to outputUnavailable, "formatChanges" to formatChanges,
                 "operations" to names.mapIndexed { index, name ->
                     mapOf("name" to name, "totalNs" to totalNs[index], "maxNs" to maxNs[index],
