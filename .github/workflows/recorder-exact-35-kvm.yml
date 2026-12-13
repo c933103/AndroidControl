@@ -1,0 +1,109 @@
+name: Exact Android 15 decoder with scoped runner KVM
+on:
+  push:
+    branches: ['verification/recorder-api35-kvm-20261213']
+    paths: ['.github/workflows/recorder-exact-35-kvm.yml']
+permissions:
+  contents: read
+jobs:
+  installed-decoder-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Bind the run to the reviewed PR source and existing media assertions
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p recorder-media-results
+          pr_head=dc8072a67a0cb07dffe546fc96f410d5de6564ca
+          test "$(git rev-parse HEAD^)" = "$pr_head"
+          test "$(git diff --name-only "$pr_head" HEAD)" = '.github/workflows/recorder-exact-35-kvm.yml'
+          printf '%s\n' "$pr_head" > recorder-media-results/pr-32-source.txt
+          git rev-parse HEAD HEAD^ HEAD^{tree} > recorder-media-results/diagnostic-source.txt
+      - name: Enable access to the disposable runner's KVM device for this job user
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          stat -c 'runner KVM device type=%F access=%a owner=%u group=%g' /dev/kvm
+          if ! { test -r /dev/kvm && test -w /dev/kvm; }; then
+            command -v getfacl
+            command -v setfacl
+            getfacl --absolute-names /dev/kvm > "$RUNNER_TEMP/recorder-kvm-original.acl"
+            sudo -n setfacl -m "u:$(id -u):rw" /dev/kvm
+          fi
+          test -r /dev/kvm && test -w /dev/kvm
+      - name: Require verified Linux KVM access
+        run: |
+          python3 tests/test-recorder-kvm-access.py
+          python3 tests/test-recorder-runtime-identity.py
+          python3 tests/test-recorder-instrument-args.py
+          python3 tests/check-recorder-kvm-access.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check bounded crash filter
+        run: |
+          python3 tests/test-recorder-host-resources.py
+          python3 tests/test-recorder-command-timing.py
+          python3 tests/test-recorder-instrument-args.py
+          python3 tests/test-recorder-crash-filter.py
+          python3 tests/test-recorder-exit-info.py
+          python3 tests/test-recorder-acceleration.py
+          python3 tests/test-recorder-runtime-identity.py
+          python3 tests/test-recorder-kvm-access.py
+          python3 tests/test-recorder-anr-request.py
+      - name: Accept existing project Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Build unchanged debug signing configuration
+        run: ./gradlew --no-daemon -Pkotlin.compiler.execution.strategy=in-process -PrecorderMediaTests=true -PrecorderMediaControl=false :manager:assembleDebug :manager:assembleDebugAndroidTest
+      - name: Check target-only ANR thread selector
+        run: |
+          gradle_lib=$(find "$HOME/.gradle/wrapper/dists" -type d -path '*/gradle-8.14/lib' -print -quit)
+          python3 tests/recorder-anr-fixture/check.py --gradle-lib "$gradle_lib"
+          python3 tests/recorder-readiness-fixture/check.py --gradle-lib "$gradle_lib"
+          python3 tests/recorder-application-control-fixture/check.py --gradle-lib "$gradle_lib"
+      - name: Verify build JVMs exited and retain numeric host resources
+        run: python3 tests/recorder-host-resources.py
+      - name: Run the unchanged two-vCPU API35 decoder probe
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        env:
+          RECORDER_EMULATOR_COMPARISON: 37.2.12-kvm2
+        with:
+          emulator-build: '16428233'
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          cores: 2
+          disable-linux-hw-accel: false
+          disable-animations: false
+          disable-spellchecker: false
+          enable-hw-keyboard: false
+          emulator-boot-timeout: 1200
+          pre-emulator-launch-script: python3 tests/check-recorder-acceleration.py 35 kvm
+          emulator-options: -accel on -cores 2 -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash tests/run-recorder-media-checks.sh manager decoder-only 2
+      - name: Restore the disposable runner's original KVM access
+        if: always()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/recorder-kvm-original.acl" ]; then
+            sudo -n setfacl --restore="$RUNNER_TEMP/recorder-kvm-original.acl"
+            getfacl --absolute-names /dev/kvm | cmp - "$RUNNER_TEMP/recorder-kvm-original.acl"
+            echo restored > recorder-media-results/host-kvm-restoration.txt
+          else
+            echo unchanged > recorder-media-results/host-kvm-restoration.txt
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recorder-api35-scoped-kvm-decoder
+          path: recorder-media-results
+          if-no-files-found: warn
