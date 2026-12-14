@@ -51,8 +51,10 @@ jobs:
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
       - name: Build previous APK and current APK with the same test signing key
         run: |
+          cp tests/upgrade-baseline-bouncycastle.init.gradle "$RUNNER_TEMP/upgrade-baseline-bouncycastle.init.gradle"
           git checkout --detach origin/ci/upgrade-baseline
-          ./gradlew :manager:assembleDebug
+          ./gradlew -I "$RUNNER_TEMP/upgrade-baseline-bouncycastle.init.gradle" \
+            :manager:verifyUpgradeBaselineBouncyCastle :manager:assembleDebug
           cp manager/build/outputs/apk/debug/*.apk "$RUNNER_TEMP/baseline.apk"
           rm manager/build/outputs/apk/debug/*.apk
           git checkout --detach "$GITHUB_SHA"
