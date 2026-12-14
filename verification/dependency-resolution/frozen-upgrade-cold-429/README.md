@@ -1,0 +1,7 @@
+# Cold fixture check for the frozen Android upgrade APK
+
+At the first PR #39 head, [API 35 job 151408186543](https://github.com/c933103/AndroidControl/actions/runs/49216542942/job/151408186543) hit the same 429 while building `origin/ci/upgrade-baseline` (6a1c2a5e), before checking out the candidate or enabling KVM. The currently declared PKIX version in that frozen source is 1.80. New candidate ec20082dafb0ea7da467c5485ad833ef2932b372 only passes the strict resolution fixture to that previous build. No change to the historical ref, signing, candidate build command, Android API versions, assertions, or runner deadlines.
+
+This small Gradle project invokes the exact init script and replicates the manager debug configuration names, without AGP. The script verifies versions in both classpaths before build. The local mirror rejects any Maven version listing. The recorded positive case selected PKIX 1.80 and provider/utility 1.80.2 from three fixed POM GETs, no listing. The sibling-project control checked that the verification task was not added there. It checks configuration selection, not full artifact compilation, signing or installed upgrades.
+
+To reproduce: copy `tests/upgrade-baseline-bouncycastle.init.gradle` at the above commit into this fixture as `init.gradle`, and populate the fixture mirror with the POMs/JARs named in the sibling `cold-429/results.json`. Run `python3 check.py /path/to/maven-dir /path/to/gradle-8.14/bin/gradle`. The environment uses fresh Gradle homes; do not vendor/download a replacement previous APK into this test.

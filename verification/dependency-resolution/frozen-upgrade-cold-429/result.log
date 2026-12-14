@@ -1,0 +1,22 @@
+
+Welcome to Gradle 8.14!
+
+Here are the highlights of this release:
+ - Java 24 support
+ - GraalVM Native Image toolchain selection
+ - Enhancements to test reporting
+ - Build Authoring improvements
+
+For more details see https://docs.gradle.org/8.14/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Task :manager:verifyUpgradeBaselineBouncyCastle
+Upgrade baseline debugCompileClasspath Bouncy Castle selection: [bcpkix-jdk18on:1.80, bcutil-jdk18on:1.80.2, bcprov-jdk18on:1.80.2]
+Upgrade baseline debugRuntimeClasspath Bouncy Castle selection: [bcpkix-jdk18on:1.80, bcutil-jdk18on:1.80.2, bcprov-jdk18on:1.80.2]
+
+BUILD SUCCESSFUL in 8s
+1 actionable task: 1 executed
+ 
+[["GET", "/org/bouncycastle/bcpkix-jdk18on/1.80/bcpkix-jdk18on-1.80.pom", 200], ["GET", "/org/bouncycastle/bcutil-jdk18on/1.80.2/bcutil-jdk18on-1.80.2.pom", 200], ["GET", "/org/bouncycastle/bcprov-jdk18on/1.80.2/bcprov-jdk18on-1.80.2.pom", 200]]

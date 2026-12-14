@@ -1,0 +1,12 @@
+configurations {
+    implementation { canBeResolved=false }
+    debugCompileClasspath { extendsFrom implementation }
+    debugRuntimeClasspath { extendsFrom implementation }
+}
+repositories {
+    maven {
+        allowInsecureProtocol=true
+        url=uri(providers.gradleProperty('mirror').get())
+    }
+}
+dependencies { implementation 'org.bouncycastle:bcpkix-jdk18on:1.80' }
