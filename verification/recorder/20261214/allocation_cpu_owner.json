@@ -1,0 +1,96 @@
+{
+  "allocation_tid": 2970,
+  "boundsLogNs": [
+    751083000000,
+    756607000000
+  ],
+  "shiftedWindows": {
+    "-1000000": {
+      "largestRunnableWindowPeerNs": 610974000,
+      "runnable": {
+        "ownersNs": {
+          "instrumented recorder app": 7717000,
+          "other guest process": 1744635000,
+          "system_server": 610974000,
+          "unidentified guest process": 62049000,
+          "zygote64": 723507000
+        },
+        "totalNs": 3148882000
+      },
+      "running": {
+        "ownersNs": {
+          "instrumented recorder app": 58248000
+        },
+        "totalNs": 58248000
+      },
+      "switched-out-nonzero": {
+        "ownersNs": {
+          "instrumented recorder app": 22100000,
+          "other guest process": 1429732000,
+          "system_server": 427714000,
+          "unidentified guest process": 9978000,
+          "zygote64": 427346000
+        },
+        "totalNs": 2316870000
+      }
+    },
+    "0": {
+      "largestRunnableWindowPeerNs": 610974000,
+      "runnable": {
+        "ownersNs": {
+          "instrumented recorder app": 7717000,
+          "other guest process": 1743920000,
+          "system_server": 610974000,
+          "unidentified guest process": 62049000,
+          "zygote64": 723956000
+        },
+        "totalNs": 3148616000
+      },
+      "running": {
+        "ownersNs": {
+          "instrumented recorder app": 58514000
+        },
+        "totalNs": 58514000
+      },
+      "switched-out-nonzero": {
+        "ownersNs": {
+          "instrumented recorder app": 22100000,
+          "other guest process": 1429732000,
+          "system_server": 427714000,
+          "unidentified guest process": 9978000,
+          "zygote64": 427346000
+        },
+        "totalNs": 2316870000
+      }
+    },
+    "1000000": {
+      "largestRunnableWindowPeerNs": 610974000,
+      "runnable": {
+        "ownersNs": {
+          "instrumented recorder app": 7717000,
+          "other guest process": 1743920000,
+          "system_server": 610974000,
+          "unidentified guest process": 62049000,
+          "zygote64": 723956000
+        },
+        "totalNs": 3148616000
+      },
+      "running": {
+        "ownersNs": {
+          "instrumented recorder app": 58339000
+        },
+        "totalNs": 58339000
+      },
+      "switched-out-nonzero": {
+        "ownersNs": {
+          "instrumented recorder app": 22100000,
+          "other guest process": 1429907000,
+          "system_server": 427714000,
+          "unidentified guest process": 9978000,
+          "zygote64": 427346000
+        },
+        "totalNs": 2317045000
+      }
+    }
+  }
+}
