@@ -1,0 +1,139 @@
+{
+  "linux": {
+    "creationNs": 154000000,
+    "excluded": {
+      "oneway_request": 50
+    },
+    "matched": {
+      "maxRoundTripNs": 5805285,
+      "n": 21,
+      "totalNs": [
+        204483,
+        6647044,
+        844744,
+        7696271
+      ]
+    },
+    "replyDeliveryCallerStateNs": {
+      "runnable": 202352,
+      "running": 22837,
+      "switched-out-nonzero": 619555
+    },
+    "services": {
+      "android.hardware.media.c2@1.0-service-goldfish": {
+        "maxRoundTripNs": 80784,
+        "n": 10,
+        "totalNs": [
+          31535,
+          122363,
+          122250,
+          276148
+        ]
+      },
+      "hwservicemanager": {
+        "maxRoundTripNs": 59151,
+        "n": 1,
+        "totalNs": [
+          45474,
+          5047,
+          8630,
+          59151
+        ]
+      },
+      "media.swcodec": {
+        "maxRoundTripNs": 5805285,
+        "n": 9,
+        "totalNs": [
+          34057,
+          5753506,
+          709784,
+          6497347
+        ]
+      },
+      "mediaserver": {
+        "maxRoundTripNs": 863625,
+        "n": 1,
+        "totalNs": [
+          93417,
+          766128,
+          4080,
+          863625
+        ]
+      }
+    },
+    "strictInnerNs": 153000001,
+    "traceSha256": "15d5fafe90d460dd22359b89e243ac8855f3897752c0bd3a89a1cdcd447c9940"
+  },
+  "mac": {
+    "creationNs": 6272000000,
+    "excluded": {
+      "oneway_request": 50
+    },
+    "matched": {
+      "maxRoundTripNs": 272882000,
+      "n": 21,
+      "totalNs": [
+        493943000,
+        164371000,
+        1416368000,
+        2074682000
+      ]
+    },
+    "replyDeliveryCallerStateNs": {
+      "runnable": 1410784000,
+      "running": 3580000,
+      "switched-out-nonzero": 2004000
+    },
+    "services": {
+      "android.hardware.media.c2@1.0-service-goldfish": {
+        "maxRoundTripNs": 206655000,
+        "n": 10,
+        "totalNs": [
+          41649000,
+          1596000,
+          635161000,
+          678406000
+        ]
+      },
+      "hwservicemanager": {
+        "maxRoundTripNs": 230684000,
+        "n": 1,
+        "totalNs": [
+          125848000,
+          143000,
+          104693000,
+          230684000
+        ]
+      },
+      "media.swcodec": {
+        "maxRoundTripNs": 272882000,
+        "n": 9,
+        "totalNs": [
+          312098000,
+          127850000,
+          666586000,
+          1106534000
+        ]
+      },
+      "mediaserver": {
+        "maxRoundTripNs": 59058000,
+        "n": 1,
+        "totalNs": [
+          14348000,
+          34782000,
+          9928000,
+          59058000
+        ]
+      }
+    },
+    "strictInnerNs": 6271000001,
+    "traceSha256": "63f6f20513b1561be7a28aa0eb73726c2eb0cb71ced4ef36130294467c0b10c9"
+  },
+  "matchingSynchronousSequence": true,
+  "stageOrder": [
+    "send_to_request_receive",
+    "request_receive_to_reply_send",
+    "reply_send_to_caller_receive",
+    "whole_round_trip"
+  ]
+}
