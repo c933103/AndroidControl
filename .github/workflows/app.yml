@@ -68,6 +68,27 @@ jobs:
           test -f "${releaseApk[0]}"
           releaseName=$(basename "${releaseApk[0]}" -release.apk)
           echo "releaseName=$releaseName" >> "$GITHUB_OUTPUT"
+      - name: Record manager Bouncy Castle configurations
+        if: github.event_name == 'push' && github.ref == 'refs/heads/verification/androidcontrol-bc-configs-20261214'
+        shell: bash
+        run: |
+          out="$RUNNER_TEMP/manager-bc-configs"
+          mkdir -p "$out"
+          git rev-parse HEAD > "$out/head.txt"
+          for config in debugCompileClasspath debugRuntimeClasspath releaseCompileClasspath releaseRuntimeClasspath; do
+            ./gradlew --offline --console=plain :manager:dependencyInsight \
+              --configuration "$config" --dependency org.bouncycastle \
+              | tee "$out/$config.txt"
+          done
+
+      - name: Retain manager Bouncy Castle configuration evidence
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/verification/androidcontrol-bc-configs-20261214'
+        uses: actions/upload-artifact@v4
+        with:
+          name: manager-bc-configs
+          path: ${{ runner.temp }}/manager-bc-configs
+          if-no-files-found: ignore
+
       - name: Check provider timeout and listener cleanup
         run: |
           gradle_lib=$(find "${GRADLE_USER_HOME:-$HOME/.gradle}/wrapper/dists/gradle-8.14-bin" -type d -path '*/gradle-8.14/lib' -print -quit)
