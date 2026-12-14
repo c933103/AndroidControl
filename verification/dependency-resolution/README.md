@@ -1,0 +1,11 @@
+# Bouncy Castle resolution by AndroidControl build configuration
+
+This evidence branch does not change dependency versions, app code, release gates, or the recorder workflows. Its baseline is `c7bf252e2d47a0057724813b9993289145427310`. A job on this branch prints `:manager:dependencyInsight` for debug/release compile/runtime after the normal assemble, with `--offline` so the diagnostic itself does not send additional Maven Central requests. A passing assemble, aggregate graph, or partial upload is not evidence that all four reports completed.
+
+## Verified existing evidence
+
+- App run [49167584975, attempt 2](https://github.com/c933103/AndroidControl/actions/runs/49167584975/attempts/2) succeeded from a restored cache; attempt 1 failed in `:manager:compileDebugAidl` on HTTP 429 listing `bcutil-jdk18on` metadata.
+- [Aggregate manifest](https://github.com/c933103/AndroidControl/actions/runs/49167584975/artifacts/16714738006), ZIP SHA-256 `646666cc53120eddca6698e97aeb5403b5cfd212c739ed8c965d72d3e1a18601`: `com.android.tools.build:gradle:8.10.1`, its builder and its SDK common tooling reference Bouncy Castle 1.79. The manager declares `bcpkix-jdk18on:1.80` in app dependencies; its POM requests `bcutil-jdk18on:[1.80,1.81)`, selected as 1.80.2 in the aggregate, and that POM requests `bcprov-jdk18on:1.80.2`.
+- [App output ZIP](https://github.com/c933103/AndroidControl/actions/runs/49167584975/artifacts/16714608558) SHA-256 `39f9fa04c3457d62fc49223d997b07625c4bcf91e8c8889e54e6ead098712451`, all members passed CRC. Debug APK SHA-256 `7b3a4442063ba3412b6d41321dc1be690a8fdd23bf2a83ec5f74508664ce55ea`; release APK SHA-256 `377d3a5df4d360b844999589f151b3525eceef1bd6bc25738f91470c42b739a7`. Both inner ZIPs passed CRC and contained no Bouncy Castle version-bearing Maven POM properties. Release R8 mapping has 127 Bouncy Castle class rows, not dependency versions.
+
+Evaluate the four reports independently of the build tooling graph before proposing any constraint. A fixed direct dependency alone is not evidence that Gradle stopped listing transitive metadata. Verify this with a fresh cache and an observed or explicitly blocked metadata request, without bypassing artifact integrity verification. This is unrelated to the original macOS recorder acceptance gate.
