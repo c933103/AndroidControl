@@ -1,0 +1,30 @@
+// Applied only to the existing previous-APK checkout by Android CI.
+gradle.afterProject { project ->
+    if (project.path != ':manager') {
+        return
+    }
+
+    // Keep the baseline's declared PKIX jar and the versions selected when
+    // the 1.80 POM's range is available. Do not edit the baseline checkout or
+    // apply this constraint to the candidate APK or Gradle's build tools.
+    project.dependencies.constraints.add('implementation', 'org.bouncycastle:bcutil-jdk18on') {
+        version { strictly '1.80.2' }
+        because('The historical fixture must not depend on Maven version listing availability')
+    }
+
+    project.tasks.register('verifyUpgradeBaselineBouncyCastle') {
+        doLast {
+            def expected = ['bcpkix-jdk18on': '1.80', 'bcutil-jdk18on': '1.80.2', 'bcprov-jdk18on': '1.80.2']
+            ['debugCompileClasspath', 'debugRuntimeClasspath'].each { name ->
+                def selected = project.configurations.getByName(name).incoming.resolutionResult.allComponents
+                    .collect { it.moduleVersion }
+                    .findAll { it != null && it.group == 'org.bouncycastle' && expected.containsKey(it.name) }
+                    .collectEntries { [(it.name): it.version] }
+                if (selected != expected) {
+                    throw new GradleException("Unexpected upgrade baseline ${name} Bouncy Castle selection: ${selected}; expected ${expected}")
+                }
+                project.logger.lifecycle("Upgrade baseline ${name} Bouncy Castle selection: ${selected}")
+            }
+        }
+    }
+}
