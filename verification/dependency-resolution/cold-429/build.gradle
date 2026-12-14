@@ -1,0 +1,46 @@
+configurations { compileClasspath; runtimeClasspath }
+configurations.runtimeClasspath.extendsFrom(configurations.compileClasspath)
+def candidate=providers.gradleProperty('candidate').getOrElse('baseline')
+def group='org.bouncycastle'
+repositories {
+    maven {
+        url=uri(providers.gradleProperty('mirror').get())
+        allowInsecureProtocol=true
+        content { includeGroup(group) }
+    }
+}
+dependencies {
+    def baseVersion = candidate == "patch" ? "1.80.2" : "1.80"
+    compileClasspath "${group}:bcpkix-jdk18on:${baseVersion}"
+    if (candidate == 'strict') {
+        constraints {
+            compileClasspath("${group}:bcutil-jdk18on") { version { strictly '1.80.2' } }
+        }
+    }
+    if (candidate == 'metadata') {
+        components {
+            withModule("${group}:bcpkix-jdk18on") {
+                if (id.version == '1.80') {
+                    allVariants {
+                        withDependencies {
+                            each {
+                                if (it.group == group && it.name == 'bcutil-jdk18on' && it.version.requiredVersion == '[1.80,1.81)') {
+                                    it.version { require '1.80.2' }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+tasks.register('resolve') {
+    doLast {
+        ['compileClasspath','runtimeClasspath'].each { key ->
+            def artifacts=configurations[key].resolvedConfiguration.resolvedArtifacts
+            println("RESOLVED ${key} " + artifacts.collect{it.moduleVersion.id.toString()}.sort().join(','))
+            println("FILES ${key} " + configurations[key].files.collect{it.name}.sort().join(','))
+        }
+    }
+}

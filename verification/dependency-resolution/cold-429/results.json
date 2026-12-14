@@ -1,0 +1,192 @@
+{
+  "inputs": {
+    "org/bouncycastle/bcpkix-jdk18on/1.80/bcpkix-jdk18on-1.80.jar": "4f4ba6a92617ea19dc183f0fa5db492eee426fdde2a0a2d6c94777ffd1af6413",
+    "org/bouncycastle/bcpkix-jdk18on/1.80/bcpkix-jdk18on-1.80.pom": "a4a122113467b728e18f26fb0cfd57f0b1a0d7c4a53b86718ace70bf8b86ed47",
+    "org/bouncycastle/bcpkix-jdk18on/1.80.2/bcpkix-jdk18on-1.80.2.jar": "d43bacacb557e7e9dd6e03f03ca56213214a646cee584e2c657b0e0b0db4a3f5",
+    "org/bouncycastle/bcpkix-jdk18on/1.80.2/bcpkix-jdk18on-1.80.2.pom": "2b25ccf35996649783bc78c29f4778e140e33f7cef3965c3dcac0db541474340",
+    "org/bouncycastle/bcprov-jdk18on/1.80/bcprov-jdk18on-1.80.jar": "e8ad209f8c58d291a37ca9750e9e9fac60596956c983e49dd8282381dd8b3249",
+    "org/bouncycastle/bcprov-jdk18on/1.80/bcprov-jdk18on-1.80.pom": "a0a75c76d91c421eea56d0f6062fb8f63edf7fac7ec724fd420ccdcad7181d43",
+    "org/bouncycastle/bcprov-jdk18on/1.80.2/bcprov-jdk18on-1.80.2.jar": "b33227f07dce264daf1aac2e798ef109a4901f31abedac53635746dd93679d3b",
+    "org/bouncycastle/bcprov-jdk18on/1.80.2/bcprov-jdk18on-1.80.2.pom": "12a505a717a3bc7647f7d8edea77732c9c6dcb53c4df62a3bb58b7a54228a28f",
+    "org/bouncycastle/bcutil-jdk18on/1.80.2/bcutil-jdk18on-1.80.2.jar": "bc78d32d7ffb141ee27e4fb77df04259d842c899e7e8eaf912f990d7253bd3b4",
+    "org/bouncycastle/bcutil-jdk18on/1.80.2/bcutil-jdk18on-1.80.2.pom": "2688be1af499d525096114cc2f51c7a7a4ca23c3d27317b71e18c1c96bec03d1",
+    "org/bouncycastle/bcutil-jdk18on/maven-metadata.xml": "f8d023d59faf83af1262e1eec7d043c6fd12d6f4ab0ee30eb30e8796d6f2c018"
+  },
+  "results": [
+    {
+      "candidate": "baseline",
+      "listing_429": false,
+      "exit": 0,
+      "log": "RESOLVED compileClasspath org.bouncycastle:bcpkix-jdk18on:1.80,org.bouncycastle:bcprov-jdk18on:1.80.2,org.bouncycastle:bcutil-jdk18on:1.80.2\nFILES compileClasspath bcpkix-jdk18on-1.80.jar,bcprov-jdk18on-1.80.2.jar,bcutil-jdk18on-1.80.2.jar\nRESOLVED runtimeClasspath org.bouncycastle:bcpkix-jdk18on:1.80,org.bouncycastle:bcprov-jdk18on:1.80.2,org.bouncycastle:bcutil-jdk18on:1.80.2\nFILES runtimeClasspath bcpkix-jdk18on-1.80.jar,bcprov-jdk18on-1.80.2.jar,bcutil-jdk18on-1.80.2.jar\n",
+      "http": [
+        [
+          "GET",
+          "/org/bouncycastle/bcpkix-jdk18on/1.80/bcpkix-jdk18on-1.80.pom",
+          200
+        ],
+        [
+          "GET",
+          "/org/bouncycastle/bcutil-jdk18on/maven-metadata.xml",
+          200
+        ],
+        [
+          "GET",
+          "/org/bouncycastle/bcutil-jdk18on/1.80.2/bcutil-jdk18on-1.80.2.pom",
+          200
+        ],
+        [
+          "GET",
+          "/org/bouncycastle/bcprov-jdk18on/1.80.2/bcprov-jdk18on-1.80.2.pom",
+          200
+        ],
+        [
+          "GET",
+          "/org/bouncycastle/bcpkix-jdk18on/1.80/bcpkix-jdk18on-1.80.jar",
+          200
+        ],
+        [
+          "GET",
+          "/org/bouncycastle/bcutil-jdk18on/1.80.2/bcutil-jdk18on-1.80.2.jar",
+          200
+        ],
+        [
+          "GET",
+          "/org/bouncycastle/bcprov-jdk18on/1.80.2/bcprov-jdk18on-1.80.2.jar",
+          200
+        ]
+      ]
+    },
+    {
+      "candidate": "baseline",
+      "listing_429": true,
+      "exit": 1,
+      "log": "\nFAILURE: Build failed with an exception.\n\n* Where:\nBuild file '<fresh-root>/build.gradle' line: 41\n\n* What went wrong:\nExecution failed for task ':resolve'.\n> Could not resolve all artifacts for configuration ':compileClasspath'.\n   > Could not resolve org.bouncycastle:bcutil-jdk18on:[1.80,1.81).\n     Required by:\n         root project : > org.bouncycastle:bcpkix-jdk18on:1.80\n      > Failed to list versions for org.bouncycastle:bcutil-jdk18on.\n         > Unable to load Maven meta-data from http://127.0.0.1:<port>/org/bouncycastle/bcutil-jdk18on/maven-metadata.xml.\n            > Could not GET 'http://127.0.0.1:<port>/org/bouncycastle/bcutil-jdk18on/maven-metadata.xml'. Received status code 429 from server: Fixture: version listing unavailable\n\n* Try:\n> Run with --stacktrace option to get the stack trace.\n> Run with --info or --debug option to get more log output.\n> Run with --scan to get full insights.\n> Get more help at https://help.gradle.org.\n\nBUILD FAILED in 11s\n",
+      "http": [
+        [
+          "GET",
+          "/org/bouncycastle/bcpkix-jdk18on/1.80/bcpkix-jdk18on-1.80.pom",
+          200
+        ],
+        [
+          "GET",
+          "/org/bouncycastle/bcutil-jdk18on/maven-metadata.xml",
+          429
+        ],
+        [
+          "GET",
+          "/org/bouncycastle/bcutil-jdk18on/maven-metadata.xml",
+          429
+        ],
+        [
+          "GET",
+          "/org/bouncycastle/bcutil-jdk18on/maven-metadata.xml",
+          429
+        ]
+      ]
+    },
+    {
+      "candidate": "strict",
+      "listing_429": true,
+      "exit": 0,
+      "log": "RESOLVED compileClasspath org.bouncycastle:bcpkix-jdk18on:1.80,org.bouncycastle:bcprov-jdk18on:1.80.2,org.bouncycastle:bcutil-jdk18on:1.80.2\nFILES compileClasspath bcpkix-jdk18on-1.80.jar,bcprov-jdk18on-1.80.2.jar,bcutil-jdk18on-1.80.2.jar\nRESOLVED runtimeClasspath org.bouncycastle:bcpkix-jdk18on:1.80,org.bouncycastle:bcprov-jdk18on:1.80.2,org.bouncycastle:bcutil-jdk18on:1.80.2\nFILES runtimeClasspath bcpkix-jdk18on-1.80.jar,bcprov-jdk18on-1.80.2.jar,bcutil-jdk18on-1.80.2.jar\n",
+      "http": [
+        [
+          "GET",
+          "/org/bouncycastle/bcpkix-jdk18on/1.80/bcpkix-jdk18on-1.80.pom",
+          200
+        ],
+        [
+          "GET",
+          "/org/bouncycastle/bcutil-jdk18on/1.80.2/bcutil-jdk18on-1.80.2.pom",
+          200
+        ],
+        [
+          "GET",
+          "/org/bouncycastle/bcprov-jdk18on/1.80.2/bcprov-jdk18on-1.80.2.pom",
+          200
+        ],
+        [
+          "GET",
+          "/org/bouncycastle/bcprov-jdk18on/1.80.2/bcprov-jdk18on-1.80.2.jar",
+          200
+        ],
+        [
+          "GET",
+          "/org/bouncycastle/bcutil-jdk18on/1.80.2/bcutil-jdk18on-1.80.2.jar",
+          200
+        ],
+        [
+          "GET",
+          "/org/bouncycastle/bcpkix-jdk18on/1.80/bcpkix-jdk18on-1.80.jar",
+          200
+        ]
+      ]
+    },
+    {
+      "candidate": "metadata",
+      "listing_429": true,
+      "exit": 1,
+      "log": "\nFAILURE: Build failed with an exception.\n\n* Where:\nBuild file '<fresh-root>/build.gradle' line: 41\n\n* What went wrong:\nExecution failed for task ':resolve'.\n> Could not resolve all artifacts for configuration ':compileClasspath'.\n   > Could not resolve org.bouncycastle:bcutil-jdk18on:[1.80,1.81).\n     Required by:\n         root project : > org.bouncycastle:bcpkix-jdk18on:1.80\n      > Failed to list versions for org.bouncycastle:bcutil-jdk18on.\n         > Unable to load Maven meta-data from http://127.0.0.1:<port>/org/bouncycastle/bcutil-jdk18on/maven-metadata.xml.\n            > Could not GET 'http://127.0.0.1:<port>/org/bouncycastle/bcutil-jdk18on/maven-metadata.xml'. Received status code 429 from server: Fixture: version listing unavailable\n\n* Try:\n> Run with --stacktrace option to get the stack trace.\n> Run with --info or --debug option to get more log output.\n> Run with --scan to get full insights.\n> Get more help at https://help.gradle.org.\n\nBUILD FAILED in 9s\n",
+      "http": [
+        [
+          "GET",
+          "/org/bouncycastle/bcpkix-jdk18on/1.80/bcpkix-jdk18on-1.80.pom",
+          200
+        ],
+        [
+          "GET",
+          "/org/bouncycastle/bcutil-jdk18on/maven-metadata.xml",
+          429
+        ],
+        [
+          "GET",
+          "/org/bouncycastle/bcutil-jdk18on/maven-metadata.xml",
+          429
+        ],
+        [
+          "GET",
+          "/org/bouncycastle/bcutil-jdk18on/maven-metadata.xml",
+          429
+        ]
+      ]
+    },
+    {
+      "candidate": "patch",
+      "listing_429": true,
+      "exit": 0,
+      "log": "RESOLVED compileClasspath org.bouncycastle:bcpkix-jdk18on:1.80.2,org.bouncycastle:bcprov-jdk18on:1.80.2,org.bouncycastle:bcutil-jdk18on:1.80.2\nFILES compileClasspath bcpkix-jdk18on-1.80.2.jar,bcprov-jdk18on-1.80.2.jar,bcutil-jdk18on-1.80.2.jar\nRESOLVED runtimeClasspath org.bouncycastle:bcpkix-jdk18on:1.80.2,org.bouncycastle:bcprov-jdk18on:1.80.2,org.bouncycastle:bcutil-jdk18on:1.80.2\nFILES runtimeClasspath bcpkix-jdk18on-1.80.2.jar,bcprov-jdk18on-1.80.2.jar,bcutil-jdk18on-1.80.2.jar\n",
+      "http": [
+        [
+          "GET",
+          "/org/bouncycastle/bcpkix-jdk18on/1.80.2/bcpkix-jdk18on-1.80.2.pom",
+          200
+        ],
+        [
+          "GET",
+          "/org/bouncycastle/bcutil-jdk18on/1.80.2/bcutil-jdk18on-1.80.2.pom",
+          200
+        ],
+        [
+          "GET",
+          "/org/bouncycastle/bcprov-jdk18on/1.80.2/bcprov-jdk18on-1.80.2.pom",
+          200
+        ],
+        [
+          "GET",
+          "/org/bouncycastle/bcpkix-jdk18on/1.80.2/bcpkix-jdk18on-1.80.2.jar",
+          200
+        ],
+        [
+          "GET",
+          "/org/bouncycastle/bcutil-jdk18on/1.80.2/bcutil-jdk18on-1.80.2.jar",
+          200
+        ],
+        [
+          "GET",
+          "/org/bouncycastle/bcprov-jdk18on/1.80.2/bcprov-jdk18on-1.80.2.jar",
+          200
+        ]
+      ]
+    }
+  ]
+}
