@@ -90,19 +90,27 @@ for name, mode, report, corrupt, expected in (
         assert (result.returncode == 0) == (expected == 0), (name, result.stderr.decode())
         print('PASS', name)
 workflow = (root / '.github/workflows/recorder-media.yml').read_text()
-# The explicit diagnostic branch is one API35 manager decoder-only probe on Ubuntu 26.04.
+# Validate each named diagnostic lane independently of matrix order.
 matrix_text = workflow.split('include: >-', 1)[1].split('    runs-on:', 1)[0]
-assert "fromJSON(github.ref == 'refs/heads/diagnostic/recorder-aac-decode-832ac432' &&" in matrix_text
-comparison, rows = [json.loads(value) for value in re.findall(r"'(\[.*?\])'", matrix_text)]
+selectors = re.findall(r"github\.ref == '([^']+)'\s*&&\s*'(\[.*?\])'", matrix_text)
+assert len(selectors) == 2 and len({ref for ref, _ in selectors}) == 2
+assert {ref: json.loads(payload) for ref, payload in selectors} == {
+    'refs/heads/diagnostic/recorder32-hvf-paired-clocks-20261218': [
+        dict(api=35, runner='macos-15-intel', **{'acceleration-options': '-accel on', 'artifact-suffix': '-paired-clocks'}, application='manager', mode='integration'),
+    ],
+    'refs/heads/diagnostic/recorder-aac-decode-832ac432': [
+        dict(api=35, runner='ubuntu-26.04', **{'acceleration-options': '-accel on', 'artifact-suffix': '-decoder-only-ubuntu-26.04'}, application='manager', mode='decoder-only'),
+    ],
+}
+default = re.search(r"\|\|\s*'(\[.*?\])'\)\s*\}\}", matrix_text)
+assert default is not None
+rows = json.loads(default[1])
 assert rows == [
     dict(api=33, runner='macos-15-intel', **{'acceleration-options': '-accel on', 'artifact-suffix': ''}, application='manager', mode='integration'),
     dict(api=35, runner='macos-15-intel', **{'acceleration-options': '-accel on', 'artifact-suffix': ''}, application='manager', mode='integration'),
     dict(api=35, runner='macos-15-intel', **{'acceleration-options': '-accel on', 'artifact-suffix': '-application-control'}, application='control', mode='integration'),
 ]
-assert comparison == [
-    dict(api=35, runner='ubuntu-26.04', **{'acceleration-options': '-accel on', 'artifact-suffix': '-decoder-only-ubuntu-26.04'}, application='manager', mode='decoder-only'),
-]
-print('PASS diagnostic API35 Ubuntu 26.04 manager decoder-only lane; normal three-entry integration matrix unchanged')
+print('PASS exact paired clocks and Ubuntu decoder diagnostic lanes; normal integration matrix unchanged')
 
 # Milestones follow actual queue/dequeue success; no payload or per-iteration trace.
 decode = media.read_text().split('private fun decode(', 1)[1].split('private fun checkNonSeekableAac', 1)[0]
