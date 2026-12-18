@@ -15,23 +15,47 @@ def adb(*args):
     ).stdout
 
 
+class SampleRejected(ValueError):
+    def __init__(self, reason, **measurements):
+        super().__init__(reason)
+        self.details = {"reason": reason, **measurements}
+
+
+def rejection(error):
+    if isinstance(error, SampleRejected):
+        return error.details
+    if isinstance(error, UnicodeError):
+        return {"reason": "invalid-encoding"}
+    if isinstance(error, subprocess.TimeoutExpired):
+        return {"reason": "adb-timeout"}
+    if isinstance(error, subprocess.CalledProcessError):
+        return {"reason": "adb-exit", "returncode": error.returncode}
+    return {"reason": "io-or-value-error"}
+
+
 def sample(remote, adb_call=adb, clock=time.monotonic_ns, nonce_factory=secrets.token_hex):
     identity = adb_call("exec-out", "cat", "/proc/sys/kernel/random/boot_id").strip()
     if not re.fullmatch(rb"[0-9a-f-]{36}", identity):
-        raise ValueError("boot identity unavailable")
+        raise SampleRejected("boot-identity-unavailable")
     nonce = nonce_factory(16)
     left = clock()
     value = adb_call("exec-out", remote, nonce).decode("ascii", "strict")
     right = clock()
     m = re.fullmatch(r"clock-pair-v1 " + nonce + r" (\d{1,19}) (\d{1,19}) (\d{1,19})\n", value)
     if not m:
-        raise ValueError("invalid guest sample")
+        raise SampleRejected("invalid-response-format")
     lo, boot, hi = (int(i) for i in m.groups())
-    if not (0 <= lo <= hi <= 2**63-1 and 0 <= boot <= 2**63-1
-            and 0 < right-left <= 50_000_000 and hi-lo <= 1_000_000):
-        raise ValueError("clock sample exceeds capture bounds")
+    if not (0 <= lo <= hi <= 2**63-1 and 0 <= boot <= 2**63-1):
+        raise SampleRejected("invalid-guest-clock-order")
+    host_width = right - left
+    guest_width = hi - lo
+    if not (0 < host_width <= 50_000_000 and guest_width <= 1_000_000):
+        raise SampleRejected("capture-bounds", host_width_ns=host_width,
+                             guest_width_ns=guest_width,
+                             host_bound_pass=0 < host_width <= 50_000_000,
+                             guest_bound_pass=guest_width <= 1_000_000)
     if adb_call("exec-out", "cat", "/proc/sys/kernel/random/boot_id").strip() != identity:
-        raise ValueError("guest reboot during one sample")
+        raise SampleRejected("guest-boot-changed")
     return identity, {"host_monotonic_ns": [left, right],
                       "guest_monotonic_ns": [lo, hi],
                       "guest_boottime_ns": boot,
@@ -48,6 +72,7 @@ def main(binary, command, adb_call=adb, run=subprocess.run):
         pre = sample(remote, adb_call)
     except (OSError, subprocess.SubprocessError, ValueError) as e:
         result["before_error"] = type(e).__name__
+        result["before_rejection"] = rejection(e)
     try:
         exit_code = run(command, check=False).returncode
     finally:
@@ -55,6 +80,7 @@ def main(binary, command, adb_call=adb, run=subprocess.run):
             post = sample(remote, adb_call)
         except (OSError, subprocess.SubprocessError, ValueError) as e:
             result["after_error"] = type(e).__name__
+            result["after_rejection"] = rejection(e)
             post = None
         try:
             adb_call("shell", "rm", "-f", remote)
