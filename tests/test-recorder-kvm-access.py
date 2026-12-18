@@ -51,7 +51,14 @@ assert meta['device'] == {'unavailable': True, 'errno': errno.ENOENT}
 assert not any(meta['toolsPresent'].values())
 # Diagnostic standard runners only; unchanged normal rows and no automatic fallback.
 import json, re
-rows = [json.loads(text) for text in re.findall(r"'(\[.*?\])'", workflow)]
+matrix = workflow.split('include: >-', 1)[1].split('    runs-on:', 1)[0]
+decoder = re.search(
+    r"github\.ref == 'refs/heads/diagnostic/recorder-aac-decode-832ac432' &&\s*'(\[[^']+\])'",
+    matrix,
+)
+normal = re.search(r"\|\|\s*'(\[[^']+\])'\s*\)", matrix)
+assert decoder and normal, 'Decoder selector or normal fallback missing'
+rows = [json.loads(selector.group(1)) for selector in (decoder, normal)]
 assert [row['runner'] for row in rows[0]] == ['ubuntu-26.04']
 assert all(row['mode'] == 'decoder-only' and row['application'] == 'manager' for row in rows[0])
 assert {row['artifact-suffix'] for row in rows[0]} == {'-decoder-only-ubuntu-26.04'}

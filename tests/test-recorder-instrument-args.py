@@ -39,8 +39,24 @@ root = Path(__file__).resolve().parents[1]
 workflow = (root / '.github/workflows/recorder-media.yml').read_text()
 matrix_text = workflow.split('include: >-', 1)[1].split('    runs-on:', 1)[0]
 branch = 'refs/heads/diagnostic/recorder-aac-decode-832ac432'
-assert f"fromJSON(github.ref == '{branch}' &&" in matrix_text
-comparison, normal = [json.loads(value) for value in re.findall(r"'(\[.*?\])'", matrix_text)]
+paired_branch = 'refs/heads/diagnostic/recorder32-hvf-paired-clocks-20261218'
+# Parse the entire expression, so an unrecognized selector or runner cannot
+# silently pass. Keep each JSON row bound to its actual branch condition.
+expression = re.fullmatch(
+    r"\s*\$\{\{\s*fromJSON\(\s*github\.ref == '([^']+)' &&\s*"
+    r"'(\[[^']*\])'\s*\|\|\s*github\.ref == '([^']+)' &&\s*"
+    r"'(\[[^']*\])'\s*\|\|\s*'(\[[^']*\])'\s*\)\s*\}\}\s*",
+    matrix_text,
+)
+assert expression, 'Unexpected recorder workflow selector expression'
+selected_paired, paired_json, selected_comparison, comparison_json, normal_json = expression.groups()
+assert (selected_paired, selected_comparison) == (paired_branch, branch)
+paired, comparison, normal = map(json.loads, (paired_json, comparison_json, normal_json))
+assert paired == [dict(api=35, runner='macos-15-intel',
+    **{'acceleration-options': '-accel on', 'artifact-suffix': '-paired-clocks'},
+    application='manager', mode='integration')]
+assert f"if: github.ref == '{paired_branch}'" in workflow
+assert f"'{paired_branch.removeprefix('refs/heads/')}'" in workflow.split('pull_request:', 1)[0]
 assert normal == [
     dict(api=33, runner='macos-15-intel', **{'acceleration-options': '-accel on', 'artifact-suffix': ''}, application='manager', mode='integration'),
     dict(api=35, runner='macos-15-intel', **{'acceleration-options': '-accel on', 'artifact-suffix': ''}, application='manager', mode='integration'),
@@ -53,4 +69,4 @@ assert f"emulator-build: ${{{{ github.ref == '{branch}' && '16428233' || '' }}}}
 assert f"RECORDER_EMULATOR_COMPARISON: ${{{{ github.ref == '{branch}' && '37.2.12-kvm2' || '' }}}}" in workflow
 assert 'timeout-minutes: 45' in workflow
 assert 'target: google_apis' in workflow and 'arch: x86_64' in workflow
-print('PASS exact existing-access KVM decoder scope, pinned emulator and unchanged normal matrix')
+print('PASS isolated paired-clock and KVM decoder selectors, pinned emulator and unchanged normal matrix')
