@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory(prefix='recorder-ready-') as directory:
                     '-no-stdlib', '-no-reflect', '-jvm-target', '17', '-classpath', str(stdlib),
                     '-d', str(classes), str(source), str(progress), *map(str, fixture.glob('*.kt'))], check=True)
     failed = []
-    for case in ('ready', 'idle-failure', 'diagnostic', 'decode-progress', 'encode-progress', 'decoder-only', 'invalid-mode', 'invalid-nonce'):
+    for case in ('ready', 'idle-failure', 'diagnostic', 'decode-progress', 'encode-progress', 'queue-windows', 'decoder-only', 'invalid-mode', 'invalid-nonce'):
         result = subprocess.run(['java', '-cp', f'{classes}:{stdlib}', 'org.androidcontrol.app.regression.ProbeKt', case], capture_output=True, text=True, timeout=10)
         if result.returncode:
             failed.append(case)
@@ -104,7 +104,7 @@ assert comparison == [
 ]
 print('PASS diagnostic API35 Ubuntu 26.04 manager decoder-only lane; normal three-entry integration matrix unchanged')
 
-# Milestones follow actual queue/dequeue success; no payload or per-iteration trace.
+# Milestones follow actual queue/dequeue success; queue brackets do not assert successful submission.
 decode = media.read_text().split('private fun decode(', 1)[1].split('private fun checkNonSeekableAac', 1)[0]
 assert decode.index('progress.inputQueued(') > decode.index('decoder.queueInputBuffer(index, 0, size, pts, 0)')
 assert decode.index('progress.inputEnded(') > decode.index('decoder.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)')

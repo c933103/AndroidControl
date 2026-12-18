@@ -162,7 +162,7 @@ object RecorderMediaChecks {
         checkpoint("encoder-created", identity)
         var started = false
         val packets = mutableListOf<Packet>()
-        val progress = RecorderEncodeProgress()
+        val progress = RecorderEncodeProgress(android.os.Process.myTid())
         var primaryFailure: Throwable? = null
         try {
             val format = MediaFormat.createAudioFormat(codec.mimeType, RATE, CHANNELS).apply {
@@ -246,6 +246,11 @@ object RecorderMediaChecks {
             packets.forEach { packetDigest.update(it.bytes) }
             val payloadHash = packetDigest.digest().joinToString("") { "%02x".format(it) }
             checkpoint("encoder-output", "$identity packets=${packets.size} payloadSha256=$payloadHash")
+            progress.publishQueueWindows { windows ->
+                val successes = evidence.optJSONArray("encoderQueueObservations")
+                    ?: JSONArray().also { evidence.put("encoderQueueObservations", it) }
+                successes.put(JSONObject(windows).put("codec", identity))
+            }
             return Encoded(name, packets)
         } catch (failure: Throwable) {
             primaryFailure = failure
@@ -353,7 +358,7 @@ object RecorderMediaChecks {
         var decoder: MediaCodec? = null
         var started = false
         var identity = "not-created"
-        val progress = RecorderDecodeProgress()
+        val progress = RecorderDecodeProgress(android.os.Process.myTid())
         try {
             extractor.setDataSource(file.absolutePath)
             check(extractor.trackCount == 1)
@@ -558,7 +563,8 @@ object RecorderMediaChecks {
 }
 
 /** Constant-size synthetic decoder failure counters; no I/O or media data retained. */
-internal class RecorderDecodeProgress {
+internal class RecorderDecodeProgress(callerTid: Int? = null) {
+    private val queueWindows = callerTid?.let(::RecorderQueueWindows)
     var queuedInputs = 0L
     var queuedBytes = 0L
     var inputEos = false
@@ -637,6 +643,7 @@ internal class RecorderDecodeProgress {
         sampleTotalNs[index] += elapsed
         sampleMaxNs[index] = maxOf(sampleMaxNs[index], elapsed)
         sampleCounts[index]++
+        if (index == 3) queueWindows?.record(startNs, endNs)
     }
     private val totalNs = LongArray(5)
     private val maxNs = LongArray(5)
@@ -680,13 +687,14 @@ internal class RecorderDecodeProgress {
                 "operations" to operations.mapIndexed { index, name ->
                     mapOf("name" to name, "totalNs" to totalNs[index], "maxNs" to maxNs[index])
                 }
-            ))
+            ) + queueWindows?.let { mapOf("queueInputWindows" to it.snapshot()) }.orEmpty())
         }
     }
 }
 
 /** Bounded synthetic encoder progress. Never retains media or logs from the codec loop. */
-internal class RecorderEncodeProgress {
+internal class RecorderEncodeProgress(callerTid: Int? = null) {
+    private val queueWindows = callerTid?.let(::RecorderQueueWindows)
     private var queuedInputs = 0L
     private var queuedFrames = 0L
     private var inputEos = false
@@ -719,6 +727,7 @@ internal class RecorderEncodeProgress {
         totalNs[index] += elapsed
         maxNs[index] = maxOf(maxNs[index], elapsed)
         sampled[index]++
+        if (index == QUEUE_INPUT) queueWindows?.record(startNs, endNs)
         if (cpuStartNs >= 0 && cpuEndNs >= cpuStartNs) {
             cpuTotalNs[index] += cpuEndNs - cpuStartNs
             cpuSamples[index]++
@@ -735,6 +744,9 @@ internal class RecorderEncodeProgress {
         }
         if (eos) outputEos = true
     }
+    fun publishQueueWindows(publish: (Map<String, Any>) -> Unit) {
+        runCatching { queueWindows?.let { publish(it.snapshot()) } }
+    }
     fun onFailure(publish: (Map<String, Any>) -> Unit) {
         runCatching {
             publish(mapOf(
@@ -746,9 +758,57 @@ internal class RecorderEncodeProgress {
                     mapOf("name" to name, "totalNs" to totalNs[index], "maxNs" to maxNs[index],
                         "calls" to sampled[index], "cpuTotalNs" to cpuTotalNs[index], "cpuSamples" to cpuSamples[index])
                 }
-            ))
+            ) + queueWindows?.let { mapOf("queueInputWindows" to it.snapshot()) }.orEmpty())
         }
     }
+}
+
+/** Keeps the most recent queue brackets and the slowest even after it ages out. */
+private class RecorderQueueWindows(private val callerTid: Int) {
+    private val capacity = 96
+    private val brackets = LongArray(capacity * 2)
+    private var valid = 0L
+    private var invalid = 0L
+    private var previousEnd = -1L
+    private var slowestStart = -1L
+    private var slowestEnd = -1L
+    private var slowestIndex = -1L
+
+    fun record(start: Long, end: Long) {
+        if (start < 0 || end < start || start < previousEnd) {
+            invalid++
+            return
+        }
+        val offset = (valid % capacity).toInt() * 2
+        brackets[offset] = start
+        brackets[offset + 1] = end
+        if (slowestIndex < 0 || end - start > slowestEnd - slowestStart) {
+            slowestStart = start
+            slowestEnd = end
+            slowestIndex = valid
+        }
+        previousEnd = end
+        valid++
+    }
+
+    fun snapshot(): Map<String, Any> {
+        val first = (valid - capacity).coerceAtLeast(0)
+        return mapOf(
+            "clock" to "android.elapsedRealtimeNanos",
+            "callerTid" to callerTid,
+            "omittedValidCount" to first,
+            "invalidCount" to invalid,
+            "recent" to (first until valid).map { index ->
+                val offset = (index % capacity).toInt() * 2
+                bracket(index, brackets[offset], brackets[offset + 1])
+            },
+            "slowest" to if (slowestIndex < 0) emptyMap() else
+                bracket(slowestIndex, slowestStart, slowestEnd)
+        )
+    }
+
+    private fun bracket(index: Long, start: Long, end: Long) =
+        mapOf("validIndex" to index, "startElapsedNs" to start, "endElapsedNs" to end)
 }
 
 /** Cleanup must retain the original codec failure if release also fails. */

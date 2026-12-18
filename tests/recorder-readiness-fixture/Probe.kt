@@ -189,6 +189,42 @@ fun main(args: Array<String>) {
         println("PASS encode-progress: bounded counters, timings, EOS and original error preserved")
         return
     }
+    if (args.single() == "queue-windows") {
+        val decoder = RecorderDecodeProgress(42)
+        val encoder = RecorderEncodeProgress(84)
+        var decode: Map<String, Any> = emptyMap()
+        var encode: Map<String, Any> = emptyMap()
+        decoder.snapshot { decode = it }
+        check((decode["queueInputWindows"] as Map<*, *>)["recent"] == emptyList<Any>())
+        decoder.sampleOperation(2, 0, 1)
+        encoder.operation(RecorderEncodeProgress.DEQUEUE_INPUT, 0, 1)
+        fun record(start: Long, end: Long) {
+            decoder.sampleOperation(3, start, end)
+            encoder.operation(RecorderEncodeProgress.QUEUE_INPUT, start, end)
+        }
+        record(0, 100)
+        record(-1, 2); record(101, 100); record(99, 101)
+        repeat(100) { index -> record(100L + index * 2, 101L + index * 2) }
+        decoder.snapshot { decode = it }
+        encoder.onFailure { encode = it }
+        val d = decode["queueInputWindows"] as Map<*, *>
+        val e = encode["queueInputWindows"] as Map<*, *>
+        check(d["callerTid"] == 42 && e["callerTid"] == 84)
+        check(d.filterKeys { it != "callerTid" } == e.filterKeys { it != "callerTid" })
+        check(e["clock"] == "android.elapsedRealtimeNanos")
+        check(e["omittedValidCount"] == 5L && e["invalidCount"] == 3L)
+        val recent = e["recent"] as List<*>
+        check(recent.size == 96 && (recent.first() as Map<*, *>)["validIndex"] == 5L)
+        check((recent.last() as Map<*, *>)["endElapsedNs"] == 299L)
+        check(e["slowest"] == mapOf("validIndex" to 0L, "startElapsedNs" to 0L, "endElapsedNs" to 100L))
+        encoder.publishQueueWindows { check(it == e) }
+        var copied = false
+        encoder.publishQueueWindows { copied = it == e }
+        check(copied)
+        encoder.publishQueueWindows { error("failed diagnostic output") }
+        println("PASS queue-windows: absolute queue-only intervals, rollover, invalid input, retained maximum, matching success and failure snapshots")
+        return
+    }
     val runner = RecorderMediaInstrumentation()
     val bundle = Bundle().apply { putString("recorder_run_nonce", "a".repeat(32)) }
     if (args.single() == "diagnostic") bundle.putString("anr_pid", "123")

@@ -52,6 +52,17 @@ allocation itself fails, the existing create-request checkpoint and bounded
 codec log remain the evidence; the absence of a snapshot is not proof of no
 failure.
 
+Queue-call brackets are test-only observations taken from the existing timers.
+AAC and Opus encoder success/failure and decoder success/failure report the native
+guest caller TID, up to 96 recent valid intervals in Android
+`elapsedRealtimeNanos`, the slowest valid interval even if it aged out,
+and counts of invalid/omitted intervals. A bracket ends when the call returns or
+throws into the timing finally-block; it does not establish successful queueing.
+A call still in progress when the process stops is not captured. For a follow-up
+trace, align the guest trace clock with elapsed realtime, then align guest and host
+using explicit clock correlation; never directly compare the two time axes.
+The observation alone cannot attribute a stall to the host, guest scheduler or codec.
+
 The encoder phases distinguish acquiring the input buffer, computing/writing
 PCM, and the native queue call. Read total wall time alongside sampled thread
 CPU time: a large difference can include blocking or descheduling; it does not
