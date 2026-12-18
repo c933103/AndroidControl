@@ -48,7 +48,11 @@ adb shell pm list instrumentation | tee "$results/registered-instrumentation.txt
 grep -Fq "$runner" "$results/registered-instrumentation.txt"
 status=0
 # Explicit phase budgets: startup180s + execution180s, work360s/cleanup370s ceilings.
-python3 tests/recorder-command.py "$package" "$media_mode" "$runner" || status=1
+if [[ -n "${RECORDER_CLOCK_PAIR_BIN:-}" ]]; then
+    python3 tests/recorder-paired-clock-run.py "$RECORDER_CLOCK_PAIR_BIN" python3 tests/recorder-command.py "$package" "$media_mode" "$runner" || status=1
+else
+    python3 tests/recorder-command.py "$package" "$media_mode" "$runner" || status=1
+fi
 grep -Fxq "INSTRUMENTATION_RESULT: $result_key=PASS" "$results/instrumentation.txt" || status=1
 if [[ "$application_mode" == control ]]; then expected_application=org.androidcontrol.app.regression.RecorderControlApplication
 else expected_application=org.androidcontrol.app.ShizukuApplication; fi

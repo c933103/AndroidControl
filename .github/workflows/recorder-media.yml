@@ -1,7 +1,7 @@
 name: Recorder synthetic media
 on:
   push:
-    branches: [master, 'feature/**', 'diagnostic/recorder-aac-decode-832ac432']
+    branches: [master, 'feature/**', 'diagnostic/recorder-aac-decode-832ac432', 'diagnostic/recorder32-hvf-paired-clocks-20261218']
   pull_request:
     branches: [master]
   workflow_dispatch:
@@ -15,7 +15,8 @@ jobs:
         # Verify ordinary-user KVM access on the newer standard Ubuntu runner.
         # Continue into the pinned decoder probe only when existing access works.
         include: >-
-          ${{ fromJSON(github.ref == 'refs/heads/diagnostic/recorder-aac-decode-832ac432' &&
+          ${{ fromJSON(github.ref == 'refs/heads/diagnostic/recorder32-hvf-paired-clocks-20261218' &&
+              '[{"api":35,"runner":"macos-15-intel","acceleration-options":"-accel on","application":"manager","artifact-suffix":"-paired-clocks","mode":"integration"}]' || github.ref == 'refs/heads/diagnostic/recorder-aac-decode-832ac432' &&
               '[{"api":35,"runner":"ubuntu-26.04","acceleration-options":"-accel on","application":"manager","artifact-suffix":"-decoder-only-ubuntu-26.04","mode":"decoder-only"}]' ||
               '[{"api":33,"runner":"macos-15-intel","acceleration-options":"-accel on","application":"manager","artifact-suffix":"","mode":"integration"},{"api":35,"runner":"macos-15-intel","acceleration-options":"-accel on","application":"manager","artifact-suffix":"","mode":"integration"},{"api":35,"runner":"macos-15-intel","acceleration-options":"-accel on","application":"control","artifact-suffix":"-application-control","mode":"integration"}]') }}
     runs-on: ${{ matrix.runner }}
@@ -60,6 +61,14 @@ jobs:
           python3 tests/recorder-application-control-fixture/check.py --gradle-lib "$gradle_lib"
       - name: Verify build JVMs exited and retain numeric host resources
         run: python3 tests/recorder-host-resources.py
+      - name: Build paired clock probe for the diagnostic guest
+        continue-on-error: true
+        if: github.ref == 'refs/heads/diagnostic/recorder32-hvf-paired-clocks-20261218'
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
+          cc="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/darwin-x86_64/bin/x86_64-linux-android35-clang"
+          "$cc" -std=c11 -Wall -Wextra -Werror -O2 tests/recorder-guest-clock-pair.c -o "$RUNNER_TEMP/recorder-clock-pair"
+          echo "RECORDER_CLOCK_PAIR_BIN=$RUNNER_TEMP/recorder-clock-pair" >> "$GITHUB_ENV"
       - name: Synthetic media only, without permission or security changes
         uses: reactivecircus/android-emulator-runner@v2
         env:
