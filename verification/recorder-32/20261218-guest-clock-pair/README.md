@@ -1,0 +1,6 @@
+# #32: paired guest clock readings (diagnostic fixture only)
+
+The exact merged-candidate harness 6f5d142ecfe6601a9f8f587c696be4cef63143f7 collects guest app codec logcat in monotonic display and host command timing in host monotonic time. The earlier guest probe measured guest BOOTTIME, not guest MONOTONIC. This probe brackets a guest BOOTTIME reading between two guest MONOTONIC readings. The result bounds the offset at sampling, not necessarily throughout the run. Retain both original samples; refuse conversion without independent same-boot/no-discontinuity evidence and overlapping offset bounds. This does not establish the source clock of logcat or Perfetto events, or correlate host-emulator traces. Validate clocks as emitted, with clock snapshots or causal markers, before attempting attribution. No app/workflow integrated or modified, no Android/HVF run.
+
+Run locally: cc -std=c11 -pedantic -Wall -Wextra -Werror -O2 guest-clock-pair.c -o guest-clock-pair; python3 test_clock_pair.py
+The binary is not archived. On the authorized lab runner, compile for the tested guest ABI with the pinned NDK. Bind both samples to the same run/guest identity, bracket the existing instrumented synthetic run, and keep the original instrumentation result independent of probe availability.

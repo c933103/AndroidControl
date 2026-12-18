@@ -1,0 +1,16 @@
+test_bracket (__main__.Tests.test_bracket) ... ok
+test_conservative_conversion (__main__.Tests.test_conservative_conversion) ... ok
+test_malformed (__main__.Tests.test_malformed) ... ok
+test_no_epoch_without_evidence (__main__.Tests.test_no_epoch_without_evidence) ... ok
+test_nonce (__main__.Tests.test_nonce) ... ok
+test_order (__main__.Tests.test_order) ... ok
+test_overflow (__main__.Tests.test_overflow) ... ok
+test_real_binary (__main__.Tests.test_real_binary) ... ok
+test_suspend_or_jump (__main__.Tests.test_suspend_or_jump) ... ok
+test_wide (__main__.Tests.test_wide) ... ok
+test_zero (__main__.Tests.test_zero) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.032s
+
+OK
