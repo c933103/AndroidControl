@@ -10,6 +10,8 @@ class CandidateTests(unittest.TestCase):
         self.db.executescript("""
         CREATE TABLE slice(id,track_id,ts,dur);
         CREATE TABLE thread_track(id,utid);
+        CREATE TABLE thread(utid,upid);
+        INSERT INTO thread VALUES(12,2),(19,2),(29,3);
         CREATE TABLE android_binder_txns(binder_txn_id,binder_reply_id,
             client_process,server_process,client_utid,server_utid,is_sync,
             aidl_name,client_ts,client_dur,server_ts,server_dur);
@@ -19,9 +21,9 @@ class CandidateTests(unittest.TestCase):
     def push(self,id=1,reply=81,srv=24,client=12,sync=1,cs=120,cd=100,ss=130,sd=55):
         self.db.execute("INSERT INTO android_binder_txns VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                         (id, reply, 'app', 'codec', client, srv, sync, None, cs, cd, ss, sd))
-    def select(self, marker=20):
-        q = QUERY.replace('VALUES (NULL)', 'VALUES (?)')
-        return [(r[3],r[-1]) for r in self.db.execute(q,(marker,))]
+    def select(self, marker=20, worker=None):
+        q = QUERY.replace('VALUES (NULL, NULL)', 'VALUES (?, ?)')
+        return [(r[3],r[-1]) for r in self.db.execute(q,(marker,worker))]
     def test_complete_flow(self):
         self.push()
         self.assertEqual(self.select(),[(1,'check-exact-endpoint')])
@@ -32,6 +34,13 @@ class CandidateTests(unittest.TestCase):
     def test_unrelated_thread_not_selected(self):
         self.push(client=19)
         self.assertEqual(self.select(),[])
+    def test_explicit_same_process_worker_and_no_automatic_fallback(self):
+        self.push()
+        self.push(id=2,client=19)
+        self.push(id=3,client=29)
+        self.assertEqual(self.select(worker=19),[(2,'check-exact-endpoint')])
+        self.assertEqual(self.select(worker=29),[])
+        self.assertEqual(self.select(worker=999),[])
     def test_incomplete_marker(self):
         self.push()
         self.assertEqual(self.select(22),[])
