@@ -134,7 +134,9 @@ assert 'progress.snapshot' not in loop_text
 assert 'progress.snapshot { snapshot ->' in decoder_text
 print('PASS success and failure retain bounded observations outside timing/media assertions')
 
-assert "emulator-build: ${{ github.ref == 'refs/heads/diagnostic/recorder-aac-decode-832ac432' && '16428233' || '' }}" in workflow
-assert "RECORDER_EMULATOR_COMPARISON: ${{ github.ref == 'refs/heads/diagnostic/recorder-aac-decode-832ac432' && '37.2.12-kvm2' || '' }}" in workflow
+# The shared structural contract above already validates both branch-specific
+# emulator pins and the unchanged normal default. Re-run its negative controls
+# here rather than maintaining a second, contradictory single-branch literal.
+contract['negative_controls'](workflow)
 assert 'python3 tests/test-recorder-command-timing.py' in workflow
 print('PASS pinned emulator build and KVM diagnostic label; other-branch emulator defaults unchanged')
