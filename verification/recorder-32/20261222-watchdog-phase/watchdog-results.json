@@ -1,0 +1,74 @@
+{
+  "sessions": [
+    {
+      "pid": 2306,
+      "tid": 2530,
+      "name": "c2.android.aac.encoder",
+      "start": 512076,
+      "created": 515799,
+      "mime": 516061,
+      "query_return": 519602
+    },
+    {
+      "pid": 2306,
+      "tid": 2760,
+      "name": "c2.android.aac.decoder",
+      "start": 542569,
+      "created": 542640,
+      "mime": 542718,
+      "query_return": 543846
+    },
+    {
+      "pid": 2306,
+      "tid": 2910,
+      "name": "c2.android.aac.decoder",
+      "start": 560336,
+      "created": 561027,
+      "mime": 561031,
+      "query_return": 562059
+    },
+    {
+      "pid": 2306,
+      "tid": 3063,
+      "name": "c2.android.opus.encoder",
+      "start": 573545,
+      "created": 574565,
+      "mime": 574692,
+      "query_return": 577021
+    }
+  ],
+  "watchdog": [
+    {
+      "pid": 2306,
+      "tid": 2540,
+      "timestamp": 515401,
+      "name": null,
+      "null_component_log": true,
+      "overlapping_candidates": [
+        {
+          "thread": 2530,
+          "name": "c2.android.aac.encoder",
+          "start_to_watch_ms": 3325,
+          "created_relative_to_watch_ms": 398
+        }
+      ],
+      "identity": "unnamed-unattributed"
+    },
+    {
+      "pid": 2306,
+      "tid": 2540,
+      "timestamp": 576872,
+      "name": "c2.android.opus.encoder",
+      "null_component_log": false,
+      "overlapping_candidates": [
+        {
+          "thread": 3063,
+          "name": "c2.android.opus.encoder",
+          "start_to_watch_ms": 3327,
+          "created_relative_to_watch_ms": -2307
+        }
+      ],
+      "identity": "named-log-candidate"
+    }
+  ]
+}

@@ -1,0 +1,245 @@
+--------- beginning of main
+   512.076  2306  2530 D CCodec  : allocate(c2.android.aac.encoder)
+   512.433  2306  2530 I Codec2Client: Available Codec2 services: "default" "software"
+   512.775  2306  2530 I CCodec  : setting up 'default' as default (vendor) store
+   515.401  2306  2540 D CCodec  : previous call to allocate exceeded timeout and the component is already released
+   515.799  2306  2530 I CCodec  : Created component [c2.android.aac.encoder]
+   516.061  2306  2530 D CCodecConfig: read media type: audio/mp4a-latm
+   519.602  2306  2530 I CCodecConfig: query failed after returning 10 values (BAD_INDEX)
+   519.603  2306  2530 D CCodecConfig: c2 config diff is Dict {
+   519.603  2306  2530 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+   519.603  2306  2530 D CCodecConfig:   c2::u32 coded.pl.level = 0
+   519.603  2306  2530 D CCodecConfig:   c2::u32 coded.pl.profile = 8192
+   519.603  2306  2530 D CCodecConfig:   c2::u32 coding.aac-sbr-mode.value = 3
+   519.603  2306  2530 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 2048
+   519.603  2306  2530 D CCodecConfig:   c2::u32 input.delay.value = 0
+   519.603  2306  2530 D CCodecConfig:   string input.media-type.value = "audio/raw"
+   519.603  2306  2530 D CCodecConfig:   c2::u32 output.large-frame.max-size = 0
+   519.603  2306  2530 D CCodecConfig:   c2::u32 output.large-frame.threshold-size = 0
+   519.603  2306  2530 D CCodecConfig:   string output.media-type.value = "audio/mp4a-latm"
+   519.603  2306  2530 D CCodecConfig:   c2::u32 raw.channel-count.value = 1
+   519.603  2306  2530 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+   519.603  2306  2530 D CCodecConfig: }
+   523.033  2306  2490 D MediaCodec: shapeMediaFormat: deltas(0): AMessage(what = 0x00000000) = {
+   523.033  2306  2490 D MediaCodec:   }
+   523.122  2306  2530 D CCodec  : [c2.android.aac.encoder] buffers are bound to CCodec for this session
+   523.122  2306  2530 D CCodecConfig: no c2 equivalents for flags
+   523.122  2306  2530 D CCodecConfig: no c2 equivalents for encoder
+   523.573  2306  2530 D CCodecConfig: c2 config diff is   c2::u32 coded.bitrate.value = 32000
+   523.573  2306  2530 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
+   523.573  2306  2530 D CCodecConfig:   c2::u32 raw.sample-rate.value = 48000
+   523.821  2306  2530 W Codec2Client: query -- param skipped: index = 1107298332.
+   523.822  2306  2530 D CCodec  : encoding statistics level = 0
+   523.822  2306  2530 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+   523.822  2306  2530 D CCodec  :   int32_t sample-rate = 48000
+   523.822  2306  2530 D CCodec  :   int32_t channel-count = 2
+   523.822  2306  2530 D CCodec  :   int32_t max-input-size = 4096
+   523.822  2306  2530 D CCodec  :   string mime = "audio/raw"
+   523.822  2306  2530 D CCodec  :   int32_t android._config-pcm-encoding = 2
+   523.822  2306  2530 D CCodec  : }
+   523.822  2306  2530 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+   523.822  2306  2530 D CCodec  :   int32_t sample-rate = 48000
+   523.822  2306  2530 D CCodec  :   int32_t bitrate = 32000
+   523.822  2306  2530 D CCodec  :   int32_t buffer-batch-max-output-size = 0
+   523.822  2306  2530 D CCodec  :   int32_t buffer-batch-threshold-output-size = 0
+   523.822  2306  2530 D CCodec  :   int32_t channel-count = 2
+   523.822  2306  2530 D CCodec  :   int32_t level = 0
+   523.822  2306  2530 D CCodec  :   int32_t max-bitrate = 32000
+   523.822  2306  2530 D CCodec  :   string mime = "audio/mp4a-latm"
+   523.822  2306  2530 D CCodec  :   int32_t profile = 2
+   523.822  2306  2530 D CCodec  : }
+   524.103  2306  2530 I CCodecConfig: query failed after returning 10 values (BAD_INDEX)
+   524.104  2306  2530 D CCodecConfig: c2 config diff is   c2::u32 input.buffers.max-size.value = 4096
+   524.770  2306  2530 W Codec2Client: query -- param skipped: index = 1342179345.
+   524.771  2306  2530 W Codec2Client: query -- param skipped: index = 2415921170.
+   524.871  2306  2530 W Codec2Client: query -- param skipped: index = 3254792206.
+   524.872  2306  2530 W Codec2Client: query -- param skipped: index = 3254792194.
+   542.569  2306  2760 D CCodec  : allocate(c2.android.aac.decoder)
+   542.573  2306  2760 I CCodec  : setting up 'default' as default (vendor) store
+   542.640  2306  2760 I CCodec  : Created component [c2.android.aac.decoder]
+   542.718  2306  2760 D CCodecConfig: read media type: audio/mp4a-latm
+   543.846  2306  2760 I CCodecConfig: query failed after returning 21 values (BAD_INDEX)
+   543.847  2306  2760 D CCodecConfig: c2 config diff is Dict {
+   543.847  2306  2760 D CCodecConfig:   c2::u32 coded.aac-packaging.value = 0
+   543.847  2306  2760 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+   543.847  2306  2760 D CCodecConfig:   c2::u32 coded.pl.level = 0
+   543.847  2306  2760 D CCodecConfig:   c2::u32 coded.pl.profile = 8192
+   543.847  2306  2760 D CCodecConfig:   c2::i32 coding.drc.album-mode.value = 0
+   543.847  2306  2760 D CCodecConfig:   c2::float coding.drc.attenuation-factor.value = 1
+   543.847  2306  2760 D CCodecConfig:   c2::float coding.drc.boost-factor.value = 1
+   543.847  2306  2760 D CCodecConfig:   c2::i32 coding.drc.compression-mode.value = 3
+   543.847  2306  2760 D CCodecConfig:   c2::i32 coding.drc.effect-type.value = 3
+   543.847  2306  2760 D CCodecConfig:   c2::float coding.drc.encoded-level.value = 0.25
+   543.847  2306  2760 D CCodecConfig:   c2::float coding.drc.reference-level.value = -16
+   543.847  2306  2760 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 8192
+   543.847  2306  2760 D CCodecConfig:   c2::u32 input.delay.value = 0
+   543.847  2306  2760 D CCodecConfig:   string input.media-type.value = "audio/mp4a-latm"
+   543.847  2306  2760 D CCodecConfig:   c2::u32 output.delay.value = 2
+   543.847  2306  2760 D CCodecConfig:   c2::float output.drc.output-loudness.value = 0.25
+   543.847  2306  2760 D CCodecConfig:   c2::u32 output.large-frame.max-size = 0
+   543.847  2306  2760 D CCodecConfig:   c2::u32 output.large-frame.threshold-size = 0
+   543.847  2306  2760 D CCodecConfig:   string output.media-type.value = "audio/raw"
+   543.847  2306  2760 D CCodecConfig:   c2::u32 raw.channel-count.value = 1
+   543.847  2306  2760 D CCodecConfig:   c2::u32 raw.channel-mask.value = 0
+   543.847  2306  2760 D CCodecConfig:   c2::u32 raw.max-channel-count.value = 8
+   543.847  2306  2760 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+   543.847  2306  2760 D CCodecConfig: }
+   544.177  2306  2760 D CCodec  : [c2.android.aac.decoder] buffers are bound to CCodec for this session
+   544.181  2306  2760 D CCodecConfig: no c2 equivalents for track-id
+   544.182  2306  2760 D CCodecConfig: no c2 equivalents for durationUs
+   544.183  2306  2760 D CCodecConfig: no c2 equivalents for language
+   544.201  2306  2760 D CCodecConfig: no c2 equivalents for flags
+   544.493  2306  2760 D CCodecConfig: config failed => CORRUPTED
+   544.494  2306  2760 D CCodecConfig: c2 config diff is   c2::u32 raw.channel-count.value = 2
+   544.494  2306  2760 D CCodecConfig:   c2::u32 raw.sample-rate.value = 48000
+   544.510  2306  2760 W Codec2Client: query -- param skipped: index = 1107298332.
+   544.511  2306  2760 D CCodec  : client requested max input size 138, which is smaller than what component recommended (8192); overriding with component recommendation.
+   544.511  2306  2760 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+   544.512  2306  2760 D CCodec  : encoding statistics level = 0
+   544.513  2306  2760 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+   544.513  2306  2760 D CCodec  :   int32_t aac-drc-album-mode = 0
+   544.513  2306  2760 D CCodec  :   int32_t aac-drc-boost-level = 127
+   544.513  2306  2760 D CCodec  :   int32_t aac-drc-cut-level = 127
+   544.513  2306  2760 D CCodec  :   int32_t aac-drc-effect-type = 3
+   544.513  2306  2760 D CCodec  :   int32_t aac-encoded-target-level = -1
+   544.513  2306  2760 D CCodec  :   int32_t aac-max-output-channel_count = 8
+   544.513  2306  2760 D CCodec  :   int32_t aac-target-ref-level = 64
+   544.513  2306  2760 D CCodec  :   int32_t bitrate = 64000
+   544.513  2306  2760 D CCodec  :   int32_t channel-count = 2
+   544.513  2306  2760 D CCodec  :   int32_t channel-mask = 0
+   544.513  2306  2760 D CCodec  :   int32_t level = 0
+   544.513  2306  2760 D CCodec  :   int32_t max-input-size = 8192
+   544.513  2306  2760 D CCodec  :   int32_t max-output-channel-count = 8
+   544.513  2306  2760 D CCodec  :   string mime = "audio/mp4a-latm"
+   544.513  2306  2760 D CCodec  :   int32_t profile = 2
+   544.513  2306  2760 D CCodec  :   int32_t sample-rate = 48000
+   544.513  2306  2760 D CCodec  : }
+   544.513  2306  2760 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+   544.513  2306  2760 D CCodec  :   int32_t aac-drc-album-mode = 0
+   544.513  2306  2760 D CCodec  :   int32_t aac-drc-boost-level = 127
+   544.513  2306  2760 D CCodec  :   int32_t aac-drc-cut-level = 127
+   544.513  2306  2760 D CCodec  :   int32_t aac-drc-effect-type = 3
+   544.513  2306  2760 D CCodec  :   int32_t aac-drc-output-loudness = -1
+   544.513  2306  2760 D CCodec  :   int32_t aac-encoded-target-level = -1
+   544.513  2306  2760 D CCodec  :   int32_t aac-max-output-channel_count = 8
+   544.513  2306  2760 D CCodec  :   int32_t aac-target-ref-level = 64
+   544.513  2306  2760 D CCodec  :   int32_t buffer-batch-max-output-size = 0
+   544.513  2306  2760 D CCodec  :   int32_t buffer-batch-threshold-output-size = 0
+   544.513  2306  2760 D CCodec  :   int32_t channel-count = 2
+   544.513  2306  2760 D CCodec  :   int32_t channel-mask = 0
+   544.513  2306  2760 D CCodec  :   int32_t max-output-channel-count = 8
+   544.513  2306  2760 D CCodec  :   string mime = "audio/raw"
+   544.513  2306  2760 D CCodec  :   int32_t sample-rate = 48000
+   544.513  2306  2760 D CCodec  :   int32_t android._config-pcm-encoding = 2
+   544.513  2306  2760 D CCodec  : }
+   544.593  2306  2760 I CCodecConfig: query failed after returning 21 values (BAD_INDEX)
+   545.138  2306  2760 W Codec2Client: query -- param skipped: index = 1342179345.
+   545.139  2306  2760 W Codec2Client: query -- param skipped: index = 2415921170.
+   545.139  2306  2760 W Codec2Client: query -- param skipped: index = 1610614798.
+   547.698  2306  2760 D CCodecConfig: c2 config diff is   c2::u32 raw.channel-mask.value = 12
+   560.336  2306  2910 D CCodec  : allocate(c2.android.aac.decoder)
+   560.571  2306  2910 I CCodec  : setting up 'default' as default (vendor) store
+   561.027  2306  2910 I CCodec  : Created component [c2.android.aac.decoder]
+   561.031  2306  2910 D CCodecConfig: read media type: audio/mp4a-latm
+   562.059  2306  2910 I CCodecConfig: query failed after returning 21 values (BAD_INDEX)
+   562.061  2306  2910 D CCodecConfig: c2 config diff is Dict {
+   562.061  2306  2910 D CCodecConfig:   c2::u32 coded.aac-packaging.value = 0
+   562.061  2306  2910 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+   562.061  2306  2910 D CCodecConfig:   c2::u32 coded.pl.level = 0
+   562.061  2306  2910 D CCodecConfig:   c2::u32 coded.pl.profile = 8192
+   562.061  2306  2910 D CCodecConfig:   c2::i32 coding.drc.album-mode.value = 0
+   562.061  2306  2910 D CCodecConfig:   c2::float coding.drc.attenuation-factor.value = 1
+   562.061  2306  2910 D CCodecConfig:   c2::float coding.drc.boost-factor.value = 1
+   562.061  2306  2910 D CCodecConfig:   c2::i32 coding.drc.compression-mode.value = 3
+   562.061  2306  2910 D CCodecConfig:   c2::i32 coding.drc.effect-type.value = 3
+   562.061  2306  2910 D CCodecConfig:   c2::float coding.drc.encoded-level.value = 0.25
+   562.061  2306  2910 D CCodecConfig:   c2::float coding.drc.reference-level.value = -16
+   562.061  2306  2910 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 8192
+   562.061  2306  2910 D CCodecConfig:   c2::u32 input.delay.value = 0
+   562.061  2306  2910 D CCodecConfig:   string input.media-type.value = "audio/mp4a-latm"
+   562.061  2306  2910 D CCodecConfig:   c2::u32 output.delay.value = 2
+   562.061  2306  2910 D CCodecConfig:   c2::float output.drc.output-loudness.value = 0.25
+   562.061  2306  2910 D CCodecConfig:   c2::u32 output.large-frame.max-size = 0
+   562.061  2306  2910 D CCodecConfig:   c2::u32 output.large-frame.threshold-size = 0
+   562.061  2306  2910 D CCodecConfig:   string output.media-type.value = "audio/raw"
+   562.061  2306  2910 D CCodecConfig:   c2::u32 raw.channel-count.value = 1
+   562.061  2306  2910 D CCodecConfig:   c2::u32 raw.channel-mask.value = 0
+   562.061  2306  2910 D CCodecConfig:   c2::u32 raw.max-channel-count.value = 8
+   562.061  2306  2910 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+   562.061  2306  2910 D CCodecConfig: }
+   562.430  2306  2910 D CCodec  : [c2.android.aac.decoder] buffers are bound to CCodec for this session
+   562.453  2306  2910 D CCodecConfig: no c2 equivalents for track-id
+   562.454  2306  2910 D CCodecConfig: no c2 equivalents for durationUs
+   562.454  2306  2910 D CCodecConfig: no c2 equivalents for language
+   562.455  2306  2910 D CCodecConfig: no c2 equivalents for flags
+   562.690  2306  2910 D CCodecConfig: config failed => CORRUPTED
+   562.766  2306  2910 D CCodecConfig: c2 config diff is   c2::u32 raw.channel-count.value = 2
+   562.766  2306  2910 D CCodecConfig:   c2::u32 raw.sample-rate.value = 48000
+   562.797  2306  2910 W Codec2Client: query -- param skipped: index = 1107298332.
+   562.800  2306  2910 D CCodec  : client requested max input size 138, which is smaller than what component recommended (8192); overriding with component recommendation.
+   562.801  2306  2910 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+   562.802  2306  2910 D CCodec  : encoding statistics level = 0
+   562.803  2306  2910 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+   562.803  2306  2910 D CCodec  :   int32_t aac-drc-album-mode = 0
+   562.803  2306  2910 D CCodec  :   int32_t aac-drc-boost-level = 127
+   562.803  2306  2910 D CCodec  :   int32_t aac-drc-cut-level = 127
+   562.803  2306  2910 D CCodec  :   int32_t aac-drc-effect-type = 3
+   562.803  2306  2910 D CCodec  :   int32_t aac-encoded-target-level = -1
+   562.803  2306  2910 D CCodec  :   int32_t aac-max-output-channel_count = 8
+   562.803  2306  2910 D CCodec  :   int32_t aac-target-ref-level = 64
+   562.803  2306  2910 D CCodec  :   int32_t bitrate = 64000
+   562.803  2306  2910 D CCodec  :   int32_t channel-count = 2
+   562.803  2306  2910 D CCodec  :   int32_t channel-mask = 0
+   562.803  2306  2910 D CCodec  :   int32_t level = 0
+   562.803  2306  2910 D CCodec  :   int32_t max-input-size = 8192
+   562.803  2306  2910 D CCodec  :   int32_t max-output-channel-count = 8
+   562.803  2306  2910 D CCodec  :   string mime = "audio/mp4a-latm"
+   562.803  2306  2910 D CCodec  :   int32_t profile = 2
+   562.803  2306  2910 D CCodec  :   int32_t sample-rate = 48000
+   562.803  2306  2910 D CCodec  : }
+   562.804  2306  2910 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+   562.804  2306  2910 D CCodec  :   int32_t aac-drc-album-mode = 0
+   562.804  2306  2910 D CCodec  :   int32_t aac-drc-boost-level = 127
+   562.804  2306  2910 D CCodec  :   int32_t aac-drc-cut-level = 127
+   562.804  2306  2910 D CCodec  :   int32_t aac-drc-effect-type = 3
+   562.804  2306  2910 D CCodec  :   int32_t aac-drc-output-loudness = -1
+   562.804  2306  2910 D CCodec  :   int32_t aac-encoded-target-level = -1
+   562.804  2306  2910 D CCodec  :   int32_t aac-max-output-channel_count = 8
+   562.804  2306  2910 D CCodec  :   int32_t aac-target-ref-level = 64
+   562.804  2306  2910 D CCodec  :   int32_t buffer-batch-max-output-size = 0
+   562.804  2306  2910 D CCodec  :   int32_t buffer-batch-threshold-output-size = 0
+   562.804  2306  2910 D CCodec  :   int32_t channel-count = 2
+   562.804  2306  2910 D CCodec  :   int32_t channel-mask = 0
+   562.804  2306  2910 D CCodec  :   int32_t max-output-channel-count = 8
+   562.804  2306  2910 D CCodec  :   string mime = "audio/raw"
+   562.804  2306  2910 D CCodec  :   int32_t sample-rate = 48000
+   562.804  2306  2910 D CCodec  :   int32_t android._config-pcm-encoding = 2
+   562.804  2306  2910 D CCodec  : }
+   562.918  2306  2910 I CCodecConfig: query failed after returning 21 values (BAD_INDEX)
+   563.246  2306  2910 W Codec2Client: query -- param skipped: index = 1342179345.
+   563.247  2306  2910 W Codec2Client: query -- param skipped: index = 2415921170.
+   563.247  2306  2910 W Codec2Client: query -- param skipped: index = 1610614798.
+   565.020  2306  2910 D CCodecConfig: c2 config diff is   c2::u32 raw.channel-mask.value = 12
+   573.545  2306  3063 D CCodec  : allocate(c2.android.opus.encoder)
+   574.265  2306  3063 I CCodec  : setting up 'default' as default (vendor) store
+   574.565  2306  3063 I CCodec  : Created component [c2.android.opus.encoder]
+   574.692  2306  3063 D CCodecConfig: read media type: audio/opus
+   576.872  2306  2540 W CCodec  : [c2.android.opus.encoder] previous call to allocate exceeded timeout
+   577.021  2306  3063 I CCodecConfig: query failed after returning 10 values (BAD_INDEX)
+   577.021  2306  3063 D CCodecConfig: c2 config diff is Dict {
+   577.021  2306  3063 D CCodecConfig:   c2::u32 algo.bitrate-mode.value = 3
+   577.021  2306  3063 D CCodecConfig:   c2::u32 algo.complexity.value = 10
+   577.021  2306  3063 D CCodecConfig:   c2::u32 coded.bitrate.value = 128000
+   577.021  2306  3063 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 3840
+   577.021  2306  3063 D CCodecConfig:   c2::u32 input.delay.value = 0
+   577.021  2306  3063 D CCodecConfig:   string input.media-type.value = "audio/raw"
+   577.021  2306  3063 D CCodecConfig:   c2::u32 output.large-frame.max-size = 0
+   577.021  2306  3063 D CCodecConfig:   c2::u32 output.large-frame.threshold-size = 0
+   577.021  2306  3063 D CCodecConfig:   string output.media-type.value = "audio/opus"
+   577.021  2306  3063 D CCodecConfig:   c2::u32 raw.channel-count.value = 1
+   577.021  2306  3063 D CCodecConfig:   c2::u32 raw.sample-rate.value = 48000
+   577.021  2306  3063 D CCodecConfig: }
+   577.148  2306  3063 E MediaCodec: Codec reported err 0x80000000/UNKNOWN_ERROR, actionCode 0, while in state 2/INITIALIZED
+   577.322  2306  2490 D MediaCodec: shapeMediaFormat: deltas(0): AMessage(what = 0x00000000) = {
+   577.322  2306  2490 D MediaCodec:   }
+   577.347  2306  3063 E MediaCodec: configure() is valid only at Initialized state; currently at Released state
