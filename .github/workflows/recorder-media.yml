@@ -41,6 +41,7 @@ jobs:
         run: |
           python3 tests/test-recorder-host-resources.py
           python3 tests/test-recorder-command-timing.py
+          python3 tests/test-recorder-ccodec-identity.py
           python3 tests/test-recorder-instrument-args.py
           python3 tests/test-recorder-crash-filter.py
           python3 tests/test-recorder-exit-info.py
@@ -84,3 +85,4 @@ jobs:
           name: recorder-media-api-${{ matrix.api }}${{ matrix.artifact-suffix }}
           path: recorder-media-results
           if-no-files-found: warn
+
