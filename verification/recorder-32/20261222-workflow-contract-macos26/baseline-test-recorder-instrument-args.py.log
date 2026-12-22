@@ -1,0 +1,13 @@
+PASS instrument arguments manager integration
+PASS instrument arguments control integration
+PASS instrument arguments manager decoder-only
+PASS instrument arguments control decoder-only
+PASS instrument arguments manager invalid
+PASS instrument arguments invalid integration
+GNU bash, version 5.2.37(1)-release (x86_64-pc-linux-gnu)
+Traceback (most recent call last):
+  File "/tmp/ac32-1830/tests/test-recorder-instrument-args.py", line 42, in <module>
+    assert f"fromJSON(github.ref == '{branch}' &&" in matrix_text
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+exit=1

@@ -1,0 +1,8 @@
+PASS KVM existing-access, version, denial, close and host controls
+PASS KVM preflight before build and no permission mutation/software fallback
+Traceback (most recent call last):
+  File "/tmp/ac32-1830/tests/test-recorder-kvm-access.py", line 55, in <module>
+    assert [row['runner'] for row in rows[0]] == ['ubuntu-26.04']
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+exit=1

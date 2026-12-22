@@ -50,14 +50,7 @@ meta = m.device_context(missing, lambda: 1001, lambda: [], lambda name: None)
 assert meta['device'] == {'unavailable': True, 'errno': errno.ENOENT}
 assert not any(meta['toolsPresent'].values())
 # Diagnostic standard runners only; unchanged normal rows and no automatic fallback.
-import json, re
-rows = [json.loads(text) for text in re.findall(r"'(\[.*?\])'", workflow)]
-assert [row['runner'] for row in rows[0]] == ['ubuntu-26.04']
-assert all(row['mode'] == 'decoder-only' and row['application'] == 'manager' for row in rows[0])
-assert {row['artifact-suffix'] for row in rows[0]} == {'-decoder-only-ubuntu-26.04'}
-assert [(row['api'], row['runner'], row['application'], row['mode']) for row in rows[1]] == [
-    (33, 'macos-15-intel', 'manager', 'integration'),
-    (35, 'macos-15-intel', 'manager', 'integration'),
-    (35, 'macos-15-intel', 'control', 'integration')]
-assert "&& '37.2.12-kvm2' || ''" in workflow
+import runpy
+contract = runpy.run_path(str(Path(__file__).with_name('recorder-workflow-matrix.py')))
+contract['validate_workflow'](workflow)
 print('PASS numeric capability metadata and explicit standard-runner/no-mutation matrix')

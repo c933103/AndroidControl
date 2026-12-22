@@ -3,8 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Exercise shell arguments and the diagnostic workflow selection, without adb."""
 from pathlib import Path
-import json
-import re
+import runpy
 import subprocess
 
 source = Path(__file__).with_name('run-recorder-media-checks.sh').read_text()
@@ -37,20 +36,7 @@ print(subprocess.check_output(['bash', '--version'], text=True).splitlines()[0])
 # must not silently select a paid runner or change the normal integration gates.
 root = Path(__file__).resolve().parents[1]
 workflow = (root / '.github/workflows/recorder-media.yml').read_text()
-matrix_text = workflow.split('include: >-', 1)[1].split('    runs-on:', 1)[0]
-branch = 'refs/heads/diagnostic/recorder-aac-decode-832ac432'
-assert f"fromJSON(github.ref == '{branch}' &&" in matrix_text
-comparison, normal = [json.loads(value) for value in re.findall(r"'(\[.*?\])'", matrix_text)]
-assert normal == [
-    dict(api=33, runner='macos-15-intel', **{'acceleration-options': '-accel on', 'artifact-suffix': ''}, application='manager', mode='integration'),
-    dict(api=35, runner='macos-15-intel', **{'acceleration-options': '-accel on', 'artifact-suffix': ''}, application='manager', mode='integration'),
-    dict(api=35, runner='macos-15-intel', **{'acceleration-options': '-accel on', 'artifact-suffix': '-application-control'}, application='control', mode='integration'),
-]
-assert comparison == [dict(api=35, runner='ubuntu-' + version,
-    **{'acceleration-options': '-accel on', 'artifact-suffix': '-decoder-only-ubuntu-' + version},
-    application='manager', mode='decoder-only') for version in ('26.04',)]
-assert f"emulator-build: ${{{{ github.ref == '{branch}' && '16428233' || '' }}}}" in workflow
-assert f"RECORDER_EMULATOR_COMPARISON: ${{{{ github.ref == '{branch}' && '37.2.12-kvm2' || '' }}}}" in workflow
-assert 'timeout-minutes: 45' in workflow
-assert 'target: google_apis' in workflow and 'arch: x86_64' in workflow
-print('PASS exact existing-access KVM decoder scope, pinned emulator and unchanged normal matrix')
+contract = runpy.run_path(str(root / 'tests/recorder-workflow-matrix.py'))
+contract['validate_workflow'](workflow)
+contract['negative_controls'](workflow)
+print('PASS exact diagnostic selectors, pins and unchanged normal matrix')
