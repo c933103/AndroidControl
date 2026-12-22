@@ -86,11 +86,11 @@ raise SystemExit(0 if ok else 1)
 
 
 class EntryPoint(unittest.TestCase):
-    def run_case(self, scenario):
+    def run_case(self, scenario, pressure=False):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             (root/'tests').mkdir()
-            for name in ('run-recorder-media-checks.sh', 'recorder-runtime-identity.py','recorder-ccodec-identity.py'):
+            for name in ('run-recorder-media-checks.sh', 'recorder-runtime-identity.py','recorder-ccodec-identity.py','recorder-host-pressure.py'):
                 shutil.copyfile(ROOT/'tests'/name, root/'tests'/name)
             (root/'tests'/'recorder-command.py').write_text(COMMAND)
             for name in ('filter-recorder-crash.py','recorder-exit-info.py','collect-recorder-anr.py'):
@@ -112,9 +112,18 @@ class EntryPoint(unittest.TestCase):
                 usable=True,required=True,requestedMode='on',requestedApi='35',hostSystem='Darwin',hypervisor='hvf',hostArch='x86_64')))
             env = os.environ | {'ANDROID_HOME':str(root/'sdk'),'PATH':f'{root}:{os.environ["PATH"]}',
                                 'MOCK_LOG':str(root/'adb-calls.jsonl'),'SCENARIO':scenario,
-                                'RECORDER_EMULATOR_COMPARISON':''}
+                                'RECORDER_EMULATOR_COMPARISON':'',
+                                'RECORDER_DIAGNOSTIC_HOST_PRESSURE':'1' if pressure else ''}
             p = subprocess.run(['bash','tests/run-recorder-media-checks.sh','manager','integration','1'],
                                cwd=root, env=env, capture_output=True, text=True, timeout=15)
+            pressure_path = results/'host-pressure.json'
+            self.assertEqual(pressure_path.exists(), pressure)
+            if pressure:
+                host = json.loads(pressure_path.read_text())
+                expected_rc = 1 if scenario in ('acceptance-failure','wrong-run') else 0
+                self.assertEqual(host['commandExitCode'], expected_rc)
+                self.assertEqual(host['samples'][0]['phase'], 'before')
+                self.assertEqual(host['samples'][-1]['phase'], 'after')
             report_path = results/'ccodec-identity.json'
             self.assertTrue(report_path.exists(), p.stderr + p.stdout)
             report = json.loads(report_path.read_text())
@@ -136,6 +145,12 @@ class EntryPoint(unittest.TestCase):
         self.assertNotIn('/data/user/private.so', str(report))
         self.assertGreater(calls.index(['shell','cat','/apex/apex-info-list.xml']),
                            max(i for i,c in enumerate(calls) if c[0]=='exec-out'))
+
+    def test_host_pressure_preserves_acceptance_and_guest_calls(self):
+        for scenario in ('pass', 'acceptance-failure'):
+            normal = self.run_case(scenario)
+            diagnostic = self.run_case(scenario, pressure=True)
+            self.assertEqual(normal, diagnostic)
 
     def test_failure_stays_failure(self):
         code, report, _ = self.run_case('acceptance-failure')

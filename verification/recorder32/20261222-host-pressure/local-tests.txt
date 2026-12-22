@@ -1,0 +1,58 @@
+==== tests/test-recorder-instrument-args.py
+PASS instrument arguments manager integration
+PASS instrument arguments control integration
+PASS instrument arguments manager decoder-only
+PASS instrument arguments control decoder-only
+PASS instrument arguments manager invalid
+PASS instrument arguments invalid integration
+GNU bash, version 5.2.37(1)-release (x86_64-pc-linux-gnu)
+PASS 9 negative workflow controls
+PASS exact diagnostic selectors, pins and unchanged normal matrix
+==== tests/test-recorder-host-resources.py
+PASS numeric host receipt, exact daemon counts, malformed fail-closed and build/launch ordering
+==== tests/test-recorder-runtime-identity.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.005s
+
+OK
+==== tests/test-recorder-ccodec-identity.py
+test_bad_xml_not_a_match (__main__.EntryPoint.test_bad_xml_not_a_match) ... ok
+test_cleanup_failed_prevents_any_new_guest_calls (__main__.EntryPoint.test_cleanup_failed_prevents_any_new_guest_calls) ... ok
+test_failure_stays_failure (__main__.EntryPoint.test_failure_stays_failure) ... ok
+test_host_pressure_preserves_acceptance_and_guest_calls (__main__.EntryPoint.test_host_pressure_preserves_acceptance_and_guest_calls) ... ok
+test_identity_failure_stays_non_gating (__main__.EntryPoint.test_identity_failure_stays_non_gating) ... ok
+test_pass_receipt_and_explicit_distinction (__main__.EntryPoint.test_pass_receipt_and_explicit_distinction) ... ok
+test_pid_reuse_not_a_mapped_match (__main__.EntryPoint.test_pid_reuse_not_a_mapped_match) ... ok
+test_stale_snapshot_not_attributed (__main__.EntryPoint.test_stale_snapshot_not_attributed) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 8.792s
+
+OK
+==== tests/test-recorder-command-timing.py
+PASS startup boundary 0
+PASS startup boundary 179.999
+PASS startup boundary 180
+PASS startup boundary 181
+PASS nonce/terminal identity, no deadline reset, cleanup boundaries/failures
+PASS streaming/reaping split stopped-and-absent
+PASS streaming/reaping early stopped-and-absent
+PASS streaming/reaping flood stopped-and-absent
+PASS streaming/reaping bad-nonce stopped-and-absent
+PASS streaming/reaping duplicate stopped-and-absent
+PASS streaming/reaping partial stopped-and-absent
+PASS streaming/reaping nonzero stopped-and-absent
+PASS streaming/reaping native255 stopped-and-absent
+PASS streaming/reaping signal stopped-and-absent
+PASS streaming/reaping split unavailable
+PASS original timeout survives local cleanup False False
+PASS original timeout survives local cleanup False True
+PASS original timeout survives local cleanup True False
+PASS original timeout survives local cleanup True True
+==== tests/test-recorder-host-pressure.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.255s
+
+OK

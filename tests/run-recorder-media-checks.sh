@@ -48,7 +48,12 @@ adb shell pm list instrumentation | tee "$results/registered-instrumentation.txt
 grep -Fq "$runner" "$results/registered-instrumentation.txt"
 status=0
 # Explicit phase budgets: startup180s + execution180s, work360s/cleanup370s ceilings.
-python3 tests/recorder-command.py "$package" "$media_mode" "$runner" || status=1
+if [[ "${RECORDER_DIAGNOSTIC_HOST_PRESSURE:-}" == 1 ]]; then
+    python3 tests/recorder-host-pressure.py --out "$results/host-pressure.json" -- \
+        python3 tests/recorder-command.py "$package" "$media_mode" "$runner" || status=1
+else
+    python3 tests/recorder-command.py "$package" "$media_mode" "$runner" || status=1
+fi
 grep -Fxq "INSTRUMENTATION_RESULT: $result_key=PASS" "$results/instrumentation.txt" || status=1
 if [[ "$application_mode" == control ]]; then expected_application=org.androidcontrol.app.regression.RecorderControlApplication
 else expected_application=org.androidcontrol.app.ShizukuApplication; fi

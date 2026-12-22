@@ -41,6 +41,7 @@ jobs:
       - name: Check bounded crash filter
         run: |
           python3 tests/test-recorder-host-resources.py
+          python3 tests/test-recorder-host-pressure.py
           python3 tests/test-recorder-command-timing.py
           python3 tests/test-recorder-ccodec-identity.py
           python3 tests/test-recorder-self-maps.py
@@ -66,6 +67,7 @@ jobs:
       - name: Synthetic media only, without permission or security changes
         uses: reactivecircus/android-emulator-runner@v2
         env:
+          RECORDER_DIAGNOSTIC_HOST_PRESSURE: ${{ github.ref == 'refs/heads/diagnostic/recorder32-hvf-ccodec-identity' && '1' || '' }}
           RECORDER_EMULATOR_COMPARISON: ${{ github.ref == 'refs/heads/diagnostic/recorder-aac-decode-832ac432' && '37.2.12-kvm2' || '' }}
         with:
           # Controlled prior-build comparison only; normal branch defaults unchanged.
