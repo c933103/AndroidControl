@@ -1,0 +1,30 @@
+test_install_failure_stays_failure_with_or_without_diagnostic (__main__.EntryPoint.test_install_failure_stays_failure_with_or_without_diagnostic) ... 
+  test_install_failure_stays_failure_with_or_without_diagnostic (__main__.EntryPoint.test_install_failure_stays_failure_with_or_without_diagnostic) (scenario='app-install-failure') ... FAIL
+  test_install_failure_stays_failure_with_or_without_diagnostic (__main__.EntryPoint.test_install_failure_stays_failure_with_or_without_diagnostic) (scenario='test-install-failure') ... FAIL
+
+======================================================================
+FAIL: test_install_failure_stays_failure_with_or_without_diagnostic (__main__.EntryPoint.test_install_failure_stays_failure_with_or_without_diagnostic) (scenario='app-install-failure')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/android2230/baseline/tests/test-recorder-ccodec-identity.py", line 198, in test_install_failure_stays_failure_with_or_without_diagnostic
+    diag_code, diagnostic = self.run_case(scenario, pressure=True)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/android2230/baseline/tests/test-recorder-ccodec-identity.py", line 135, in run_case
+    self.assertEqual((results/f'{phase}-host-pressure.json').exists(), pressure)
+AssertionError: False != True
+
+======================================================================
+FAIL: test_install_failure_stays_failure_with_or_without_diagnostic (__main__.EntryPoint.test_install_failure_stays_failure_with_or_without_diagnostic) (scenario='test-install-failure')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/android2230/baseline/tests/test-recorder-ccodec-identity.py", line 198, in test_install_failure_stays_failure_with_or_without_diagnostic
+    diag_code, diagnostic = self.run_case(scenario, pressure=True)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/android2230/baseline/tests/test-recorder-ccodec-identity.py", line 135, in run_case
+    self.assertEqual((results/f'{phase}-host-pressure.json').exists(), pressure)
+AssertionError: False != True
+
+----------------------------------------------------------------------
+Ran 1 test in 0.925s
+
+FAILED (failures=2)

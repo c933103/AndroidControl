@@ -2,6 +2,7 @@
 """Run the exact installed-media shell entry point against controlled API35 fixtures."""
 from pathlib import Path
 import json
+import runpy
 import os
 import shutil
 import subprocess
@@ -70,7 +71,15 @@ elif args[:1] == ['exec-out']:
         print(json.dumps(dict(runNonce=('b' if scenario == 'wrong-run' else 'a')*32,pid=333,sdk=35,mode='integration',passed=scenario not in ('acceptance-failure','wrong-run'),cases=[{'case':c} for c in cases],ccodecApplicationSnapshot=dict(status='matched',paths=['/system/lib64/libstagefright_ccodec.so'],elapsedStartMs=577021,elapsedEndMs=577023))))
     else:
         print('OggS' if name.endswith('.ogg') else '0000ftyp')
-elif args[:1] != ['install'] and args[:1] != ['logcat']:
+elif args[:1] == ['install']:
+    is_test = '-t' in args
+    if (scenario == 'app-install-failure' and not is_test) or (scenario == 'test-install-failure' and is_test):
+        print('INSTALL_FAILED_VERIFICATION_FAILURE: Integrity verification timed out', file=sys.stderr)
+        sys.exit(7 if not is_test else 9)
+elif args[:3] == ['logcat','-b','system']:
+    print('W/PackageManager: org.androidcontrol.app.test integrity verification timed out')
+    print('a private arbitrary string that must not be retained')
+elif args[:1] != ['logcat']:
     raise SystemExit(99)
 '''
 
@@ -90,7 +99,7 @@ class EntryPoint(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             (root/'tests').mkdir()
-            for name in ('run-recorder-media-checks.sh', 'recorder-runtime-identity.py','recorder-ccodec-identity.py','recorder-host-pressure.py'):
+            for name in ('run-recorder-media-checks.sh', 'recorder-runtime-identity.py','recorder-ccodec-identity.py','recorder-host-pressure.py','recorder-install-witness.py'):
                 shutil.copyfile(ROOT/'tests'/name, root/'tests'/name)
             (root/'tests'/'recorder-command.py').write_text(COMMAND)
             for name in ('filter-recorder-crash.py','recorder-exit-info.py','collect-recorder-anr.py'):
@@ -116,9 +125,39 @@ class EntryPoint(unittest.TestCase):
                                 'RECORDER_DIAGNOSTIC_HOST_PRESSURE':'1' if pressure else ''}
             p = subprocess.run(['bash','tests/run-recorder-media-checks.sh','manager','integration','1'],
                                cwd=root, env=env, capture_output=True, text=True, timeout=15)
+            if scenario in ('app-install-failure','test-install-failure'):
+                phase = 'app-install' if scenario == 'app-install-failure' else 'test-install'
+                expected_rc = 7 if phase == 'app-install' else 9
+                self.assertEqual(p.returncode, expected_rc, p.stderr)
+                self.assertFalse((results/'host-pressure.json').exists())
+                self.assertFalse((results/'instrumentation.txt').exists())
+                self.assertFalse((results/'registered-instrumentation.txt').exists())
+                self.assertEqual((results/f'{phase}-host-pressure.json').exists(), pressure)
+                self.assertEqual((results/f'{phase}-witness.json').exists(), pressure)
+                if pressure:
+                    host = json.loads((results/f'{phase}-host-pressure.json').read_text())
+                    self.assertEqual(host['commandExitCode'], expected_rc)
+                    self.assertEqual(host['samples'][0]['phase'], 'before')
+                    self.assertEqual(host['samples'][-1]['phase'], 'after')
+                    witness = (results/f'{phase}-witness.json').read_text()
+                    self.assertNotIn('private arbitrary', witness)
+                    data = json.loads(witness)
+                    self.assertEqual(data['failedPhase'], phase)
+                    self.assertEqual(data['installExitCode'], expected_rc)
+                    self.assertFalse(data['mediaStarted'])
+                    self.assertEqual(data['matches']['integrityVerification'], 1)
+                    self.assertEqual(data['matches']['verificationTimeout'], 1)
+                calls = [json.loads(line) for line in (root/'adb-calls.jsonl').read_text().splitlines()]
+                self.assertEqual(len([c for c in calls if c[0]=='install']), 1 if phase=='app-install' else 2)
+                self.assertFalse(any(c[:3]==['shell','pm','list'] for c in calls))
+                return p.returncode, calls
             pressure_path = results/'host-pressure.json'
             self.assertEqual(pressure_path.exists(), pressure)
             if pressure:
+                for phase in ('app-install','test-install'):
+                    host_install = json.loads((results/f'{phase}-host-pressure.json').read_text())
+                    self.assertEqual(host_install['commandExitCode'], 0)
+                    self.assertFalse((results/f'{phase}-witness.json').exists())
                 host = json.loads(pressure_path.read_text())
                 expected_rc = 1 if scenario in ('acceptance-failure','wrong-run') else 0
                 self.assertEqual(host['commandExitCode'], expected_rc)
@@ -151,6 +190,15 @@ class EntryPoint(unittest.TestCase):
             normal = self.run_case(scenario)
             diagnostic = self.run_case(scenario, pressure=True)
             self.assertEqual(normal, diagnostic)
+
+    def test_install_failure_stays_failure_with_or_without_diagnostic(self):
+        for scenario in ('app-install-failure','test-install-failure'):
+            with self.subTest(scenario=scenario):
+                code, normal = self.run_case(scenario)
+                diag_code, diagnostic = self.run_case(scenario, pressure=True)
+                self.assertEqual(code, diag_code)
+                self.assertEqual(normal, diagnostic[:-1])
+                self.assertEqual(diagnostic[-1][:3], ['logcat','-b','system'])
 
     def test_failure_stays_failure(self):
         code, report, _ = self.run_case('acceptance-failure')
@@ -188,6 +236,34 @@ class EntryPoint(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(report['mappingSnapshots'][0]['status'], 'process-changed')
         self.assertNotIn(PATHS[0], report['fileHashes'])
+
+
+class InstallWitness(unittest.TestCase):
+    def test_bounded_structured_counts_only(self):
+        mod = runpy.run_path(str(ROOT/'tests'/'recorder-install-witness.py'))
+        def runner(command, **kwargs):
+            self.assertEqual(command, mod['LOG_COMMAND'])
+            self.assertEqual(kwargs['timeout'], 8)
+            lines = ['org.androidcontrol.app integrity verification timed out'] * 101
+            lines += ['unrelated secret test example'] * 201
+            lines += ['org.androidcontrol.app.test integrity verification response']
+            return subprocess.CompletedProcess(command, 0, '\n'.join(lines), '')
+        receipt = mod['collect']('test-install', 9, runner)
+        self.assertEqual(receipt['linesObserved'], 200)
+        self.assertEqual(receipt['matches']['targetPackage'], 1)
+        self.assertEqual(receipt['matches']['verificationTimeout'], 0)
+        self.assertEqual(receipt['matches']['verificationResponse'], 1)
+        self.assertNotIn('secret test', json.dumps(receipt))
+        self.assertFalse(receipt['mediaStarted'])
+
+    def test_timeout_remains_unavailable(self):
+        mod = runpy.run_path(str(ROOT/'tests'/'recorder-install-witness.py'))
+        def runner(command, **kwargs):
+            raise subprocess.TimeoutExpired(command, kwargs['timeout'])
+        receipt = mod['collect']('app-install', 7, runner)
+        self.assertEqual(receipt['logStatus'], 'unavailable')
+        self.assertEqual(receipt['installExitCode'], 7)
+        self.assertNotIn('matches', receipt)
 
 
 if __name__ == '__main__':

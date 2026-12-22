@@ -1,0 +1,9 @@
+PASS instrument arguments manager integration
+PASS instrument arguments control integration
+PASS instrument arguments manager decoder-only
+PASS instrument arguments control decoder-only
+PASS instrument arguments manager invalid
+PASS instrument arguments invalid integration
+GNU bash, version 5.2.37(1)-release (x86_64-pc-linux-gnu)
+PASS 9 negative workflow controls
+PASS exact diagnostic selectors, pins and unchanged normal matrix

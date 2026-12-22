@@ -1,0 +1,27 @@
+{
+  "run": 51181612632,
+  "job": 158077307944,
+  "head": "13c2325b76cc2ed0da47c5d56127b47efe99dcb2",
+  "artifact": 17601481510,
+  "artifactSha256": "26cdb27f70c9c0cfb923caedd3cc642f248b0700b8be897b728df9acad035dab",
+  "artifactFiles": [
+    "acceleration.json",
+    "host-resources.json",
+    "runtime-identity.json"
+  ],
+  "observedLines": [
+    "2026-12-22T22:27:47.0122160Z Emulator booted.",
+    "2026-12-22T22:27:48.9102260Z INFO         | Boot completed in 574988 ms",
+    "2026-12-22T22:28:41.2730960Z Performing Streamed Install",
+    "2026-12-22T22:28:41.2754010Z Success",
+    "2026-12-22T22:29:37.7411900Z Performing Streamed Install",
+    "2026-12-22T22:29:37.7414880Z adb: failed to install manager/build/outputs/apk/androidTest/debug/manager-debug-androidTest.apk: Failure [INSTALL_FAILED_VERIFICATION_FAILURE: Integrity verification timed out for file:///data/app/vmdl1201362737.tmp]",
+    "2026-12-22T22:29:37.7922130Z ##[error]The process '/bin/sh' failed with exit code 1"
+  ],
+  "stage": "test-package-install",
+  "mediaInstrumentationStarted": false,
+  "appInstallSuccess": true,
+  "verificationTimeout": true,
+  "verifierCause": "unverified",
+  "bootMs": 574988
+}

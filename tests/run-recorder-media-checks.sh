@@ -42,8 +42,27 @@ shopt -s nullglob
 apps=(manager/build/outputs/apk/debug/*.apk)
 tests=(manager/build/outputs/apk/androidTest/debug/*.apk)
 [[ ${#apps[@]} == 1 && ${#tests[@]} == 1 ]]
-adb install -r "${apps[0]}"
-adb install -r -t "${tests[0]}"
+# Keep the unchanged install commands and failure status. The diagnostic
+# lane now samples each install separately, before instrumentation can start.
+# If installation fails, the media command must never launch or report PASS.
+diagnostic_install() {
+    local phase=$1 rc
+    shift
+    if python3 tests/recorder-host-pressure.py --out "$results/$phase-host-pressure.json" -- "$@"; then
+        return 0
+    else
+        rc=$?
+        python3 tests/recorder-install-witness.py "$phase" "$rc" "$results/$phase-witness.json" || true
+        return "$rc"
+    fi
+}
+if [[ "${RECORDER_DIAGNOSTIC_HOST_PRESSURE:-}" == 1 ]]; then
+    diagnostic_install app-install adb install -r "${apps[0]}"
+    diagnostic_install test-install adb install -r -t "${tests[0]}"
+else
+    adb install -r "${apps[0]}"
+    adb install -r -t "${tests[0]}"
+fi
 adb shell pm list instrumentation | tee "$results/registered-instrumentation.txt"
 grep -Fq "$runner" "$results/registered-instrumentation.txt"
 status=0

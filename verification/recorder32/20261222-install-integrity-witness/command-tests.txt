@@ -1,0 +1,19 @@
+PASS startup boundary 0
+PASS startup boundary 179.999
+PASS startup boundary 180
+PASS startup boundary 181
+PASS nonce/terminal identity, no deadline reset, cleanup boundaries/failures
+PASS streaming/reaping split stopped-and-absent
+PASS streaming/reaping early stopped-and-absent
+PASS streaming/reaping flood stopped-and-absent
+PASS streaming/reaping bad-nonce stopped-and-absent
+PASS streaming/reaping duplicate stopped-and-absent
+PASS streaming/reaping partial stopped-and-absent
+PASS streaming/reaping nonzero stopped-and-absent
+PASS streaming/reaping native255 stopped-and-absent
+PASS streaming/reaping signal stopped-and-absent
+PASS streaming/reaping split unavailable
+PASS original timeout survives local cleanup False False
+PASS original timeout survives local cleanup False True
+PASS original timeout survives local cleanup True False
+PASS original timeout survives local cleanup True True
