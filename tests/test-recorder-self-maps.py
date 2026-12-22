@@ -9,6 +9,9 @@ src = root / "manager/src/androidTest/java/org/androidcontrol/app/regression/Rec
 test = r'''
 package org.androidcontrol.app.regression;
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.charset.StandardCharsets;
 class CodecSnapshotFixture {
     static String row(String path) { return "1000-2000 r-xp 0000000 fe:00 21 " + path + "\n"; }
@@ -27,9 +30,21 @@ class CodecSnapshotFixture {
         String spread="";
         for (int i=0;i<17;i++) spread += row("/apex/test@"+i+"/lib64/libcodec2_client.so");
         assert read(spread).status.equals("too-many-paths");
+        // This is a host preflight, not Android guest evidence. Linux normally
+        // has procfs; macOS does not. Establish the actual host input first,
+        // then require the corresponding exact status and no leaked paths.
+        String expected;
+        try (var local = Files.newInputStream(Path.of("/proc/self/maps"))) {
+            expected = "no-allowlisted-mapping";
+        } catch (IOException | SecurityException denied) {
+            expected = "unavailable";
+        }
         RecorderCodecSnapshot actual = RecorderCodecSnapshot.capture();
-        assert actual.status.equals("no-allowlisted-mapping"); // local JVM self-maps, not a guest claim
-        System.out.println("PASS exact Java snapshot class: live local /proc/self/maps plus four synthetic path/cap controls");
+        assert actual.status.equals(expected) : "local self-maps: expected " + expected
+            + ", got " + actual.status;
+        assert actual.paths.isEmpty() : "host self-maps exposed allowlisted paths";
+        System.out.println("PASS exact Java snapshot class: local self-maps=" + actual.status
+            + " plus four synthetic path/cap controls (not guest evidence)");
     }
 }'''
 with tempfile.TemporaryDirectory() as directory:
