@@ -1,0 +1,7 @@
+Tue Dec 22 16:36:20 UTC 2026
+/dev/kvm absent
+adb unavailable
+emulator unavailable
+qemu-system-x86_64: -accel kvm: Could not access KVM kernel module: No such file or directory
+qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or directory
+qemu exit=1

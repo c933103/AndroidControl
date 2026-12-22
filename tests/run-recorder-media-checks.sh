@@ -122,5 +122,12 @@ if [[ "$status" != 0 ]]; then
     # The original command status and media artifacts are already persisted.
     python3 tests/collect-recorder-anr.py "$runner_class" || true
 fi
+# Post-run only: do not change media acceptance or the measured timing window.
+if [[ "$sdk" == 35 ]]; then
+    if ! python3 tests/recorder-ccodec-identity.py "$results" > "$results/ccodec-identity.json.tmp"; then
+        printf '{"schema":1,"status":"collector-failed"}\n' > "$results/ccodec-identity.json.tmp"
+    fi
+    mv "$results/ccodec-identity.json.tmp" "$results/ccodec-identity.json" || true
+fi
 exit "$status"
 

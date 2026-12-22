@@ -60,6 +60,17 @@ object RecorderMediaChecks {
             RecorderDecodeProgress.parseSchedstat(String(bytes, 0, used, Charsets.US_ASCII))
         }
     }.getOrNull()
+    // On a completed media failure only, while this process still exists.
+    private fun retainCodecMapsAfterFailure(report: JSONObject) {
+        if (android.os.Build.VERSION.SDK_INT != 35) return
+        runCatching {
+            val started = SystemClock.elapsedRealtime()
+            val snapshot = RecorderCodecSnapshot.capture()
+            report.put("ccodecApplicationSnapshot", JSONObject()
+                .put("status", snapshot.status).put("paths", JSONArray(snapshot.paths))
+                .put("elapsedStartMs", started).put("elapsedEndMs", SystemClock.elapsedRealtime()))
+        }
+    }
     private data class Packet(val pts: Long, val config: Boolean, val bytes: ByteArray)
     private data class Encoded(val name: String, val packets: List<Packet>)
     private inline fun <T> timeEncode(
@@ -118,6 +129,7 @@ object RecorderMediaChecks {
             report.put("passed", true)
         } catch (failure: Throwable) {
             report.put("passed", false).put("failure", failure.stackTraceToString())
+            retainCodecMapsAfterFailure(report)
             throw failure
         } finally {
             File(directory, "report.json").writeText(report.toString(2))
@@ -147,6 +159,7 @@ object RecorderMediaChecks {
             report.put("probePassed", true)
         } catch (failure: Throwable) {
             report.put("failure", failure.stackTraceToString())
+            retainCodecMapsAfterFailure(report)
             throw failure
         } finally {
             // A diagnostic write cannot replace the original decoder failure.

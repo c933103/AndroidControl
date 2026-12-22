@@ -92,8 +92,10 @@ for name, mode, report, corrupt, expected in (
 workflow = (root / '.github/workflows/recorder-media.yml').read_text()
 # The explicit diagnostic branch is one API35 manager decoder-only probe on Ubuntu 26.04.
 matrix_text = workflow.split('include: >-', 1)[1].split('    runs-on:', 1)[0]
-assert "fromJSON(github.ref == 'refs/heads/diagnostic/recorder-aac-decode-832ac432' &&" in matrix_text
-comparison, rows = [json.loads(value) for value in re.findall(r"'(\[.*?\])'", matrix_text)]
+assert "|| github.ref == 'refs/heads/diagnostic/recorder-aac-decode-832ac432' &&" in matrix_text
+assert "fromJSON(github.ref == 'refs/heads/diagnostic/recorder32-hvf-ccodec-identity' &&" in matrix_text
+hvf, comparison, rows = [json.loads(value) for value in re.findall(r"'(\[.*?\])'", matrix_text)]
+assert hvf == [dict(api=35, runner='macos-15-intel', **{'acceleration-options': '-accel on', 'artifact-suffix': '-ccodec-identity'}, application='manager', mode='integration')]
 assert rows == [
     dict(api=33, runner='macos-15-intel', **{'acceleration-options': '-accel on', 'artifact-suffix': ''}, application='manager', mode='integration'),
     dict(api=35, runner='macos-15-intel', **{'acceleration-options': '-accel on', 'artifact-suffix': ''}, application='manager', mode='integration'),

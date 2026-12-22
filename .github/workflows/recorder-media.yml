@@ -1,7 +1,7 @@
 name: Recorder synthetic media
 on:
   push:
-    branches: [master, 'feature/**', 'diagnostic/recorder-aac-decode-832ac432']
+    branches: [master, 'feature/**', 'diagnostic/recorder-aac-decode-832ac432', 'diagnostic/recorder32-hvf-ccodec-identity']
   pull_request:
     branches: [master]
   workflow_dispatch:
@@ -15,7 +15,8 @@ jobs:
         # Verify ordinary-user KVM access on the newer standard Ubuntu runner.
         # Continue into the pinned decoder probe only when existing access works.
         include: >-
-          ${{ fromJSON(github.ref == 'refs/heads/diagnostic/recorder-aac-decode-832ac432' &&
+          ${{ fromJSON(github.ref == 'refs/heads/diagnostic/recorder32-hvf-ccodec-identity' &&
+              '[{"api":35,"runner":"macos-15-intel","acceleration-options":"-accel on","application":"manager","artifact-suffix":"-ccodec-identity","mode":"integration"}]' || github.ref == 'refs/heads/diagnostic/recorder-aac-decode-832ac432' &&
               '[{"api":35,"runner":"ubuntu-26.04","acceleration-options":"-accel on","application":"manager","artifact-suffix":"-decoder-only-ubuntu-26.04","mode":"decoder-only"}]' ||
               '[{"api":33,"runner":"macos-15-intel","acceleration-options":"-accel on","application":"manager","artifact-suffix":"","mode":"integration"},{"api":35,"runner":"macos-15-intel","acceleration-options":"-accel on","application":"manager","artifact-suffix":"","mode":"integration"},{"api":35,"runner":"macos-15-intel","acceleration-options":"-accel on","application":"control","artifact-suffix":"-application-control","mode":"integration"}]') }}
     runs-on: ${{ matrix.runner }}
@@ -41,6 +42,8 @@ jobs:
         run: |
           python3 tests/test-recorder-host-resources.py
           python3 tests/test-recorder-command-timing.py
+          python3 tests/test-recorder-ccodec-identity.py
+          python3 tests/test-recorder-self-maps.py
           python3 tests/test-recorder-instrument-args.py
           python3 tests/test-recorder-crash-filter.py
           python3 tests/test-recorder-exit-info.py
@@ -66,7 +69,7 @@ jobs:
           RECORDER_EMULATOR_COMPARISON: ${{ github.ref == 'refs/heads/diagnostic/recorder-aac-decode-832ac432' && '37.2.12-kvm2' || '' }}
         with:
           # Controlled prior-build comparison only; normal branch defaults unchanged.
-          emulator-build: ${{ github.ref == 'refs/heads/diagnostic/recorder-aac-decode-832ac432' && '16428233' || '' }}
+          emulator-build: ${{ github.ref == 'refs/heads/diagnostic/recorder32-hvf-ccodec-identity' && '16970787' || github.ref == 'refs/heads/diagnostic/recorder-aac-decode-832ac432' && '16428233' || '' }}
           api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
