@@ -1,0 +1,26 @@
+PASS startup boundary 0
+PASS startup boundary 179.999
+PASS startup boundary 180
+PASS startup boundary 181
+PASS nonce/terminal identity, no deadline reset, cleanup boundaries/failures
+PASS streaming/reaping split stopped-and-absent
+PASS streaming/reaping early stopped-and-absent
+PASS streaming/reaping flood stopped-and-absent
+PASS streaming/reaping bad-nonce stopped-and-absent
+PASS streaming/reaping duplicate stopped-and-absent
+PASS streaming/reaping partial stopped-and-absent
+PASS streaming/reaping nonzero stopped-and-absent
+PASS streaming/reaping native255 stopped-and-absent
+PASS streaming/reaping signal stopped-and-absent
+PASS streaming/reaping split unavailable
+PASS original timeout survives local cleanup False False
+PASS original timeout survives local cleanup False True
+PASS original timeout survives local cleanup True False
+PASS original timeout survives local cleanup True True
+Traceback (most recent call last):
+  File "/tmp/android0030/base/tests/test-recorder-command-timing.py", line 196, in <module>
+    confirm('terminal-fail',**common)
+  File "/tmp/android0030/base/tests/test-recorder-command-timing.py", line 190, in confirm
+    assert receipt['outcome']==expected,(kw,receipt)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ({'mode': 'integration', 'value': 'FAIL', 'term': '0'}, {'schema': 2, 'nonce': '7a4855da20bc4765bc895f19c7a06890', 'startupSeconds': 180, 'executionSeconds': 180, 'workCeilingSeconds': 360, 'totalCeilingSeconds': 370, 'hostStartedWallNs': 1797986058873184768, 'commandExitCode': 1, 'commandNativeExitCode': 0, 'exitCode': 1, 'timedOut': False, 'outcome': 'missing-or-invalid-terminal', 'localChildExitCode': 0, 'localChildCleanup': 'reaped', 'supervisorTerminationRequested': False, 'pid': 42, 'finalPassVerified': False, 'cleanup': 'stopped-and-absent', 'startupDurationNs': 8663227, 'executionDurationNs': 1621568, 'hostWorkDurationNs': 10284796, 'hostDurationNs': 10324595, 'hostCompletedWallNs': 1797986058883511496, 'totalCeilingAdhered': True})

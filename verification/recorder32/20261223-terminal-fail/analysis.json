@@ -1,0 +1,116 @@
+{
+  "run": 51203728252,
+  "job": 158152880247,
+  "artifact": 17610428720,
+  "sha256": "3e1281266838a0453f3b164f6fd61daeaa0c0b20a3667821543b68a84fdaf7af",
+  "hostPhases": {
+    "app-install-host-pressure.json": {
+      "exit": 0,
+      "samples": 28,
+      "durationSeconds": 28.753076823,
+      "idleShare": 0.6146636299929923,
+      "load1Range": [
+        2.4580078125,
+        2.623046875
+      ]
+    },
+    "test-install-host-pressure.json": {
+      "exit": 0,
+      "samples": 20,
+      "durationSeconds": 19.032987662,
+      "idleShare": 0.6762684989429175,
+      "load1Range": [
+        2.623046875,
+        2.9326171875
+      ]
+    },
+    "host-pressure.json": {
+      "exit": 1,
+      "samples": 45,
+      "durationSeconds": 45.618276534,
+      "idleShare": 0.6101667032243913,
+      "load1Range": [
+        2.69140625,
+        2.94921875
+      ]
+    }
+  },
+  "guestCreateSeconds": 5.419,
+  "guestConfigureSeconds": 0.55,
+  "codecLogMonotonicSeconds": {
+    "allocate": 614.317,
+    "component": 616.819,
+    "type": 617.038,
+    "watchdog": 617.631,
+    "query": 619.004,
+    "error": 619.166,
+    "configure": 619.716
+  },
+  "allocationToWatchdogSeconds": 3.314,
+  "watchdogAfterReadMediaTypeSeconds": 0.593,
+  "progress": {
+    "queuedFrames": 0,
+    "queuedInputs": 0,
+    "inputEos": false,
+    "outputEos": false,
+    "outputBuffers": 0,
+    "mediaPackets": 0
+  },
+  "receiptOriginalOutcome": "missing-or-invalid-terminal",
+  "terminalFailureMatches": true,
+  "approximateHostWindow": {
+    "samples": 6,
+    "durationSeconds": 5.127595724,
+    "idleShare": 0.6033464566929134,
+    "load1Range": [
+      2.69140625,
+      2.751953125
+    ]
+  },
+  "anchorOffsetsMs": [
+    1797984934442,
+    1797984934443
+  ],
+  "hostGuestSynchronization": "Not qualified. Host aggregate idle does not establish guest vCPU thread scheduling.",
+  "guestIdentity": {
+    "schema": 1,
+    "complete": true,
+    "scope": "synthetic emulator identity only",
+    "packages": {
+      "emulator": {
+        "revision": "37.3.10"
+      },
+      "systemImage": {
+        "revision": "9"
+      }
+    },
+    "guest": {
+      "ro.build.fingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+      "ro.build.version.incremental": "12960925",
+      "ro.build.version.sdk": "35",
+      "ro.product.cpu.abi": "x86_64"
+    },
+    "errors": [],
+    "guestOnlineCpus": 1
+  },
+  "appExitInfo": {
+    "deviceOffset": "+0000",
+    "observedThroughMs": 1797985561999,
+    "package": "org.androidcontrol.app",
+    "pid": 2572,
+    "records": [
+      {
+        "package": "org.androidcontrol.app",
+        "pid": 2572,
+        "reason": 10,
+        "reasonName": "USER REQUESTED",
+        "status": 0,
+        "subreason": 21,
+        "timestampMs": 1797985560684
+      }
+    ],
+    "result": "matched",
+    "startedMs": 1797985536409
+  },
+  "scope": "source and hosted synthetic fixture only; no runtime fix, timeout changes, permission changes or production acceptance"
+}

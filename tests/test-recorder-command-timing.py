@@ -150,3 +150,58 @@ for reached_created in (False, True):
             finally:
                 os.chdir(old)
         print('PASS original timeout survives local cleanup', reached_created, reaped)
+
+# Match explicit Android FAIL without loosening any acceptance gate.
+def run_case(mode, value, term, key_mode=None, nonce_match=True, pid_match=True, native=0, trailing=False, created=True, clean='stopped-and-absent', actual=None):
+    key = 'recorder_media' if mode == 'integration' else 'recorder_decoder_probe'
+    real_popen = subprocess.Popen
+    children=[]
+    def spawn(command, **kwargs):
+        token=command[10]
+        if actual is None:
+            text=('INSTRUMENTATION_STATUS: recorder_media_pid=42\n'
+                  'INSTRUMENTATION_STATUS: recorder_media_stage=created\n'
+                  f'INSTRUMENTATION_STATUS: recorder_run_nonce={token}\n'
+                  'INSTRUMENTATION_STATUS_CODE: 0\n') if created else ''
+            text += (f'INSTRUMENTATION_RESULT: {key_mode or key}={value}\n'
+                     f'INSTRUMENTATION_RESULT: recorder_run_nonce={token if nonce_match else nonce}\n'
+                     f'INSTRUMENTATION_RESULT: recorder_media_pid={"42" if pid_match else "43"}\n'
+                     f'INSTRUMENTATION_CODE: {term}\n')
+        else:
+            text=actual.replace('e9dd74752051438dac8aa5b51a36a6d9',token)
+        if trailing: text+='truncated'
+        child=real_popen([sys.executable,'-c','import sys;sys.stdout.write(sys.argv[1]);sys.exit(int(sys.argv[2]))',text,str(native)],**kwargs)
+        children.append(child)
+        return child
+    with tempfile.TemporaryDirectory() as d:
+        old=os.getcwd()
+        try:
+            os.chdir(d);Path('recorder-media-results').mkdir()
+            with patch.object(m.subprocess,'Popen',spawn),patch.object(m,'cleanup',return_value=clean),patch.object(m.sys,'argv',['recorder-command.py','org.androidcontrol.app',mode,'org.androidcontrol.app.test/org.androidcontrol.app.regression.RecorderMediaInstrumentation']):
+                code=m.main()
+            receipt=json.loads(Path('recorder-media-results/media-command.json').read_text())
+            assert all(c.poll() is not None for c in children)
+            assert receipt['totalCeilingAdhered']
+            return code,receipt
+        finally: os.chdir(old)
+
+def confirm(expected, expected_pass=False, **kw):
+    code, receipt = run_case(**kw)
+    assert receipt['outcome']==expected,(kw,receipt)
+    assert code == (0 if expected_pass else 1),(kw,receipt)
+    assert receipt['finalPassVerified']==expected_pass,(kw,receipt)
+
+for mode in ('integration','decoder-only'):
+    common=dict(mode=mode,value='FAIL',term='0')
+    confirm('terminal-fail',**common)
+    for k,v in [('nonce_match',False),('pid_match',False),('native',1),('trailing',True),('created',False),('key_mode','unrelated')]:
+        confirm('missing-or-invalid-terminal',**common,**{k:v})
+    confirm('missing-or-invalid-terminal',mode=mode,value='FAIL',term='-1')
+    confirm('missing-or-invalid-terminal',mode=mode,value='PASS',term='0')
+    confirm('terminal-pass',expected_pass=True,mode=mode,value='PASS',term='-1')
+    confirm('terminal-fail',**common,clean='unavailable')
+
+if len(sys.argv)>1:
+    actual=Path(sys.argv[1]).read_text()
+    confirm('terminal-fail',mode='integration',value='FAIL',term='0',actual=actual)
+print('PASS matched terminal FAIL classification, all failure and PASS gates unchanged')
