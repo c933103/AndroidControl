@@ -12,7 +12,8 @@ import time
 
 SERIAL = re.compile(r'emulator-([0-9]{4,5})\Z')
 STATUSES = {'identity-unavailable', 'thread-list-unavailable', 'ambiguous',
-            'identity-changed', 'named-hvf-thread-unavailable', 'unsupported-host'}
+            'identity-changed', 'named-hvf-thread-unavailable', 'unsupported-host', 'bsd-info-unavailable', 'uid-mismatch',
+            'executable-path-unavailable', 'unexpected-executable'}
 
 def parse_pid(text):
     ids = text.splitlines()
@@ -45,7 +46,8 @@ def sanitize(data, pid):
     status = data.get('status')
     if isinstance(status,str) and status in STATUSES:
         return {'status':status}
-    if status != 'observed' or data.get('pid') != pid:
+    if (status != 'observed' or data.get('pid') != pid or
+            data.get('engine') not in ('windowed', 'headless')):
         return {'status':'invalid-probe-output'}
     fields = ('startSeconds','startMicros','unreadableThreads')
     threads = data.get('threads')
@@ -64,7 +66,7 @@ def sanitize(data, pid):
             return {'status':'invalid-probe-output'}
         seen_cpu.add(t['cpu']); seen_tid.add(t['threadId'])
         clean.append({k:t[k] for k in limits})
-    return {'status':'observed','pid':pid,**{k:data[k] for k in fields},'threads':clean}
+    return {'status':'observed','pid':pid,'engine':data['engine'],**{k:data[k] for k in fields},'threads':clean}
 
 def make_reader(probe, runner=subprocess.run, requested=None):
     def unavailable(status):
@@ -94,7 +96,7 @@ def make_reader(probe, runner=subprocess.run, requested=None):
                 return {'status':'probe-failed'}
             data = sanitize(json.loads(p.stdout),pid)
             if data['status'] == 'observed':
-                identity = (data['startSeconds'],data['startMicros'])
+                identity = (data['startSeconds'],data['startMicros'],data['engine'])
                 if expected_start is not None and expected_start != identity:
                     return {'status':'identity-changed'}
                 expected_start = identity

@@ -18,8 +18,8 @@ hvf=load('recorder-hvf-pressure')
 pressure=load('recorder-host-pressure')
 def done(stdout, code=0):
     return subprocess.CompletedProcess([],code,stdout,'unrelated raw data not retained')
-def item(pid=345,start=123):
-    return {'status':'observed','pid':pid,'startSeconds':start,'startMicros':456,'unreadableThreads':0,
+def item(pid=345,start=123,engine='headless'):
+    return {'status':'observed','pid':pid,'engine':engine,'startSeconds':start,'startMicros':456,'unreadableThreads':0,
             'threads':[{'cpu':0,'threadId':20,'userTimeNs':30,'systemTimeNs':40,'runState':1,'raw':'DO NOT RETAIN'}]}
 
 class Witness(unittest.TestCase):
@@ -43,7 +43,7 @@ class Witness(unittest.TestCase):
         self.assertNotIn('DO NOT RETAIN',json.dumps(out))
         self.assertEqual(hvf.sanitize(data,346)['status'],'invalid-probe-output')
         for k,v in [('startMicros',1000000),('threads',[]),('threads',[data['threads'][0]]*2),
-                    ('status',[]),('unreadableThreads',257),('pid',True)]:
+                    ('status',[]),('engine','qemu-other'),('engine',None),('unreadableThreads',257),('pid',True)]:
             bad=dict(data);bad[k]=v
             self.assertEqual(hvf.sanitize(bad,345)['status'],'invalid-probe-output')
         for status in hvf.STATUSES:
@@ -65,6 +65,16 @@ class Witness(unittest.TestCase):
             self.assertEqual(calls[1][0],['lsof','-nP','-iTCP:5554','-sTCP:LISTEN','-t'])
             self.assertEqual(calls[2][0],[str(p),'345'])
             self.assertEqual(calls[2][1]['timeout'],.20)
+    def test_engine_variant_change_with_same_start_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'probe';p.touch()
+            responses=iter([done('List of devices attached\nemulator-5554\tdevice\n'),done('345\n'),
+                            done(json.dumps(item(engine='headless'))),
+                            done(json.dumps(item(engine='windowed')))])
+            with patch.object(hvf.platform,'system',return_value='Darwin'):
+                r=hvf.make_reader(p,runner=lambda *_a,**_k: next(responses))
+            self.assertEqual(r()['engine'],'headless')
+            self.assertEqual(r()['status'],'identity-changed')
     def test_timeout_and_ambiguous_listener_are_not_host_failure(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'probe';p.touch()

@@ -1,0 +1,67 @@
+{
+  "archiveSHA256": "d5f7e2e8af3434e0e0f0a3ad1ff41ad184f077788fff5ef30974b7a2a78c8dbf",
+  "containerSHA256": [
+    "0c590ee470507e26244f2079d4264c74fc3981fab501c5b9bfafcdac45507832",
+    "1e2e3aaf3397136cd41453fc5c16f5857c2b65eafb1e4c64593af2591578ec39"
+  ],
+  "files": 17,
+  "first": {
+    "callerCPUSeconds": 0.448565,
+    "decodedFrames": 47104,
+    "guestRunqueueWaitSeconds": 1.955572,
+    "inputEOS": true,
+    "maxQueueInputBufferMs": 161.24,
+    "meanQueueInputBufferMs": 19.53776595744681,
+    "outputEOS": true,
+    "queueInputs": 46,
+    "wallSeconds": 4.256664
+  },
+  "host": {
+    "app-install-host-pressure": {
+      "commandExitCode": 0,
+      "idlePercent": 61.760520430981906,
+      "probeStatus": {
+        "identity-unavailable": 37
+      },
+      "samples": 37
+    },
+    "host-pressure": {
+      "commandExitCode": 1,
+      "idlePercent": 65.37301921189174,
+      "probeStatus": {
+        "identity-unavailable": 69
+      },
+      "samples": 69
+    },
+    "test-install-host-pressure": {
+      "commandExitCode": 0,
+      "idlePercent": 63.690070438536694,
+      "probeStatus": {
+        "identity-unavailable": 12
+      },
+      "samples": 12
+    }
+  },
+  "packetsEqual": 46,
+  "pcm": [
+    {
+      "bytes": 188416,
+      "sha256": "f2fb2f26d05e1bbbc7a566f563976a863a8fd083b99d5247411b8ebd45269caa"
+    },
+    {
+      "bytes": 188416,
+      "sha256": "f2fb2f26d05e1bbbc7a566f563976a863a8fd083b99d5247411b8ebd45269caa"
+    }
+  ],
+  "second": {
+    "callerCPUSeconds": 0.2982,
+    "decodedFrames": 36864,
+    "guestRunqueueWaitSeconds": 5.2887,
+    "inputEOS": false,
+    "maxQueueInputBufferMs": 445.515,
+    "meanQueueInputBufferMs": 169.100875,
+    "outputEOS": false,
+    "queueInputs": 40,
+    "wallSeconds": 15.001105
+  }
+}
