@@ -78,7 +78,55 @@ def sanitize(data, pid):
             not number(p.get('runningCount'),0,p['threadCount'])):
             return {'status':'invalid-probe-output'}
         out['processStats'] = {k:p[k] for k in ('userMachTicks','systemMachTicks','threadCount','runningCount')}
+    if 'anonymousThreads' in data:
+        records=data['anonymousThreads']
+        keys={'threadId':(1,2**64-1),'userTimeNs':(0,2**64-1),'systemTimeNs':(0,2**64-1),'runState':(0,2**31-1)}
+        if not isinstance(records,list) or len(records)!=data['unnamedThreads']:
+            return {'status':'invalid-probe-output'}
+        anonymous=[]
+        for t in records:
+            if not isinstance(t,dict) or any(not number(t.get(k),*b) for k,b in keys.items()) or t['threadId'] in seen_tid:
+                return {'status':'invalid-probe-output'}
+            seen_tid.add(t['threadId']);anonymous.append({k:t[k] for k in keys})
+        out['anonymousThreads']=anonymous
     return out
+
+class AnonymousDeltas:
+    # Only anonymous CPU deltas; never infer a vCPU from hotness.
+    # Session-local ordinal aliases avoid exporting raw unrelated thread IDs.
+    def __init__(self):
+        self.prior=None
+        self.slots={}
+    def update(self,data):
+        current=data.pop('anonymousThreads',None)
+        if current is None:
+            self.prior=None;self.slots.clear()
+            return {'status':'unavailable'}
+        now={t['threadId']:(t['userTimeNs'],t['systemTimeNs']) for t in current}
+        for tid in self.slots.keys()-now.keys():
+            del self.slots[tid]
+        # Stable only across continuously observed ID presence. A new ID
+        # or return after a missing sample gets a new alias, not a delta.
+        if not hasattr(self,'next_slot'):self.next_slot=0
+        for tid in sorted(now):
+            if tid not in self.slots:
+                self.next_slot+=1;self.slots[tid]=self.next_slot
+        prior=self.prior
+        self.prior=now
+        if prior is None:
+            return {'status':'baseline','observed':len(now)}
+        common=now.keys() & prior.keys()
+        rows=[];resets=0
+        for tid in common:
+            u,s=now[tid];pu,ps=prior[tid]
+            if u<pu or s<ps:
+                resets+=1;continue
+            rows.append({'slot':self.slots[tid],'userDeltaNs':u-pu,'systemDeltaNs':s-ps})
+        rows.sort(key=lambda x: (-(x['userDeltaNs']+x['systemDeltaNs']),x['slot']))
+        return {'status':'observed','observed':len(now),'matched':len(rows),'new':len(now.keys()-prior.keys()),
+                'departed':len(prior.keys()-now.keys()),'counterResets':resets,
+                'totalUserDeltaNs':sum(x['userDeltaNs'] for x in rows),'totalSystemDeltaNs':sum(x['systemDeltaNs'] for x in rows),
+                'top':rows[:8]}
 
 def make_reader(probe, runner=subprocess.run, requested=None):
     def unavailable(status):
@@ -100,20 +148,27 @@ def make_reader(probe, runner=subprocess.run, requested=None):
     except (OSError,subprocess.TimeoutExpired,UnicodeError):
         return unavailable('emulator-identity-unavailable')
     expected_start = None
+    anonymous=AnonymousDeltas()
     def read():
         nonlocal expected_start
         try:
             p = runner([str(probe),str(pid)],capture_output=True,text=True,timeout=.20)
-            if p.returncode != 0 or len(p.stdout) > 16000:
+            if p.returncode != 0 or len(p.stdout) > 48000:
+                anonymous.prior=None;anonymous.slots.clear()
                 return {'status':'probe-failed'}
             data = sanitize(json.loads(p.stdout),pid)
             if data['status'] in ('observed','named-hvf-thread-unavailable'):
                 identity = (data['startSeconds'],data['startMicros'],data['engine'])
                 if expected_start is not None and expected_start != identity:
+                    anonymous.prior=None;anonymous.slots.clear()
                     return {'status':'identity-changed'}
                 expected_start = identity
+                data['anonymousCpuDelta']=anonymous.update(data)
+            else:
+                anonymous.prior=None;anonymous.slots.clear()
             return data
         except (OSError,ValueError,UnicodeError,subprocess.TimeoutExpired):
+            anonymous.prior=None;anonymous.slots.clear()
             return {'status':'probe-unavailable'}
     return read
 

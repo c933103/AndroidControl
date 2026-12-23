@@ -138,4 +138,50 @@ class Witness(unittest.TestCase):
             self.assertTrue(all(s['hvfThread']=={'status':'probe-unavailable'} for s in out['samples']))
             self.assertNotIn('DO NOT RETAIN',json.dumps(out))
 
+class AnonymousWitness(unittest.TestCase):
+    def sample(self,rows):
+        d=item()
+        d.update(status='named-hvf-thread-unavailable',threads=[],unnamedThreads=len(rows),listedThreads=len(rows),
+                 anonymousThreads=[{'threadId':tid,'userTimeNs':u,'systemTimeNs':v,'runState':1,'secret':'not retained'} for tid,u,v in rows])
+        return hvf.sanitize(d,345)
+    def test_deltas_overlap_resets_new_departed_privacy(self):
+        q=hvf.AnonymousDeltas()
+        a=self.sample([(100,10,20),(101,50,50),(102,70,80)])
+        self.assertEqual(q.update(a),{'status':'baseline','observed':3})
+        b=self.sample([(100,20,30),(101,40,60),(103,200,30)])
+        out=q.update(b)
+        self.assertEqual((out['matched'],out['new'],out['departed'],out['counterResets']),(1,1,1,1))
+        self.assertEqual((out['totalUserDeltaNs'],out['totalSystemDeltaNs']),(10,10))
+        self.assertNotIn('threadId',json.dumps(out));self.assertNotIn('anonymousThreads',b)
+        self.assertEqual(out['top'],[{'slot':1,'userDeltaNs':10,'systemDeltaNs':10}])
+        c=self.sample([(100,30,40),(102,90,90),(103,210,40)])
+        x=q.update(c);self.assertEqual(x['new'],1);self.assertEqual(x['matched'],2)
+        q.update({});self.assertEqual(q.update(self.sample([(100,50,60)]))['status'],'baseline')
+    def test_sanitizer_rejects_missing_duplicate_or_bad_anonymous_counters(self):
+        a=self.sample([(100,10,20),(101,50,50)])
+        self.assertEqual(a['status'],'named-hvf-thread-unavailable')
+        for bad in [[],[a['anonymousThreads'][0]]*2,[{**a['anonymousThreads'][0],'systemTimeNs':-1},a['anonymousThreads'][1]]]:
+            self.assertEqual(hvf.sanitize({**a,'anonymousThreads':bad},345)['status'],'invalid-probe-output')
+    def test_named_overlap_rejected(self):
+        a=item();a.update(unnamedThreads=1,listedThreads=2,anonymousThreads=[{'threadId':20,'userTimeNs':0,'systemTimeNs':0,'runState':0}])
+        self.assertEqual(hvf.sanitize(a,345)['status'],'invalid-probe-output')
+
+    def test_reader_exports_summary_not_raw_thread_ids_and_resets_after_gap(self):
+        with tempfile.TemporaryDirectory() as folder:
+            p=Path(folder)/'probe';p.touch()
+            one=self.sample([(100,10,20),(101,5,6)])
+            two=self.sample([(100,30,40),(101,7,9)])
+            three=self.sample([(100,40,50)])
+            responses=iter([done('List of devices attached\nemulator-5554\tdevice\n'),done('345\n'),
+                            done(json.dumps(one)),done(json.dumps(two)),done('',9),done(json.dumps(three))])
+            with patch.object(hvf.platform,'system',return_value='Darwin'):
+                reader=hvf.make_reader(p,runner=lambda *_a,**_k:next(responses))
+            self.assertEqual(reader()['anonymousCpuDelta']['status'],'baseline')
+            q=reader()
+            self.assertEqual(q['anonymousCpuDelta']['totalUserDeltaNs'],22)
+            self.assertEqual(q['anonymousCpuDelta']['totalSystemDeltaNs'],23)
+            self.assertNotIn('anonymousThreads',q);self.assertNotIn('threadId',json.dumps(q))
+            self.assertEqual(reader()['status'],'probe-failed')
+            self.assertEqual(reader()['anonymousCpuDelta']['status'],'baseline')
+
 if __name__=='__main__':unittest.main()

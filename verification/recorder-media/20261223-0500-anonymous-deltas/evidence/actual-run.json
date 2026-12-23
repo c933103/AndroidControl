@@ -1,0 +1,67 @@
+{
+  "source_run": 51243250154,
+  "artifact": 17627845987,
+  "artifact_sha256": "4c5944d3c2dd1eeeffb541cd74518ec097c88041c6c2be56e3d8eeea7728868a",
+  "all_samples": 75,
+  "named_hvf_observed": 0,
+  "listed": [
+    84
+  ],
+  "unnamed": [
+    78
+  ],
+  "other_named": [
+    6
+  ],
+  "unreadable": [
+    0
+  ],
+  "decoder": {
+    "queued_inputs": 28,
+    "out_buffers": 24,
+    "frames": 24576,
+    "input_eos": false,
+    "output_eos": false,
+    "caller": {
+      "status": "observed",
+      "callerTid": 2907,
+      "cpuNs": 237116000,
+      "runqueueWaitNs": 5694074000,
+      "timeslices": 144,
+      "windowWallNs": 15449644000
+    },
+    "sample_ops": [
+      {
+        "name": "getInputBuffer",
+        "count": 28,
+        "totalNs": 114480000,
+        "maxNs": 109657000
+      },
+      {
+        "name": "readSampleData",
+        "count": 28,
+        "totalNs": 12641000,
+        "maxNs": 8624000
+      },
+      {
+        "name": "sampleTime",
+        "count": 28,
+        "totalNs": 134827000,
+        "maxNs": 116641000
+      },
+      {
+        "name": "queueInputBuffer",
+        "count": 28,
+        "totalNs": 7257162000,
+        "maxNs": 605349000
+      },
+      {
+        "name": "advance",
+        "count": 28,
+        "totalNs": 2772000,
+        "maxNs": 220000
+      }
+    ]
+  },
+  "host_aggregate_idle_fraction": 0.5704080978922417
+}

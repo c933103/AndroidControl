@@ -70,13 +70,13 @@ int main(int argc,char **argv){
     if(failure){printf("{\"status\":\"%s\"}\n",failure);return 0;}
     int bytes=proc_pidinfo(pid,PROC_PIDLISTTHREADIDS,0,tids,sizeof(tids));
     if(bytes<=0||bytes>=(int)sizeof(tids)||bytes%(int)sizeof(uint64_t)){puts("{\"status\":\"thread-list-unavailable\"}");return 0;}
-    struct rec{uint32_t cpu;uint64_t tid,user,system;int state;} matches[64];unsigned count=0;int failures=0,unnamed=0,other_named=0;
+    struct rec{uint32_t cpu;uint64_t tid,user,system;int state;} matches[64],anonymous[255];unsigned count=0,anon_count=0;int failures=0,unnamed=0,other_named=0;
     struct proc_taskinfo task;
     int task_ok=proc_pidinfo(pid,PROC_PIDTASKINFO,0,&task,sizeof(task))==(int)sizeof(task);
     for(int i=0;i<bytes/(int)sizeof(uint64_t);++i){struct proc_threadinfo t;uint32_t cpu;
         if(proc_pidinfo(pid,PROC_PIDTHREADID64INFO,tids[i],&t,sizeof(t))!=(int)sizeof(t)){++failures;continue;}
         t.pth_name[sizeof(t.pth_name)-1]=0;
-        if(!is_hvf(t.pth_name,&cpu)){if(t.pth_name[0])++other_named;else ++unnamed;continue;}
+        if(!is_hvf(t.pth_name,&cpu)){if(t.pth_name[0])++other_named;else {++unnamed;if(anon_count>=255){puts("{\"status\":\"ambiguous\"}");return 0;}anonymous[anon_count++]=(struct rec){0,tids[i],t.pth_user_time,t.pth_system_time,t.pth_run_state};}continue;}
         if(count>=64){puts("{\"status\":\"ambiguous\"}");return 0;}
         for(unsigned j=0;j<count;j++)if(matches[j].cpu==cpu){puts("{\"status\":\"ambiguous\"}");return 0;}
         matches[count++]=(struct rec){cpu,tids[i],t.pth_user_time,t.pth_system_time,t.pth_run_state};
@@ -88,6 +88,8 @@ int main(int argc,char **argv){
         printf(",\"processStats\":{\"userMachTicks\":%llu,\"systemMachTicks\":%llu,\"threadCount\":%d,\"runningCount\":%d}",(unsigned long long)task.pti_total_user,(unsigned long long)task.pti_total_system,task.pti_threadnum,task.pti_numrunning);
     printf(",\"threads\":[");
     for(unsigned i=0;i<count;i++){struct rec x=matches[i];printf("%s{\"cpu\":%u,\"threadId\":%llu,\"userTimeNs\":%llu,\"systemTimeNs\":%llu,\"runState\":%d}",i?",":"",x.cpu,(unsigned long long)x.tid,(unsigned long long)x.user,(unsigned long long)x.system,x.state);}
+    printf("],\"anonymousThreads\":[");
+    for(unsigned i=0;i<anon_count;i++){struct rec x=anonymous[i];printf("%s{\"threadId\":%llu,\"userTimeNs\":%llu,\"systemTimeNs\":%llu,\"runState\":%d}",i?",":"",(unsigned long long)x.tid,(unsigned long long)x.user,(unsigned long long)x.system,x.state);}
     puts("]}");return 0;
 #endif
 }

@@ -1,0 +1,14 @@
+headless observed
+windowed observed
+bsd bsd-info-unavailable
+uid uid-mismatch
+path executable-path-unavailable
+other unexpected-executable
+reuse identity-changed
+engine-change identity-changed
+wrong-thread named-hvf-thread-unavailable
+unnamed-thread named-hvf-thread-unavailable
+unreadable-thread named-hvf-thread-unavailable
+task-unavailable observed
+unique-list-unavailable thread-list-unavailable
+13/13 mocked Darwin controls pass; unnamed thread counters captured. No actual Darwin API claim.
