@@ -7,9 +7,21 @@ application_mode=${1:-manager}
 media_mode=${2:-integration}
 diagnostic_control=${4:-}
 if [[ -n "$diagnostic_control" ]]; then
-    [[ "$diagnostic_control" == kvm-control && "$media_mode" == integration && "$application_mode" == manager \
+    [[ "$diagnostic_control" == kvm-control && "$media_mode" == integration \
       && "${3:-}" =~ ^[12]$ && "${RECORDER_EMULATOR_COMPARISON:-}" == "37.3.10-kvm${3}" \
       && "${RECORDER_DIAGNOSTIC_HOST_PRESSURE:-}" == 1 ]] || { echo 'Invalid isolated KVM control'; exit 1; }
+    # The manager comparison remains unchanged. The settings-only Application
+    # contrast is allowed solely on the existing scoped diagnostic branch.
+    if [[ "$application_mode" != manager ]]; then
+        [[ "$application_mode" == control && "${GITHUB_ACTIONS:-}" == true \
+          && "${GITHUB_REPOSITORY:-}" == c933103/AndroidControl && "${GITHUB_EVENT_NAME:-}" == push \
+          && "${GITHUB_REF:-}" == refs/heads/diagnostic/recorder32-kvm-scoped-acl \
+          && "${RUNNER_ENVIRONMENT:-}" == github-hosted && "${RUNNER_OS:-}" == Linux \
+          && "${ImageOS:-}" == ubuntu24 && "${RUNNER_TEMP:-}" == /* \
+          && "${RECORDER_KVM_ACL_SCOPE:-}" == recorder32-standard-ubuntu24 \
+          && "${RECORDER_KVM_ACL_CPU:-}" == "${3:-}" && "${RECORDER_KVM_ACL_APPLICATION:-}" == control ]] \
+            || { echo 'Invalid isolated KVM application contrast'; exit 1; }
+    fi
 fi
 case "$media_mode" in
     integration) result_key=recorder_media ;;

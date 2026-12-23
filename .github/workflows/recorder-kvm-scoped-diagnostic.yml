@@ -11,11 +11,13 @@ jobs:
       fail-fast: false
       matrix:
         guest-cpus: [1, 2]
+        application: [manager, control]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
       RECORDER_KVM_ACL_SCOPE: recorder32-standard-ubuntu24
       RECORDER_KVM_ACL_CPU: ${{ matrix.guest-cpus }}
+      RECORDER_KVM_ACL_APPLICATION: ${{ matrix.application }}
     steps:
       - name: Require disposable standard hosted VM
         if: runner.environment != 'github-hosted'
@@ -51,7 +53,7 @@ jobs:
       - name: Accept existing project Android SDK licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
       - name: Build unchanged debug signing configuration
-        run: ./gradlew --no-daemon -Pkotlin.compiler.execution.strategy=in-process -PrecorderMediaTests=true -PrecorderMediaControl=false :manager:assembleDebug :manager:assembleDebugAndroidTest
+        run: ./gradlew --no-daemon -Pkotlin.compiler.execution.strategy=in-process -PrecorderMediaTests=true -PrecorderMediaControl=${{ matrix.application == 'control' }} :manager:assembleDebug :manager:assembleDebugAndroidTest
       - name: Check target-only ANR thread selector
         run: |
           gradle_lib=$(find "$HOME/.gradle/wrapper/dists" -type d -path '*/gradle-8.14/lib' -print -quit)
@@ -91,7 +93,7 @@ jobs:
           emulator-options: -accel on -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
           script: |
             python3 tests/recorder-kvm-scoped-acl.py media-entry
-            bash -c 'set +e; bash tests/run-recorder-media-checks.sh manager integration ${{ matrix.guest-cpus }} kvm-control; result=$?; python3 tests/recorder-kvm-scoped-acl.py media-exit; observe_result=$?; if [ "$result" -ne 0 ]; then exit "$result"; fi; exit "$observe_result"'
+            bash -c 'set +e; bash tests/run-recorder-media-checks.sh ${{ matrix.application }} integration ${{ matrix.guest-cpus }} kvm-control; result=$?; python3 tests/recorder-kvm-scoped-acl.py media-exit; observe_result=$?; if [ "$result" -ne 0 ]; then exit "$result"; fi; exit "$observe_result"'
       - name: Restore and verify original ACL even after media failure
         if: always() && runner.environment == 'github-hosted'
         run: python3 tests/recorder-kvm-scoped-acl.py restore
@@ -109,6 +111,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: recorder-media-api-35-kvm-scoped-ubuntu24-${{ matrix.guest-cpus }}cpu
+          name: recorder-media-api-35-kvm-scoped-ubuntu24-${{ matrix.guest-cpus }}cpu-${{ matrix.application }}
           path: recorder-media-results
           if-no-files-found: warn

@@ -148,17 +148,20 @@ def validate(s):
   for name in ("Restore and verify original ACL even after media failure","Stop bounded read-only observer"):
     step_guard(s,name)
   for literal in ("branches: ['diagnostic/recorder32-kvm-scoped-acl']","github.repository == 'c933103/AndroidControl'",
-    "github.event_name == 'push'","github.ref == '"+m.BRANCH+"'","guest-cpus: [1, 2]","runs-on: ubuntu-24.04",
+    "github.event_name == 'push'","github.ref == '"+m.BRANCH+"'","guest-cpus: [1, 2]","application: [manager, control]","runs-on: ubuntu-24.04",
     "contents: read","if: runner.environment != 'github-hosted'","run: exit 1","if: always() && runner.environment == 'github-hosted'",
     "emulator-build: '16970787'","api-level: 35","cores: ${{ matrix.guest-cpus }}","disable-linux-hw-accel: false",
     "python3 tests/recorder-kvm-scoped-acl.py pre-launch && python3 tests/check-recorder-kvm-access.py && python3 tests/check-recorder-acceleration.py 35 kvm",
     "python3 tests/recorder-kvm-scoped-acl.py media-entry", "python3 tests/recorder-kvm-scoped-acl.py media-exit",
-    "bash tests/run-recorder-media-checks.sh manager integration ${{ matrix.guest-cpus }} kvm-control",
+    "bash tests/run-recorder-media-checks.sh ${{ matrix.application }} integration ${{ matrix.guest-cpus }} kvm-control",
+    "RECORDER_KVM_ACL_APPLICATION: ${{ matrix.application }}",
+    "-PrecorderMediaControl=${{ matrix.application == 'control' }}",
+    "name: recorder-media-api-35-kvm-scoped-ubuntu24-${{ matrix.guest-cpus }}cpu-${{ matrix.application }}",
     "RECORDER_EMULATOR_COMPARISON: ${{ format('37.3.10-kvm{0}', matrix.guest-cpus) }}",
     "path: recorder-media-results"):
     assert literal in s,literal
   lines={line.strip() for line in s.splitlines()}
-  assert "runs-on: ubuntu-24.04" in lines and "guest-cpus: [1, 2]" in lines
+  assert "runs-on: ubuntu-24.04" in lines and "guest-cpus: [1, 2]" in lines and "application: [manager, control]" in lines
   assert "contents: read" in lines and "disable-linux-hw-accel: false" in lines
   assert "emulator-build: '16970787'" in lines and "api-level: 35" in lines
   pos=[s.index(x) for x in ("Build unchanged debug signing configuration","recorder-kvm-scoped-acl.py setup","uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d","recorder-kvm-scoped-acl.py restore","uses: actions/upload-artifact@v4")]
@@ -166,7 +169,12 @@ def validate(s):
   assert "pull_request:" not in s and "workflow_dispatch:" not in s and "chmod" not in s and "udev" not in s
   assert "tests/test-recorder-kvm-access.py" in s
 validate(text)
-mutations=[("guest-cpus: [1, 2]","guest-cpus: [2, 2]"),("ubuntu-24.04","ubuntu-24.04-large"),
+mutations=[("guest-cpus: [1, 2]","guest-cpus: [2, 2]"),
+           ("application: [manager, control]","application: [manager, manager]"),
+           ("RECORDER_KVM_ACL_APPLICATION: ${{ matrix.application }}","RECORDER_KVM_ACL_APPLICATION: manager"),
+           ("-PrecorderMediaControl=${{ matrix.application == 'control' }}","-PrecorderMediaControl=false"),
+           ("run-recorder-media-checks.sh ${{ matrix.application }} integration","run-recorder-media-checks.sh manager integration"),
+           ("cpu-${{ matrix.application }}","cpu"),("ubuntu-24.04","ubuntu-24.04-large"),
            ("contents: read","contents: write"),("emulator-build: '16970787'","emulator-build: '16970788'"),
            ("api-level: 35","api-level: 34"),("disable-linux-hw-accel: false","disable-linux-hw-accel: true"),
            ("if: always() && runner.environment == 'github-hosted'","if: success()"),
