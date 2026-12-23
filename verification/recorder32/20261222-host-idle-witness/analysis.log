@@ -1,0 +1,110 @@
+{
+  "run": 51194312449,
+  "artifact": 17607330322,
+  "sha256": "3aaae285428d555d00319e0dbe00eb6dcc4942c5f83e56528cfdc930b4bfbaf5",
+  "hostPhases": {
+    "app-install-host-pressure.json": {
+      "exit": 0,
+      "samples": 27,
+      "durationSeconds": 27.271963036,
+      "idleShare": 0.6134306299648993,
+      "load1Range": [
+        4.2138671875,
+        5.04248046875
+      ]
+    },
+    "test-install-host-pressure.json": {
+      "exit": 0,
+      "samples": 13,
+      "durationSeconds": 11.818570694,
+      "idleShare": 0.6833829154271143,
+      "load1Range": [
+        3.9560546875,
+        4.2138671875
+      ]
+    },
+    "host-pressure.json": {
+      "exit": 1,
+      "samples": 61,
+      "durationSeconds": 61.821304793,
+      "idleShare": 0.6448720039132562,
+      "load1Range": [
+        2.85400390625,
+        4.03955078125
+      ]
+    }
+  },
+  "encoderStartToFailureSeconds": 16.576,
+  "operationsWallSeconds": 15.292781,
+  "sampledCallerCpuSeconds": 0.31098,
+  "queueWallSeconds": 6.746803,
+  "queueCallerCpuSeconds": 0.02346,
+  "approximateGuestWallAlignment": {
+    "anchorOffsetsMs": [
+      1797981764409,
+      1797981764516
+    ],
+    "approximateWindow": {
+      "samples": 16,
+      "durationSeconds": 15.350359557,
+      "idleShare": 0.6444407948760059,
+      "load1Range": [
+        3.009765625,
+        3.47998046875
+      ]
+    },
+    "warning": "Host/guest clock synchronization not established; aggregate CPU samples only."
+  },
+  "progress": {
+    "queuedFrames": 46080,
+    "queuedInputs": 48,
+    "inputEos": false,
+    "outputEos": false,
+    "outputBuffers": 44,
+    "mediaPackets": 43,
+    "inputUnavailable": 0,
+    "outputUnavailable": 3
+  },
+  "supervisorOutcome": "missing-or-invalid-terminal",
+  "guestIdentity": {
+    "schema": 1,
+    "complete": true,
+    "scope": "synthetic emulator identity only",
+    "packages": {
+      "emulator": {
+        "revision": "37.3.10"
+      },
+      "systemImage": {
+        "revision": "9"
+      }
+    },
+    "guest": {
+      "ro.build.fingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+      "ro.build.version.incremental": "12960925",
+      "ro.build.version.sdk": "35",
+      "ro.product.cpu.abi": "x86_64"
+    },
+    "errors": [],
+    "guestOnlineCpus": 1
+  },
+  "appExitInfo": {
+    "deviceOffset": "+0000",
+    "observedThroughMs": 1797982312999,
+    "package": "org.androidcontrol.app",
+    "pid": 2217,
+    "records": [
+      {
+        "package": "org.androidcontrol.app",
+        "pid": 2217,
+        "reason": 10,
+        "reasonName": "USER REQUESTED",
+        "status": 0,
+        "subreason": 21,
+        "timestampMs": 1797982308903
+      }
+    ],
+    "result": "matched",
+    "startedMs": 1797982270218
+  },
+  "scope": "same pinned synthetic media diagnostic; no production or installed-call acceptance"
+}
