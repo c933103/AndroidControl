@@ -1,0 +1,55 @@
+--------- beginning of main
+   601.646  2390  2633 D CCodec  : allocate(c2.android.aac.encoder)
+   601.773  2390  2633 I Codec2Client: Available Codec2 services: "default" "software"
+   601.887  2390  2633 I CCodec  : setting up 'default' as default (vendor) store
+   602.469  2390  2633 I CCodec  : Created component [c2.android.aac.encoder]
+   602.554  2390  2633 D CCodecConfig: read media type: audio/mp4a-latm
+   603.295  2390  2633 I CCodecConfig: query failed after returning 10 values (BAD_INDEX)
+   603.295  2390  2633 D CCodecConfig: c2 config diff is Dict {
+   603.295  2390  2633 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+   603.295  2390  2633 D CCodecConfig:   c2::u32 coded.pl.level = 0
+   603.295  2390  2633 D CCodecConfig:   c2::u32 coded.pl.profile = 8192
+   603.295  2390  2633 D CCodecConfig:   c2::u32 coding.aac-sbr-mode.value = 3
+   603.295  2390  2633 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 2048
+   603.295  2390  2633 D CCodecConfig:   c2::u32 input.delay.value = 0
+   603.295  2390  2633 D CCodecConfig:   string input.media-type.value = "audio/raw"
+   603.295  2390  2633 D CCodecConfig:   c2::u32 output.large-frame.max-size = 0
+   603.295  2390  2633 D CCodecConfig:   c2::u32 output.large-frame.threshold-size = 0
+   603.295  2390  2633 D CCodecConfig:   string output.media-type.value = "audio/mp4a-latm"
+   603.295  2390  2633 D CCodecConfig:   c2::u32 raw.channel-count.value = 1
+   603.295  2390  2633 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+   603.295  2390  2633 D CCodecConfig: }
+   605.137  2390  2616 D MediaCodec: shapeMediaFormat: deltas(0): AMessage(what = 0x00000000) = {
+   605.137  2390  2616 D MediaCodec:   }
+   605.167  2390  2633 D CCodec  : [c2.android.aac.encoder] buffers are bound to CCodec for this session
+   605.167  2390  2633 D CCodecConfig: no c2 equivalents for flags
+   605.170  2390  2633 D CCodecConfig: no c2 equivalents for encoder
+   605.454  2390  2633 D CCodecConfig: c2 config diff is   c2::u32 coded.bitrate.value = 32000
+   605.454  2390  2633 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
+   605.454  2390  2633 D CCodecConfig:   c2::u32 raw.sample-rate.value = 48000
+   605.511  2390  2633 W Codec2Client: query -- param skipped: index = 1107298332.
+   605.511  2390  2633 D CCodec  : encoding statistics level = 0
+   605.512  2390  2633 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+   605.512  2390  2633 D CCodec  :   int32_t sample-rate = 48000
+   605.512  2390  2633 D CCodec  :   int32_t channel-count = 2
+   605.512  2390  2633 D CCodec  :   int32_t max-input-size = 4096
+   605.512  2390  2633 D CCodec  :   string mime = "audio/raw"
+   605.512  2390  2633 D CCodec  :   int32_t android._config-pcm-encoding = 2
+   605.512  2390  2633 D CCodec  : }
+   605.512  2390  2633 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+   605.512  2390  2633 D CCodec  :   int32_t sample-rate = 48000
+   605.512  2390  2633 D CCodec  :   int32_t bitrate = 32000
+   605.512  2390  2633 D CCodec  :   int32_t buffer-batch-max-output-size = 0
+   605.512  2390  2633 D CCodec  :   int32_t buffer-batch-threshold-output-size = 0
+   605.512  2390  2633 D CCodec  :   int32_t channel-count = 2
+   605.512  2390  2633 D CCodec  :   int32_t level = 0
+   605.512  2390  2633 D CCodec  :   int32_t max-bitrate = 32000
+   605.512  2390  2633 D CCodec  :   string mime = "audio/mp4a-latm"
+   605.512  2390  2633 D CCodec  :   int32_t profile = 2
+   605.512  2390  2633 D CCodec  : }
+   605.666  2390  2633 I CCodecConfig: query failed after returning 10 values (BAD_INDEX)
+   605.667  2390  2633 D CCodecConfig: c2 config diff is   c2::u32 input.buffers.max-size.value = 4096
+   608.647  2390  2633 W Codec2Client: query -- param skipped: index = 1342179345.
+   608.648  2390  2633 W Codec2Client: query -- param skipped: index = 2415921170.
+   608.669  2390  2633 W Codec2Client: query -- param skipped: index = 3254792206.
+   608.670  2390  2633 W Codec2Client: query -- param skipped: index = 3254792194.

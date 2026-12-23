@@ -1,0 +1,33 @@
+{
+  "artifact": 17623225866,
+  "run": 51233013315,
+  "queuedInputs": 28,
+  "queuedFrames": 26880,
+  "inputEos": false,
+  "outputEos": false,
+  "outputPackets": 25,
+  "meanQueueMs": 258.39410714285714,
+  "meanQueueCpuMs": 1.5212857142857144,
+  "hostIdleCommandPercent": 55.89640768588137,
+  "hostSamples": {
+    "app-install-host-pressure.json": {
+      "named-hvf-thread-unavailable": 29,
+      "probe-unavailable": 2
+    },
+    "test-install-host-pressure.json": {
+      "named-hvf-thread-unavailable": 11
+    },
+    "host-pressure.json": {
+      "named-hvf-thread-unavailable": 70
+    }
+  },
+  "applicationMapping": {
+    "status": "matched",
+    "paths": [
+      "/system/lib64/libcodec2_client.so"
+    ],
+    "elapsedStartMs": 624935,
+    "elapsedEndMs": 630315
+  },
+  "serviceMapping": "command-failed"
+}

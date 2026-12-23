@@ -19,7 +19,7 @@ pressure=load('recorder-host-pressure')
 def done(stdout, code=0):
     return subprocess.CompletedProcess([],code,stdout,'unrelated raw data not retained')
 def item(pid=345,start=123,engine='headless'):
-    return {'status':'observed','pid':pid,'engine':engine,'startSeconds':start,'startMicros':456,'unreadableThreads':0,
+    return {'status':'observed','pid':pid,'engine':engine,'startSeconds':start,'startMicros':456,'unreadableThreads':0,'listedThreads':1,'unnamedThreads':0,'otherNamedThreads':0,
             'threads':[{'cpu':0,'threadId':20,'userTimeNs':30,'systemTimeNs':40,'runState':1,'raw':'DO NOT RETAIN'}]}
 
 class Witness(unittest.TestCase):
@@ -46,10 +46,33 @@ class Witness(unittest.TestCase):
                     ('status',[]),('engine','qemu-other'),('engine',None),('unreadableThreads',257),('pid',True)]:
             bad=dict(data);bad[k]=v
             self.assertEqual(hvf.sanitize(bad,345)['status'],'invalid-probe-output')
-        for status in hvf.STATUSES:
+        for status in hvf.STATUSES - {'named-hvf-thread-unavailable'}:
             self.assertEqual(hvf.sanitize({'status':status,'data':'unrelated'},345),{'status':status})
         t=dict(data['threads'][0]);t['userTimeNs']=True
         self.assertEqual(hvf.sanitize({**data,'threads':[t]},345)['status'],'invalid-probe-output')
+    def test_unnamed_threads_and_process_totals_not_erased(self):
+        data = item()
+        data.update(status='named-hvf-thread-unavailable',threads=[],listedThreads=12,
+                    unnamedThreads=10,otherNamedThreads=1,unreadableThreads=1,
+                    processStats={'userMachTicks':30,'systemMachTicks':45,'threadCount':12,
+                                  'runningCount':1,'raw':'DO NOT RETAIN'})
+        out=hvf.sanitize(data,345)
+        self.assertEqual(out['status'],'named-hvf-thread-unavailable')
+        self.assertEqual(out['unnamedThreads'],10)
+        self.assertEqual(out['processStats']['userMachTicks'],30)
+        self.assertNotIn('DO NOT RETAIN',json.dumps(out))
+        for changed in ({'listedThreads':11},{'unnamedThreads':-1},
+                        {'processStats':{**data['processStats'],'runningCount':13}},
+                        {'engine':'unrelated'},{'pid':346}):
+            self.assertEqual(hvf.sanitize({**data,**changed},345)['status'],'invalid-probe-output')
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'probe';p.touch()
+            responses=iter([done('List of devices attached\nemulator-5554\tdevice\n'),done('345\n'),
+                            done(json.dumps(data)),done(json.dumps(item(start=124)))])
+            with patch.object(hvf.platform,'system',return_value='Darwin'):
+                r=hvf.make_reader(p,runner=lambda *_a,**_k: next(responses))
+            self.assertEqual(r()['status'],'named-hvf-thread-unavailable')
+            self.assertEqual(r()['status'],'identity-changed')
     def test_reader_bounded_identity_and_pid_reuse(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'probe';p.touch()
@@ -89,6 +112,20 @@ class Witness(unittest.TestCase):
             with patch.object(hvf.platform,'system',return_value='Darwin'):
                 r=hvf.make_reader(p,runner=run)
             self.assertEqual(r(),{'status':'probe-unavailable'})
+    def test_host_sampler_retains_sanitized_unnamed_identity(self):
+        data = item()
+        data.update(status='named-hvf-thread-unavailable',threads=[],listedThreads=1,
+                    unnamedThreads=1,otherNamedThreads=0,unreadableThreads=0)
+        clean=hvf.sanitize(data,345)
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'report.json'
+            rc=pressure.run([sys.executable,'-c','import time;time.sleep(.05)'],p,
+               reader_factory=lambda:(lambda:{'idle':1},'fake'),interval=.01,max_samples=4,
+               hvf_reader=lambda:hvf.sample(lambda:clean))
+            self.assertEqual(rc,0)
+            out=json.loads(p.read_text())
+            self.assertTrue(all(s['hvfThread']['listedThreads']==1 and
+                                s['hvfThread']['engine']=='headless' for s in out['samples']))
     def test_child_code_bounds_and_missing_probe(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'report.json'

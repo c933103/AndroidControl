@@ -1,0 +1,1 @@
+{"capabilityOutput": "accel:\n0\nHypervisor.Framework OS X Version 26.7\naccel", "hostArch": "x86_64", "hostSystem": "Darwin", "hypervisor": "hvf", "requestedApi": "35", "requestedMode": "on", "required": true, "returncode": 0, "usable": true}

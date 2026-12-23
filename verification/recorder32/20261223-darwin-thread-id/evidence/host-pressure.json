@@ -1,0 +1,1623 @@
+{
+  "schema": 1,
+  "scope": "ephemeral host aggregate CPU counters; not guest scheduling",
+  "hostSystem": "Darwin",
+  "hostArch": "x86_64",
+  "logicalCpus": 4,
+  "samplePeriodSeconds": 1,
+  "maxSamples": 380,
+  "samples": [
+    {
+      "phase": "before",
+      "hostMonotonicNs": 1841503899015,
+      "hostWallNs": 1797996359184965000,
+      "loadAverage": [
+        3.5888671875,
+        4.572265625,
+        11.28466796875
+      ],
+      "cpuTicks": {
+        "user": 309302,
+        "system": 238692,
+        "idle": 185742,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 112728,
+      "hvfThread": {
+        "hostMonotonicNs": 1841504015705,
+        "sampleDurationNs": 7632529,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1842606815838,
+      "hostWallNs": 1797996360287882000,
+      "loadAverage": [
+        3.5888671875,
+        4.572265625,
+        11.28466796875
+      ],
+      "cpuTicks": {
+        "user": 309379,
+        "system": 238880,
+        "idle": 185912,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 174441,
+      "hvfThread": {
+        "hostMonotonicNs": 1842607002558,
+        "sampleDurationNs": 13874905,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1843668466417,
+      "hostWallNs": 1797996361349532000,
+      "loadAverage": [
+        3.46142578125,
+        4.529296875,
+        11.22998046875
+      ],
+      "cpuTicks": {
+        "user": 309442,
+        "system": 239086,
+        "idle": 186062,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 151085,
+      "hvfThread": {
+        "hostMonotonicNs": 1843668620141,
+        "sampleDurationNs": 8596780,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1844701717446,
+      "hostWallNs": 1797996362382783000,
+      "loadAverage": [
+        3.46142578125,
+        4.529296875,
+        11.22998046875
+      ],
+      "cpuTicks": {
+        "user": 309503,
+        "system": 239246,
+        "idle": 186251,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 126391,
+      "hvfThread": {
+        "hostMonotonicNs": 1844701846243,
+        "sampleDurationNs": 8471488,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1845767425673,
+      "hostWallNs": 1797996363448492000,
+      "loadAverage": [
+        3.46142578125,
+        4.529296875,
+        11.22998046875
+      ],
+      "cpuTicks": {
+        "user": 309546,
+        "system": 239388,
+        "idle": 186487,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 134712,
+      "hvfThread": {
+        "hostMonotonicNs": 1845767563233,
+        "sampleDurationNs": 6587247,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1846776755257,
+      "hostWallNs": 1797996364457821000,
+      "loadAverage": [
+        3.46142578125,
+        4.529296875,
+        11.22998046875
+      ],
+      "cpuTicks": {
+        "user": 309590,
+        "system": 239488,
+        "idle": 186748,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 148740,
+      "hvfThread": {
+        "hostMonotonicNs": 1846776906467,
+        "sampleDurationNs": 7110046,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1847911604089,
+      "hostWallNs": 1797996365592670000,
+      "loadAverage": [
+        3.46142578125,
+        4.529296875,
+        11.22998046875
+      ],
+      "cpuTicks": {
+        "user": 309675,
+        "system": 239601,
+        "idle": 187002,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 170941,
+      "hvfThread": {
+        "hostMonotonicNs": 1847911777600,
+        "sampleDurationNs": 7977604,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1848927005870,
+      "hostWallNs": 1797996366608072000,
+      "loadAverage": [
+        3.50439453125,
+        4.5205078125,
+        11.1875
+      ],
+      "cpuTicks": {
+        "user": 309692,
+        "system": 239702,
+        "idle": 187287,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 173489,
+      "hvfThread": {
+        "hostMonotonicNs": 1848927182121,
+        "sampleDurationNs": 8048774,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1849937779503,
+      "hostWallNs": 1797996367618846000,
+      "loadAverage": [
+        3.50439453125,
+        4.5205078125,
+        11.1875
+      ],
+      "cpuTicks": {
+        "user": 309715,
+        "system": 239825,
+        "idle": 187542,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 195642,
+      "hvfThread": {
+        "hostMonotonicNs": 1849937978655,
+        "sampleDurationNs": 8752041,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1850950719545,
+      "hostWallNs": 1797996368631786000,
+      "loadAverage": [
+        3.50439453125,
+        4.5205078125,
+        11.1875
+      ],
+      "cpuTicks": {
+        "user": 309765,
+        "system": 240030,
+        "idle": 187686,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 141360,
+      "hvfThread": {
+        "hostMonotonicNs": 1850950863866,
+        "sampleDurationNs": 21157575,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1852068438400,
+      "hostWallNs": 1797996369749504000,
+      "loadAverage": [
+        3.50439453125,
+        4.5205078125,
+        11.1875
+      ],
+      "cpuTicks": {
+        "user": 309819,
+        "system": 240234,
+        "idle": 187869,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 155291,
+      "hvfThread": {
+        "hostMonotonicNs": 1852068596229,
+        "sampleDurationNs": 7331931,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1853076815256,
+      "hostWallNs": 1797996370757881000,
+      "loadAverage": [
+        3.50439453125,
+        4.5205078125,
+        11.1875
+      ],
+      "cpuTicks": {
+        "user": 309833,
+        "system": 240332,
+        "idle": 188156,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 114749,
+      "hvfThread": {
+        "hostMonotonicNs": 1853076932614,
+        "sampleDurationNs": 5913591,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1854176790931,
+      "hostWallNs": 1797996371857857000,
+      "loadAverage": [
+        3.3837890625,
+        4.478515625,
+        11.13330078125
+      ],
+      "cpuTicks": {
+        "user": 309852,
+        "system": 240439,
+        "idle": 188469,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 104538,
+      "hvfThread": {
+        "hostMonotonicNs": 1854176897328,
+        "sampleDurationNs": 5215827,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1855294870444,
+      "hostWallNs": 1797996372975938000,
+      "loadAverage": [
+        3.3837890625,
+        4.478515625,
+        11.13330078125
+      ],
+      "cpuTicks": {
+        "user": 309938,
+        "system": 240548,
+        "idle": 188718,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 250338,
+      "hvfThread": {
+        "hostMonotonicNs": 1855295123865,
+        "sampleDurationNs": 9314160,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1856451313383,
+      "hostWallNs": 1797996374132379000,
+      "loadAverage": [
+        3.3837890625,
+        4.478515625,
+        11.13330078125
+      ],
+      "cpuTicks": {
+        "user": 309958,
+        "system": 240661,
+        "idle": 189044,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 135110,
+      "hvfThread": {
+        "hostMonotonicNs": 1856451450980,
+        "sampleDurationNs": 5341149,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1857467277157,
+      "hostWallNs": 1797996375148343000,
+      "loadAverage": [
+        3.3837890625,
+        4.478515625,
+        11.13330078125
+      ],
+      "cpuTicks": {
+        "user": 309979,
+        "system": 240761,
+        "idle": 189329,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 107490,
+      "hvfThread": {
+        "hostMonotonicNs": 1857467386838,
+        "sampleDurationNs": 5160339,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1858615643575,
+      "hostWallNs": 1797996376296709000,
+      "loadAverage": [
+        3.35302734375,
+        4.45361328125,
+        11.08544921875
+      ],
+      "cpuTicks": {
+        "user": 310006,
+        "system": 240894,
+        "idle": 189626,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 306385,
+      "hvfThread": {
+        "hostMonotonicNs": 1858615954268,
+        "sampleDurationNs": 70442141,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1859707580417,
+      "hostWallNs": 1797996377388646000,
+      "loadAverage": [
+        3.35302734375,
+        4.45361328125,
+        11.08544921875
+      ],
+      "cpuTicks": {
+        "user": 310048,
+        "system": 241020,
+        "idle": 189894,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 186174,
+      "hvfThread": {
+        "hostMonotonicNs": 1859707771379,
+        "sampleDurationNs": 15654465,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1860774793259,
+      "hostWallNs": 1797996378455859000,
+      "loadAverage": [
+        3.35302734375,
+        4.45361328125,
+        11.08544921875
+      ],
+      "cpuTicks": {
+        "user": 310070,
+        "system": 241132,
+        "idle": 190182,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 117421,
+      "hvfThread": {
+        "hostMonotonicNs": 1860774913351,
+        "sampleDurationNs": 7580265,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1861839745693,
+      "hostWallNs": 1797996379520812000,
+      "loadAverage": [
+        3.35302734375,
+        4.45361328125,
+        11.08544921875
+      ],
+      "cpuTicks": {
+        "user": 310084,
+        "system": 241238,
+        "idle": 190487,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 120489,
+      "hvfThread": {
+        "hostMonotonicNs": 1861839868621,
+        "sampleDurationNs": 5682359,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1862867294554,
+      "hostWallNs": 1797996380548360000,
+      "loadAverage": [
+        3.35302734375,
+        4.45361328125,
+        11.08544921875
+      ],
+      "cpuTicks": {
+        "user": 310136,
+        "system": 241428,
+        "idle": 190651,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 104929,
+      "hvfThread": {
+        "hostMonotonicNs": 1862867401844,
+        "sampleDurationNs": 5906828,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1863887633037,
+      "hostWallNs": 1797996381568699000,
+      "loadAverage": [
+        3.16455078125,
+        4.39599609375,
+        11.02587890625
+      ],
+      "cpuTicks": {
+        "user": 310169,
+        "system": 241571,
+        "idle": 190877,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 258884,
+      "hvfThread": {
+        "hostMonotonicNs": 1863887897077,
+        "sampleDurationNs": 8333855,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1864899887308,
+      "hostWallNs": 1797996382580953000,
+      "loadAverage": [
+        3.16455078125,
+        4.39599609375,
+        11.02587890625
+      ],
+      "cpuTicks": {
+        "user": 310188,
+        "system": 241676,
+        "idle": 191157,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 130622,
+      "hvfThread": {
+        "hostMonotonicNs": 1864900020274,
+        "sampleDurationNs": 8296058,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1866003238594,
+      "hostWallNs": 1797996383684304000,
+      "loadAverage": [
+        3.16455078125,
+        4.39599609375,
+        11.02587890625
+      ],
+      "cpuTicks": {
+        "user": 310213,
+        "system": 241786,
+        "idle": 191460,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 130189,
+      "hvfThread": {
+        "hostMonotonicNs": 1866003371144,
+        "sampleDurationNs": 5442773,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1867036978265,
+      "hostWallNs": 1797996384718044000,
+      "loadAverage": [
+        3.16455078125,
+        4.39599609375,
+        11.02587890625
+      ],
+      "cpuTicks": {
+        "user": 310229,
+        "system": 241885,
+        "idle": 191756,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 110752,
+      "hvfThread": {
+        "hostMonotonicNs": 1867037091107,
+        "sampleDurationNs": 5416320,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1868168276100,
+      "hostWallNs": 1797996385849342000,
+      "loadAverage": [
+        3.16455078125,
+        4.39599609375,
+        11.02587890625
+      ],
+      "cpuTicks": {
+        "user": 310248,
+        "system": 241995,
+        "idle": 192080,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 114373,
+      "hvfThread": {
+        "hostMonotonicNs": 1868168392469,
+        "sampleDurationNs": 5049191,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1869294265811,
+      "hostWallNs": 1797996386975332000,
+      "loadAverage": [
+        3.1513671875,
+        4.37255859375,
+        10.978515625
+      ],
+      "cpuTicks": {
+        "user": 310265,
+        "system": 242103,
+        "idle": 192403,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 193051,
+      "hvfThread": {
+        "hostMonotonicNs": 1869294463337,
+        "sampleDurationNs": 6609863,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1870402687628,
+      "hostWallNs": 1797996388083753000,
+      "loadAverage": [
+        3.1513671875,
+        4.37255859375,
+        10.978515625
+      ],
+      "cpuTicks": {
+        "user": 310283,
+        "system": 242212,
+        "idle": 192714,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 119600,
+      "hvfThread": {
+        "hostMonotonicNs": 1870402810254,
+        "sampleDurationNs": 5783585,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1871408912276,
+      "hostWallNs": 1797996389089978000,
+      "loadAverage": [
+        3.1513671875,
+        4.37255859375,
+        10.978515625
+      ],
+      "cpuTicks": {
+        "user": 310302,
+        "system": 242314,
+        "idle": 192994,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 102400,
+      "hvfThread": {
+        "hostMonotonicNs": 1871409017008,
+        "sampleDurationNs": 5113622,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1872456758807,
+      "hostWallNs": 1797996390137825000,
+      "loadAverage": [
+        3.1513671875,
+        4.37255859375,
+        10.978515625
+      ],
+      "cpuTicks": {
+        "user": 310378,
+        "system": 242438,
+        "idle": 193212,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 124954,
+      "hvfThread": {
+        "hostMonotonicNs": 1872456886694,
+        "sampleDurationNs": 5329781,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1873468595091,
+      "hostWallNs": 1797996391149661000,
+      "loadAverage": [
+        3.1513671875,
+        4.37255859375,
+        10.978515625
+      ],
+      "cpuTicks": {
+        "user": 310401,
+        "system": 242552,
+        "idle": 193478,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 200984,
+      "hvfThread": {
+        "hostMonotonicNs": 1873468799390,
+        "sampleDurationNs": 5501636,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1874576542045,
+      "hostWallNs": 1797996392257608000,
+      "loadAverage": [
+        3.13916015625,
+        4.349609375,
+        10.931640625
+      ],
+      "cpuTicks": {
+        "user": 310456,
+        "system": 242762,
+        "idle": 193651,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 217843,
+      "hvfThread": {
+        "hostMonotonicNs": 1874576764024,
+        "sampleDurationNs": 9193073,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1875707235371,
+      "hostWallNs": 1797996393388301000,
+      "loadAverage": [
+        3.13916015625,
+        4.349609375,
+        10.931640625
+      ],
+      "cpuTicks": {
+        "user": 310497,
+        "system": 242915,
+        "idle": 193903,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 251909,
+      "hvfThread": {
+        "hostMonotonicNs": 1875707490761,
+        "sampleDurationNs": 21025116,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1876751501700,
+      "hostWallNs": 1797996394432567000,
+      "loadAverage": [
+        3.13916015625,
+        4.349609375,
+        10.931640625
+      ],
+      "cpuTicks": {
+        "user": 310523,
+        "system": 243023,
+        "idle": 194186,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 113485,
+      "hvfThread": {
+        "hostMonotonicNs": 1876751617411,
+        "sampleDurationNs": 7070718,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1877761084205,
+      "hostWallNs": 1797996395442155000,
+      "loadAverage": [
+        3.13916015625,
+        4.349609375,
+        10.931640625
+      ],
+      "cpuTicks": {
+        "user": 310555,
+        "system": 243161,
+        "idle": 194433,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 44240863,
+      "hvfThread": {
+        "hostMonotonicNs": 1877805354427,
+        "sampleDurationNs": 27539760,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1878957325927,
+      "hostWallNs": 1797996396638392000,
+      "loadAverage": [
+        3.0478515625,
+        4.310546875,
+        10.87890625
+      ],
+      "cpuTicks": {
+        "user": 310580,
+        "system": 243283,
+        "idle": 194746,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 227935,
+      "hvfThread": {
+        "hostMonotonicNs": 1878957556400,
+        "sampleDurationNs": 10110385,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1880018743298,
+      "hostWallNs": 1797996397699809000,
+      "loadAverage": [
+        3.0478515625,
+        4.310546875,
+        10.87890625
+      ],
+      "cpuTicks": {
+        "user": 310603,
+        "system": 243388,
+        "idle": 195040,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 148721,
+      "hvfThread": {
+        "hostMonotonicNs": 1880018894867,
+        "sampleDurationNs": 7480965,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1881087628474,
+      "hostWallNs": 1797996398768695000,
+      "loadAverage": [
+        3.0478515625,
+        4.310546875,
+        10.87890625
+      ],
+      "cpuTicks": {
+        "user": 310631,
+        "system": 243496,
+        "idle": 195329,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 163443,
+      "hvfThread": {
+        "hostMonotonicNs": 1881087795426,
+        "sampleDurationNs": 8443642,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1882201833742,
+      "hostWallNs": 1797996399882900000,
+      "loadAverage": [
+        3.0478515625,
+        4.310546875,
+        10.87890625
+      ],
+      "cpuTicks": {
+        "user": 310657,
+        "system": 243636,
+        "idle": 195607,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 157366,
+      "hvfThread": {
+        "hostMonotonicNs": 1882201994708,
+        "sampleDurationNs": 7061845,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1883211292472,
+      "hostWallNs": 1797996400892358000,
+      "loadAverage": [
+        3.0478515625,
+        4.310546875,
+        10.87890625
+      ],
+      "cpuTicks": {
+        "user": 310689,
+        "system": 243742,
+        "idle": 195871,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 144599,
+      "hvfThread": {
+        "hostMonotonicNs": 1883211440363,
+        "sampleDurationNs": 7968369,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1884291982722,
+      "hostWallNs": 1797996401973049000,
+      "loadAverage": [
+        3.0439453125,
+        4.28857421875,
+        10.83251953125
+      ],
+      "cpuTicks": {
+        "user": 310709,
+        "system": 243866,
+        "idle": 196155,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 152179,
+      "hvfThread": {
+        "hostMonotonicNs": 1884292138396,
+        "sampleDurationNs": 8541731,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1885339283784,
+      "hostWallNs": 1797996403020350000,
+      "loadAverage": [
+        3.0439453125,
+        4.28857421875,
+        10.83251953125
+      ],
+      "cpuTicks": {
+        "user": 310749,
+        "system": 244014,
+        "idle": 196381,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 149370,
+      "hvfThread": {
+        "hostMonotonicNs": 1885339437140,
+        "sampleDurationNs": 7937577,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1886347556758,
+      "hostWallNs": 1797996404028623000,
+      "loadAverage": [
+        3.0439453125,
+        4.28857421875,
+        10.83251953125
+      ],
+      "cpuTicks": {
+        "user": 310837,
+        "system": 244206,
+        "idle": 196498,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 210783,
+      "hvfThread": {
+        "hostMonotonicNs": 1886347770781,
+        "sampleDurationNs": 7918894,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1887452421113,
+      "hostWallNs": 1797996405133487000,
+      "loadAverage": [
+        3.0439453125,
+        4.28857421875,
+        10.83251953125
+      ],
+      "cpuTicks": {
+        "user": 310889,
+        "system": 244379,
+        "idle": 196714,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 177549,
+      "hvfThread": {
+        "hostMonotonicNs": 1887452601619,
+        "sampleDurationNs": 8309380,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1888490339587,
+      "hostWallNs": 1797996406171405000,
+      "loadAverage": [
+        3.0439453125,
+        4.28857421875,
+        10.83251953125
+      ],
+      "cpuTicks": {
+        "user": 310910,
+        "system": 244480,
+        "idle": 197001,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 137273,
+      "hvfThread": {
+        "hostMonotonicNs": 1888490479745,
+        "sampleDurationNs": 7293998,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1889504617015,
+      "hostWallNs": 1797996407185684000,
+      "loadAverage": [
+        3.0400390625,
+        4.26708984375,
+        10.78662109375
+      ],
+      "cpuTicks": {
+        "user": 310956,
+        "system": 244586,
+        "idle": 197255,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 140249,
+      "hvfThread": {
+        "hostMonotonicNs": 1889504760309,
+        "sampleDurationNs": 7332156,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1890548597452,
+      "hostWallNs": 1797996408229664000,
+      "loadAverage": [
+        3.0400390625,
+        4.26708984375,
+        10.78662109375
+      ],
+      "cpuTicks": {
+        "user": 310979,
+        "system": 244733,
+        "idle": 197496,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 11752602,
+      "hvfThread": {
+        "hostMonotonicNs": 1890560566989,
+        "sampleDurationNs": 86704280,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1891700486137,
+      "hostWallNs": 1797996409381552000,
+      "loadAverage": [
+        3.0400390625,
+        4.26708984375,
+        10.78662109375
+      ],
+      "cpuTicks": {
+        "user": 311007,
+        "system": 244867,
+        "idle": 197792,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 160649,
+      "hvfThread": {
+        "hostMonotonicNs": 1891700649554,
+        "sampleDurationNs": 8512417,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1892718899834,
+      "hostWallNs": 1797996410399965000,
+      "loadAverage": [
+        3.0400390625,
+        4.26708984375,
+        10.78662109375
+      ],
+      "cpuTicks": {
+        "user": 311023,
+        "system": 244970,
+        "idle": 198078,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 181603,
+      "hvfThread": {
+        "hostMonotonicNs": 1892719084824,
+        "sampleDurationNs": 6696403,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1893826881825,
+      "hostWallNs": 1797996411507948000,
+      "loadAverage": [
+        3.0400390625,
+        4.26708984375,
+        10.78662109375
+      ],
+      "cpuTicks": {
+        "user": 311044,
+        "system": 245085,
+        "idle": 198384,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 182370,
+      "hvfThread": {
+        "hostMonotonicNs": 1893827067310,
+        "sampleDurationNs": 7757150,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1894902873566,
+      "hostWallNs": 1797996412583939000,
+      "loadAverage": [
+        2.95654296875,
+        4.22900390625,
+        10.73486328125
+      ],
+      "cpuTicks": {
+        "user": 311063,
+        "system": 245213,
+        "idle": 198664,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 116218,
+      "hvfThread": {
+        "hostMonotonicNs": 1894902992565,
+        "sampleDurationNs": 9592922,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1895985635421,
+      "hostWallNs": 1797996413666702000,
+      "loadAverage": [
+        2.95654296875,
+        4.22900390625,
+        10.73486328125
+      ],
+      "cpuTicks": {
+        "user": 311097,
+        "system": 245328,
+        "idle": 198945,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 142428,
+      "hvfThread": {
+        "hostMonotonicNs": 1895985780728,
+        "sampleDurationNs": 7956625,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1897044565088,
+      "hostWallNs": 1797996414725631000,
+      "loadAverage": [
+        2.95654296875,
+        4.22900390625,
+        10.73486328125
+      ],
+      "cpuTicks": {
+        "user": 311116,
+        "system": 245444,
+        "idle": 199231,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 177919,
+      "hvfThread": {
+        "hostMonotonicNs": 1897044747287,
+        "sampleDurationNs": 8169115,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1898077153172,
+      "hostWallNs": 1797996415758219000,
+      "loadAverage": [
+        2.95654296875,
+        4.22900390625,
+        10.73486328125
+      ],
+      "cpuTicks": {
+        "user": 311164,
+        "system": 245648,
+        "idle": 199384,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 109910,
+      "hvfThread": {
+        "hostMonotonicNs": 1898077265556,
+        "sampleDurationNs": 6994819,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1899087394310,
+      "hostWallNs": 1797996416768460000,
+      "loadAverage": [
+        2.95654296875,
+        4.22900390625,
+        10.73486328125
+      ],
+      "cpuTicks": {
+        "user": 311209,
+        "system": 245814,
+        "idle": 199572,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 185270,
+      "hvfThread": {
+        "hostMonotonicNs": 1899087583277,
+        "sampleDurationNs": 7633136,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1900111529803,
+      "hostWallNs": 1797996417792596000,
+      "loadAverage": [
+        3.1201171875,
+        4.24169921875,
+        10.701171875
+      ],
+      "cpuTicks": {
+        "user": 311229,
+        "system": 245917,
+        "idle": 199856,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 217424,
+      "hvfThread": {
+        "hostMonotonicNs": 1900111751395,
+        "sampleDurationNs": 9334735,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1901259092036,
+      "hostWallNs": 1797996418940158000,
+      "loadAverage": [
+        3.1201171875,
+        4.24169921875,
+        10.701171875
+      ],
+      "cpuTicks": {
+        "user": 311259,
+        "system": 246031,
+        "idle": 200168,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 114002,
+      "hvfThread": {
+        "hostMonotonicNs": 1901259208686,
+        "sampleDurationNs": 7417965,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1902386012915,
+      "hostWallNs": 1797996420067079000,
+      "loadAverage": [
+        3.1201171875,
+        4.24169921875,
+        10.701171875
+      ],
+      "cpuTicks": {
+        "user": 311286,
+        "system": 246145,
+        "idle": 200475,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 244434,
+      "hvfThread": {
+        "hostMonotonicNs": 1902386261193,
+        "sampleDurationNs": 8624355,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1905657517809,
+      "hostWallNs": 1797996423338586000,
+      "loadAverage": [
+        10.7177734375,
+        5.7978515625,
+        11.21240234375
+      ],
+      "cpuTicks": {
+        "user": 312471,
+        "system": 246280,
+        "idle": 200478,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 36915000,
+      "hvfThread": {
+        "hostMonotonicNs": 1905694492615,
+        "sampleDurationNs": 46765006,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1906745393527,
+      "hostWallNs": 1797996424426477000,
+      "loadAverage": [
+        10.7177734375,
+        5.7978515625,
+        11.21240234375
+      ],
+      "cpuTicks": {
+        "user": 312689,
+        "system": 246393,
+        "idle": 200568,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 183000,
+      "hvfThread": {
+        "hostMonotonicNs": 1906745579652,
+        "sampleDurationNs": 14419435,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1907828591626,
+      "hostWallNs": 1797996425509658000,
+      "loadAverage": [
+        10.7177734375,
+        5.7978515625,
+        11.21240234375
+      ],
+      "cpuTicks": {
+        "user": 312725,
+        "system": 246500,
+        "idle": 200854,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 178554,
+      "hvfThread": {
+        "hostMonotonicNs": 1907828774194,
+        "sampleDurationNs": 10633701,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1908840306134,
+      "hostWallNs": 1797996426521372000,
+      "loadAverage": [
+        10.7177734375,
+        5.7978515625,
+        11.21240234375
+      ],
+      "cpuTicks": {
+        "user": 312858,
+        "system": 246703,
+        "idle": 200922,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 174505,
+      "hvfThread": {
+        "hostMonotonicNs": 1908840484182,
+        "sampleDurationNs": 9213401,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1909868213447,
+      "hostWallNs": 1797996427549279000,
+      "loadAverage": [
+        10.1796875,
+        5.767578125,
+        11.169921875
+      ],
+      "cpuTicks": {
+        "user": 312924,
+        "system": 246915,
+        "idle": 201048,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 155590,
+      "hvfThread": {
+        "hostMonotonicNs": 1909868371879,
+        "sampleDurationNs": 7805566,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1910937050209,
+      "hostWallNs": 1797996428618116000,
+      "loadAverage": [
+        10.1796875,
+        5.767578125,
+        11.169921875
+      ],
+      "cpuTicks": {
+        "user": 312984,
+        "system": 247131,
+        "idle": 201193,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 167484,
+      "hvfThread": {
+        "hostMonotonicNs": 1910937221210,
+        "sampleDurationNs": 9407477,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1912077491024,
+      "hostWallNs": 1797996429758557000,
+      "loadAverage": [
+        10.1796875,
+        5.767578125,
+        11.169921875
+      ],
+      "cpuTicks": {
+        "user": 313017,
+        "system": 247258,
+        "idle": 201488,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 167815,
+      "hvfThread": {
+        "hostMonotonicNs": 1912077661551,
+        "sampleDurationNs": 7889212,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1913116955675,
+      "hostWallNs": 1797996430798022000,
+      "loadAverage": [
+        10.1796875,
+        5.767578125,
+        11.169921875
+      ],
+      "cpuTicks": {
+        "user": 313067,
+        "system": 247396,
+        "idle": 201712,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 475535,
+      "hvfThread": {
+        "hostMonotonicNs": 1913117436015,
+        "sampleDurationNs": 15031998,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1914235396762,
+      "hostWallNs": 1797996431916463000,
+      "loadAverage": [
+        10.1796875,
+        5.767578125,
+        11.169921875
+      ],
+      "cpuTicks": {
+        "user": 313132,
+        "system": 247590,
+        "idle": 201892,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 141700,
+      "hvfThread": {
+        "hostMonotonicNs": 1914235541431,
+        "sampleDurationNs": 9391221,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1915247881481,
+      "hostWallNs": 1797996432928948000,
+      "loadAverage": [
+        9.5244140625,
+        5.70458984375,
+        11.11572265625
+      ],
+      "cpuTicks": {
+        "user": 313210,
+        "system": 247754,
+        "idle": 202051,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 157500,
+      "hvfThread": {
+        "hostMonotonicNs": 1915248042231,
+        "sampleDurationNs": 7922024,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "running",
+      "hostMonotonicNs": 1916327306085,
+      "hostWallNs": 1797996434008372000,
+      "loadAverage": [
+        9.5244140625,
+        5.70458984375,
+        11.11572265625
+      ],
+      "cpuTicks": {
+        "user": 313251,
+        "system": 247874,
+        "idle": 202319,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 170333,
+      "hvfThread": {
+        "hostMonotonicNs": 1916327479284,
+        "sampleDurationNs": 7780532,
+        "status": "named-hvf-thread-unavailable"
+      }
+    },
+    {
+      "phase": "after",
+      "hostMonotonicNs": 1916869556369,
+      "hostWallNs": 1797996434550623000,
+      "loadAverage": [
+        9.5244140625,
+        5.70458984375,
+        11.11572265625
+      ],
+      "cpuTicks": {
+        "user": 313263,
+        "system": 247929,
+        "idle": 202469,
+        "nice": 0
+      },
+      "cpuStatus": "observed",
+      "sampleDurationNs": 143312,
+      "hvfThread": {
+        "hostMonotonicNs": 1916869702519,
+        "sampleDurationNs": 7241071,
+        "status": "named-hvf-thread-unavailable"
+      }
+    }
+  ],
+  "counterSource": "mach-host-statistics-cpu-load-info",
+  "commandExitCode": 1
+}

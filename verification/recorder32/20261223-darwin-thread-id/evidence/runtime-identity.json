@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "complete": true,
+  "scope": "synthetic emulator identity only",
+  "packages": {
+    "emulator": {
+      "revision": "37.3.10"
+    },
+    "systemImage": {
+      "revision": "9"
+    }
+  },
+  "guest": {
+    "ro.build.fingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+    "ro.build.version.incremental": "12960925",
+    "ro.build.version.sdk": "35",
+    "ro.product.cpu.abi": "x86_64"
+  },
+  "errors": [],
+  "guestOnlineCpus": 1
+}

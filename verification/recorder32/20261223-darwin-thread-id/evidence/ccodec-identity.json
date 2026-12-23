@@ -1,0 +1,64 @@
+{
+  "schema": 2,
+  "samplingPhase": "post-run after media status and cleanup attempt",
+  "activeMediaApex": [
+    {
+      "moduleName": "com.android.media",
+      "versionCode": "350820300",
+      "modulePath": "/data/apex/decompressed/com.android.media@350820300.decompressed.apex",
+      "isFactory": "true"
+    },
+    {
+      "moduleName": "com.android.media.swcodec",
+      "versionCode": "350820300",
+      "modulePath": "/data/apex/decompressed/com.android.media.swcodec@350820300.decompressed.apex",
+      "isFactory": "true"
+    }
+  ],
+  "mappingSnapshots": [
+    {
+      "pid": "512",
+      "role": "swcodec-service",
+      "status": "command-failed",
+      "paths": [],
+      "process": "media.swcodec",
+      "processStartTicks": "9306"
+    }
+  ],
+  "fileHashes": {
+    "/system/lib64/libcodec2_client.so": {
+      "sha256": "d7eeceae3348527e526c8185e23856645aad4389a8d97e08739ec925f6183f0d",
+      "observedInPostRunMaps": false,
+      "observedInFailedApp": true
+    },
+    "/apex/com.android.media.swcodec/lib64/libcodec2_soft_aacenc.so": {
+      "sha256": "e7836da2fd7182abc11c554557429e0bbff4dd04675451e1246939ca587a21f0",
+      "observedInPostRunMaps": false,
+      "observedInFailedApp": false
+    },
+    "/apex/com.android.media.swcodec/lib64/libcodec2_soft_opusenc.so": {
+      "sha256": "6090aa09b07a7db5314e77fb34ce735cc5142c315155f1d018e3144baefe8dce",
+      "observedInPostRunMaps": false,
+      "observedInFailedApp": false
+    }
+  },
+  "watchdogMultiplierProperty": {
+    "status": "empty",
+    "value": null
+  },
+  "apexStatus": "matched",
+  "applicationFailureSnapshot": {
+    "status": "matched",
+    "paths": [
+      "/system/lib64/libcodec2_client.so"
+    ],
+    "elapsedStartMs": 624935,
+    "elapsedEndMs": 630315
+  },
+  "hashCommandStatus": "read",
+  "unhashedObservedMappings": [],
+  "runNonce": "5b88abf3c8784ee6ad8e27de00c8d501",
+  "runPid": 2390,
+  "commandExitCode": 1,
+  "cleanup": "stopped-and-absent"
+}

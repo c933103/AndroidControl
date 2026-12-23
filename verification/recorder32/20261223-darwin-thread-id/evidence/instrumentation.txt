@@ -1,0 +1,40 @@
+INSTRUMENTATION_STATUS: recorder_media_pid=2390
+INSTRUMENTATION_STATUS: recorder_media_stage=created
+INSTRUMENTATION_STATUS: recorder_media_started_ms=1797996387385
+INSTRUMENTATION_STATUS: recorder_run_nonce=5b88abf3c8784ee6ad8e27de00c8d501
+INSTRUMENTATION_STATUS: recorder_stage_elapsed_ms=599085
+INSTRUMENTATION_STATUS: recorder_stage_wall_ms=1797996387385
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: recorder_media_stage=started
+INSTRUMENTATION_STATUS: recorder_stage_elapsed_ms=599105
+INSTRUMENTATION_STATUS: recorder_stage_wall_ms=1797996387406
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: recorder_media_stage=waiting-for-application-idle
+INSTRUMENTATION_STATUS: recorder_stage_elapsed_ms=599167
+INSTRUMENTATION_STATUS: recorder_stage_wall_ms=1797996387468
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: recorder_media_stage=application-idle
+INSTRUMENTATION_STATUS: recorder_stage_elapsed_ms=600413
+INSTRUMENTATION_STATUS: recorder_stage_wall_ms=1797996388713
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: recorder_application_class=org.androidcontrol.app.ShizukuApplication
+INSTRUMENTATION_STATUS: recorder_instrumentation_class=org.androidcontrol.app.regression.RecorderMediaInstrumentation
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: recorder_media_stage=media-failed
+INSTRUMENTATION_STATUS: recorder_stage_elapsed_ms=630444
+INSTRUMENTATION_STATUS: recorder_stage_wall_ms=1797996418745
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: recorder_media_stage=finish-requested
+INSTRUMENTATION_STATUS: recorder_stage_elapsed_ms=630492
+INSTRUMENTATION_STATUS: recorder_stage_wall_ms=1797996418792
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: failure=java.lang.IllegalStateException: Encoder timeout: c2.android.aac.encoder
+	at org.androidcontrol.app.regression.RecorderMediaChecks.encode(RecorderMediaChecks.kt:197)
+	at org.androidcontrol.app.regression.RecorderMediaChecks.run(RecorderMediaChecks.kt:105)
+	at org.androidcontrol.app.regression.RecorderMediaInstrumentation.onStart(RecorderMediaInstrumentation.kt:53)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2594)
+
+INSTRUMENTATION_RESULT: recorder_media=FAIL
+INSTRUMENTATION_RESULT: recorder_media_pid=2390
+INSTRUMENTATION_RESULT: recorder_run_nonce=5b88abf3c8784ee6ad8e27de00c8d501
+INSTRUMENTATION_CODE: 0

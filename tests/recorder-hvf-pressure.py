@@ -44,16 +44,19 @@ def sanitize(data, pid):
     if not isinstance(data, dict):
         return {'status':'invalid-probe-output'}
     status = data.get('status')
-    if isinstance(status,str) and status in STATUSES:
+    if isinstance(status,str) and status in STATUSES and status != 'named-hvf-thread-unavailable':
         return {'status':status}
-    if (status != 'observed' or data.get('pid') != pid or
+    if (status not in ('observed','named-hvf-thread-unavailable') or type(data.get('pid')) is not int or data.get('pid') != pid or
             data.get('engine') not in ('windowed', 'headless')):
         return {'status':'invalid-probe-output'}
-    fields = ('startSeconds','startMicros','unreadableThreads')
+    fields = ('startSeconds','startMicros','unreadableThreads','listedThreads','unnamedThreads','otherNamedThreads')
     threads = data.get('threads')
     if (not all(number(data.get(k)) for k in fields) or
         data['startMicros'] >= 1000000 or data['unreadableThreads'] > 256 or
-        not isinstance(threads, list) or not 1 <= len(threads) <= 64):
+        not isinstance(threads, list) or not 0 <= len(threads) <= 64 or
+        (status == 'observed') != bool(threads) or
+        not 1 <= data['listedThreads'] <= 255 or
+        data['listedThreads'] != data['unreadableThreads'] + data['unnamedThreads'] + data['otherNamedThreads'] + len(threads)):
         return {'status':'invalid-probe-output'}
     seen_cpu, seen_tid, clean = set(), set(), []
     for t in threads:
@@ -66,7 +69,16 @@ def sanitize(data, pid):
             return {'status':'invalid-probe-output'}
         seen_cpu.add(t['cpu']); seen_tid.add(t['threadId'])
         clean.append({k:t[k] for k in limits})
-    return {'status':'observed','pid':pid,'engine':data['engine'],**{k:data[k] for k in fields},'threads':clean}
+    out = {'status':status,'pid':pid,'engine':data['engine'],**{k:data[k] for k in fields},'threads':clean}
+    if 'processStats' in data:
+        p = data['processStats']
+        if (not isinstance(p,dict) or
+            not all(number(p.get(k)) for k in ('userMachTicks','systemMachTicks')) or
+            not number(p.get('threadCount'),0,2**31-1) or
+            not number(p.get('runningCount'),0,p['threadCount'])):
+            return {'status':'invalid-probe-output'}
+        out['processStats'] = {k:p[k] for k in ('userMachTicks','systemMachTicks','threadCount','runningCount')}
+    return out
 
 def make_reader(probe, runner=subprocess.run, requested=None):
     def unavailable(status):
@@ -95,7 +107,7 @@ def make_reader(probe, runner=subprocess.run, requested=None):
             if p.returncode != 0 or len(p.stdout) > 16000:
                 return {'status':'probe-failed'}
             data = sanitize(json.loads(p.stdout),pid)
-            if data['status'] == 'observed':
+            if data['status'] in ('observed','named-hvf-thread-unavailable'):
                 identity = (data['startSeconds'],data['startMicros'],data['engine'])
                 if expected_start is not None and expected_start != identity:
                     return {'status':'identity-changed'}

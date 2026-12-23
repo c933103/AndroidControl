@@ -1,0 +1,143 @@
+{
+  "runNonce": "5b88abf3c8784ee6ad8e27de00c8d501",
+  "mode": "integration",
+  "sdk": 35,
+  "input": "generated 440 Hz PCM, 48000 Hz stereo, one second",
+  "scope": "installed MediaCodec, production parser\/muxer, pipes; no call, microphone, service\/Binder or physical-device acceptance",
+  "pid": 2390,
+  "lifecycle": [
+    {
+      "event": "run-start",
+      "elapsedMs": 600863,
+      "details": ""
+    },
+    {
+      "event": "encoder-create-request",
+      "elapsedMs": 601198,
+      "details": "audio\/mp4a-latm"
+    },
+    {
+      "event": "encoder-created",
+      "elapsedMs": 603657,
+      "details": "c2.android.aac.encoder\/11487549 audio\/mp4a-latm"
+    },
+    {
+      "event": "encoder-configure-request",
+      "elapsedMs": 603887,
+      "details": "c2.android.aac.encoder\/11487549 audio\/mp4a-latm"
+    },
+    {
+      "event": "encoder-configured",
+      "elapsedMs": 605698,
+      "details": "c2.android.aac.encoder\/11487549 audio\/mp4a-latm"
+    },
+    {
+      "event": "encoder-started",
+      "elapsedMs": 608916,
+      "details": "c2.android.aac.encoder\/11487549 audio\/mp4a-latm"
+    },
+    {
+      "event": "encoder-failure-progress",
+      "elapsedMs": 624379,
+      "details": "c2.android.aac.encoder\/11487549 audio\/mp4a-latm"
+    },
+    {
+      "event": "encoder-stop-request",
+      "elapsedMs": 624433,
+      "details": "c2.android.aac.encoder\/11487549 audio\/mp4a-latm"
+    },
+    {
+      "event": "encoder-release-request",
+      "elapsedMs": 624782,
+      "details": "c2.android.aac.encoder\/11487549 audio\/mp4a-latm"
+    },
+    {
+      "event": "encoder-released",
+      "elapsedMs": 624896,
+      "details": "c2.android.aac.encoder\/11487549 audio\/mp4a-latm"
+    }
+  ],
+  "cases": [],
+  "encoderFailure": {
+    "queuedInputs": 28,
+    "queuedFrames": 26880,
+    "inputEos": false,
+    "outputBuffers": 26,
+    "configPackets": 1,
+    "mediaPackets": 25,
+    "encodedBytes": 2136,
+    "outputEos": false,
+    "inputUnavailable": 0,
+    "outputUnavailable": 1,
+    "formatChanges": 1,
+    "operations": [
+      {
+        "name": "inputDequeue",
+        "totalNs": 2513997000,
+        "maxNs": 475159000,
+        "calls": 28,
+        "cpuTotalNs": 24248000,
+        "cpuSamples": 28
+      },
+      {
+        "name": "inputAcquire",
+        "totalNs": 5578000,
+        "maxNs": 1237000,
+        "calls": 28,
+        "cpuTotalNs": 8290000,
+        "cpuSamples": 28
+      },
+      {
+        "name": "pcmWrite",
+        "totalNs": 598093000,
+        "maxNs": 122412000,
+        "calls": 28,
+        "cpuTotalNs": 102898000,
+        "cpuSamples": 28
+      },
+      {
+        "name": "inputQueue",
+        "totalNs": 7235035000,
+        "maxNs": 729188000,
+        "calls": 28,
+        "cpuTotalNs": 42596000,
+        "cpuSamples": 28
+      },
+      {
+        "name": "outputDequeue",
+        "totalNs": 2270396000,
+        "maxNs": 307638000,
+        "calls": 28,
+        "cpuTotalNs": 25786000,
+        "cpuSamples": 28
+      },
+      {
+        "name": "packetCopy",
+        "totalNs": 6239000,
+        "maxNs": 2266000,
+        "calls": 26,
+        "cpuTotalNs": 0,
+        "cpuSamples": 26
+      },
+      {
+        "name": "outputRelease",
+        "totalNs": 2389718000,
+        "maxNs": 460745000,
+        "calls": 26,
+        "cpuTotalNs": 12505000,
+        "cpuSamples": 26
+      }
+    ],
+    "codec": "c2.android.aac.encoder\/11487549 audio\/mp4a-latm"
+  },
+  "passed": false,
+  "failure": "java.lang.IllegalStateException: Encoder timeout: c2.android.aac.encoder\n\tat org.androidcontrol.app.regression.RecorderMediaChecks.encode(RecorderMediaChecks.kt:197)\n\tat org.androidcontrol.app.regression.RecorderMediaChecks.run(RecorderMediaChecks.kt:105)\n\tat org.androidcontrol.app.regression.RecorderMediaInstrumentation.onStart(RecorderMediaInstrumentation.kt:53)\n\tat android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2594)\n",
+  "ccodecApplicationSnapshot": {
+    "status": "matched",
+    "paths": [
+      "\/system\/lib64\/libcodec2_client.so"
+    ],
+    "elapsedStartMs": 624935,
+    "elapsedEndMs": 630315
+  }
+}

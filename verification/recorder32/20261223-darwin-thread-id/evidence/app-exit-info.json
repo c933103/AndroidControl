@@ -1,0 +1,1 @@
+{"deviceOffset": "+0000", "observedThroughMs": 1797996434999, "package": "org.androidcontrol.app", "pid": 2390, "records": [{"package": "org.androidcontrol.app", "pid": 2390, "reason": 10, "reasonName": "USER REQUESTED", "status": 0, "subreason": 21, "timestampMs": 1797996426908}], "result": "matched", "startedMs": 1797996387385}
