@@ -12,6 +12,7 @@ jobs:
       matrix:
         guest-cpus: [1, 2]
         application: [manager, control]
+        trace: ["off", "on"]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -31,6 +32,8 @@ jobs:
           python3 tests/test-recorder-kvm-scoped-acl.py
           python3 tests/test-recorder-kvm-acl-observer.py
           python3 tests/test-recorder-kvm-access.py
+          python3 tests/recorder-kvm-trace.py --self-test
+          python3 tests/test-recorder-kvm-guest-trace.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -77,6 +80,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         env:
           RECORDER_DIAGNOSTIC_HOST_PRESSURE: '1'
+          RECORDER_KVM_TRACE_MODE: ${{ matrix.trace }}
           RECORDER_EMULATOR_COMPARISON: ${{ format('37.3.10-kvm{0}', matrix.guest-cpus) }}
         with:
           emulator-build: '16970787'
@@ -93,7 +97,7 @@ jobs:
           emulator-options: -accel on -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
           script: |
             python3 tests/recorder-kvm-scoped-acl.py media-entry
-            bash -c 'set +e; bash tests/run-recorder-media-checks.sh ${{ matrix.application }} integration ${{ matrix.guest-cpus }} kvm-control; result=$?; python3 tests/recorder-kvm-scoped-acl.py media-exit; observe_result=$?; if [ "$result" -ne 0 ]; then exit "$result"; fi; exit "$observe_result"'
+            bash -c 'set +e; python3 tests/recorder-kvm-trace.py ${{ matrix.trace }} -- bash tests/run-recorder-media-checks.sh ${{ matrix.application }} integration ${{ matrix.guest-cpus }} kvm-control; result=$?; python3 tests/recorder-kvm-scoped-acl.py media-exit; observe_result=$?; if [ "$result" -ne 0 ]; then exit "$result"; fi; exit "$observe_result"'
       - name: Restore and verify original ACL even after media failure
         if: always() && runner.environment == 'github-hosted'
         run: python3 tests/recorder-kvm-scoped-acl.py restore
@@ -111,6 +115,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: recorder-media-api-35-kvm-scoped-ubuntu24-${{ matrix.guest-cpus }}cpu-${{ matrix.application }}
+          name: recorder-media-api-35-kvm-scoped-ubuntu24-${{ matrix.guest-cpus }}cpu-${{ matrix.application }}-trace-${{ matrix.trace }}
           path: recorder-media-results
           if-no-files-found: warn

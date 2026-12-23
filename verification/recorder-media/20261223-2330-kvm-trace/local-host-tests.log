@@ -1,0 +1,26 @@
+KVM identity, clock and exact runner-splice controls passed
+29 behavior/scope controls and 32 exact matrix scope controls passed; only synthetic host replay
+PASS 22 scope and 20 preflight rejection controls
+PASS phase observation, exact changed ACL retention, replacement/unknown refusal; no widening or overwrite
+PASS success/idempotence, no-op, immediate failure rollback, device/ACL identity, journal and restored EACCES checks
+PASS fixed device and single-user command shape; no real privileged call
+PASS 8 independent restore/observer-stop guard negative controls
+PASS 17 workflow negative controls; original ordinary workflow untouched
+PASS paired event, exact mask, denial, live VM, identity and narrow cleanup controls
+PASS 14 observer filtering, ACL decoding, symlink and seat controls
+PASS bounded streaming observer lifecycle, ACL transition and exact event receipt
+PASS 17 lifecycle field filtering controls
+PASS KVM existing-access, version, denial, close and host controls
+PASS KVM preflight before build and no permission mutation/software fallback
+PASS numeric capability metadata and explicit standard-runner/no-mutation matrix
+PASS instrument arguments manager integration
+PASS instrument arguments control integration
+PASS instrument arguments manager decoder-only
+PASS instrument arguments control decoder-only
+PASS instrument arguments manager invalid
+PASS instrument arguments invalid integration
+PASS 2 scoped control selections and 60 negative scope/argument controls
+PASS isolated diagnostic application, mode, CPU and profile controls
+GNU bash, version 5.2.37(1)-release (x86_64-pc-linux-gnu)
+PASS 15 negative workflow controls
+PASS exact diagnostic selectors, pins and unchanged normal matrix
