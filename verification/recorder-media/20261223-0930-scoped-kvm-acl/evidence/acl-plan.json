@@ -1,0 +1,100 @@
+{
+  "positiveConditionalPlans": [
+    {
+      "control": 1,
+      "actualHost": {
+        "device": {
+          "character": true,
+          "gid": 993,
+          "major": 10,
+          "minor": 232,
+          "mode": 432,
+          "symlink": false,
+          "uid": 0
+        },
+        "effectiveUid": 1001,
+        "errno": 13,
+        "error": "kvm-access-unavailable",
+        "hostArch": "x86_64",
+        "hostSystem": "Linux",
+        "imageVersion": "20261129.29.1",
+        "logicalCpus": 4,
+        "supplementaryGroups": [
+          4,
+          100,
+          117,
+          999,
+          1001
+        ],
+        "toolsPresent": {
+          "getfacl": true,
+          "setfacl": true
+        },
+        "usable": false
+      },
+      "hypotheticalTrivialAcl": [
+        "user::rw-",
+        "group::rw-",
+        "other::---"
+      ],
+      "plan": {
+        "uid": 1001,
+        "device": "/dev/kvm",
+        "mode": "0660",
+        "namedUserAccess": "rw",
+        "preserveGroupAndOther": true,
+        "restoreExactAcl": true,
+        "noAutomaticExecution": true
+      }
+    },
+    {
+      "control": 2,
+      "actualHost": {
+        "device": {
+          "character": true,
+          "gid": 993,
+          "major": 10,
+          "minor": 232,
+          "mode": 432,
+          "symlink": false,
+          "uid": 0
+        },
+        "effectiveUid": 1001,
+        "errno": 13,
+        "error": "kvm-access-unavailable",
+        "hostArch": "x86_64",
+        "hostSystem": "Linux",
+        "imageVersion": "20261129.29.1",
+        "logicalCpus": 4,
+        "supplementaryGroups": [
+          4,
+          100,
+          116,
+          999,
+          1001
+        ],
+        "toolsPresent": {
+          "getfacl": true,
+          "setfacl": true
+        },
+        "usable": false
+      },
+      "hypotheticalTrivialAcl": [
+        "user::rw-",
+        "group::rw-",
+        "other::---"
+      ],
+      "plan": {
+        "uid": 1001,
+        "device": "/dev/kvm",
+        "mode": "0660",
+        "namedUserAccess": "rw",
+        "preserveGroupAndOther": true,
+        "restoreExactAcl": true,
+        "noAutomaticExecution": true
+      }
+    }
+  ],
+  "rejectedAndNoopChecks": 40,
+  "limitation": "Actual hosted initial ACL unknown; neither grant nor KVM open executed."
+}

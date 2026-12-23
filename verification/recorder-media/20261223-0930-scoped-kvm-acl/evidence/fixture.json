@@ -1,0 +1,76 @@
+[
+  {
+    "before": {
+      "acl": "user::rw-\ngroup::rw-\nother::---\n",
+      "mode": "0o660",
+      "uid": 1000,
+      "gid": 1000,
+      "xattr": null
+    },
+    "narrow_acl": {
+      "acl": "user::rw-\nuser:agent:rw-\ngroup::rw-\nmask::rw-\nother::---\n",
+      "mode": "0o660",
+      "uid": 1000,
+      "gid": 1000,
+      "xattr": "0200000001000600ffffffff02000600e803000004000600ffffffff10000600ffffffff20000000ffffffff"
+    },
+    "restored": {
+      "acl": "user::rw-\ngroup::rw-\nother::---\n",
+      "mode": "0o660",
+      "uid": 1000,
+      "gid": 1000,
+      "xattr": null
+    }
+  },
+  {
+    "before": {
+      "acl": "user::rw-\ngroup::rw-\nother::rw-\n",
+      "mode": "0o666",
+      "uid": 1000,
+      "gid": 1000,
+      "xattr": null
+    },
+    "refused": true,
+    "after": {
+      "acl": "user::rw-\ngroup::rw-\nother::rw-\n",
+      "mode": "0o666",
+      "uid": 1000,
+      "gid": 1000,
+      "xattr": null
+    }
+  },
+  {
+    "before": {
+      "acl": "user::rw-\ngroup::r--\nother::---\n",
+      "mode": "0o640",
+      "uid": 1000,
+      "gid": 1000,
+      "xattr": null
+    },
+    "refused": true,
+    "after": {
+      "acl": "user::rw-\ngroup::r--\nother::---\n",
+      "mode": "0o640",
+      "uid": 1000,
+      "gid": 1000,
+      "xattr": null
+    }
+  },
+  {
+    "before": {
+      "acl": "user::rw-\ngroup::---\nother::---\n",
+      "mode": "0o600",
+      "uid": 1000,
+      "gid": 1000,
+      "xattr": null
+    },
+    "refused": true,
+    "after": {
+      "acl": "user::rw-\ngroup::---\nother::---\n",
+      "mode": "0o600",
+      "uid": 1000,
+      "gid": 1000,
+      "xattr": null
+    }
+  }
+]

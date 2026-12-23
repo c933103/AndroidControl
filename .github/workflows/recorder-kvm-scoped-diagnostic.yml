@@ -1,0 +1,93 @@
+name: Recorder API35 scoped KVM access diagnostic
+on:
+  push:
+    branches: ['diagnostic/recorder32-kvm-scoped-acl']
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    if: github.repository == 'c933103/AndroidControl' && github.event_name == 'push' && github.ref == 'refs/heads/diagnostic/recorder32-kvm-scoped-acl'
+    strategy:
+      fail-fast: false
+      matrix:
+        guest-cpus: [1, 2]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      RECORDER_KVM_ACL_SCOPE: recorder32-standard-ubuntu24
+      RECORDER_KVM_ACL_CPU: ${{ matrix.guest-cpus }}
+    steps:
+      - name: Require disposable standard hosted VM
+        if: runner.environment != 'github-hosted'
+        run: exit 1
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - name: Verify diagnostic-only ACL policy and unmodified ordinary access probe
+        run: |
+          python3 tests/test-recorder-kvm-scoped-acl.py
+          python3 tests/test-recorder-kvm-access.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check bounded crash filter
+        run: |
+          python3 tests/test-recorder-host-resources.py
+          python3 tests/test-recorder-host-pressure.py
+          python3 tests/test-recorder-command-timing.py
+          python3 tests/test-recorder-ccodec-identity.py
+          python3 tests/test-recorder-self-maps.py
+          python3 tests/test-recorder-instrument-args.py
+          python3 tests/test-recorder-crash-filter.py
+          python3 tests/test-recorder-exit-info.py
+          python3 tests/test-recorder-acceleration.py
+          python3 tests/test-recorder-runtime-identity.py
+          python3 tests/test-recorder-kvm-access.py
+          python3 tests/test-recorder-anr-request.py
+      - name: Accept existing project Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Build unchanged debug signing configuration
+        run: ./gradlew --no-daemon -Pkotlin.compiler.execution.strategy=in-process -PrecorderMediaTests=true -PrecorderMediaControl=false :manager:assembleDebug :manager:assembleDebugAndroidTest
+      - name: Check target-only ANR thread selector
+        run: |
+          gradle_lib=$(find "$HOME/.gradle/wrapper/dists" -type d -path '*/gradle-8.14/lib' -print -quit)
+          python3 tests/recorder-anr-fixture/check.py --gradle-lib "$gradle_lib"
+          python3 tests/recorder-readiness-fixture/check.py --gradle-lib "$gradle_lib"
+          python3 tests/recorder-application-control-fixture/check.py --gradle-lib "$gradle_lib"
+      - name: Verify build JVMs exited and retain numeric host resources
+        run: python3 tests/recorder-host-resources.py
+      - name: Prepare verified single-runner device access (separate diagnostic only)
+        if: runner.environment == 'github-hosted'
+        run: python3 tests/recorder-kvm-scoped-acl.py setup
+      - name: Installed Android 15 synthetic media with pinned KVM and exact CPU count
+        if: runner.environment == 'github-hosted'
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          RECORDER_DIAGNOSTIC_HOST_PRESSURE: '1'
+          RECORDER_EMULATOR_COMPARISON: ${{ format('37.3.10-kvm{0}', matrix.guest-cpus) }}
+        with:
+          emulator-build: '16970787'
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          cores: ${{ matrix.guest-cpus }}
+          disable-linux-hw-accel: false
+          disable-animations: false
+          disable-spellchecker: false
+          enable-hw-keyboard: false
+          emulator-boot-timeout: 1200
+          pre-emulator-launch-script: python3 tests/check-recorder-kvm-access.py && python3 tests/check-recorder-acceleration.py 35 kvm
+          emulator-options: -accel on -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash tests/run-recorder-media-checks.sh manager integration ${{ matrix.guest-cpus }} kvm-control
+      - name: Restore and verify original ACL even after media failure
+        if: always() && runner.environment == 'github-hosted'
+        run: python3 tests/recorder-kvm-scoped-acl.py restore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recorder-media-api-35-kvm-scoped-ubuntu24-${{ matrix.guest-cpus }}cpu
+          path: recorder-media-results
+          if-no-files-found: warn

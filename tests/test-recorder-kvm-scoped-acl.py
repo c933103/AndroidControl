@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 AndroidControl contributors
+# SPDX-License-Identifier: Apache-2.0
+import copy, errno, importlib.util, json, os
+from pathlib import Path
+from unittest.mock import patch
+spec=importlib.util.spec_from_file_location("acl",Path(__file__).with_name("recorder-kvm-scoped-acl.py"))
+m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+BASE=m.BASE
+env=dict(GITHUB_ACTIONS="true",GITHUB_REPOSITORY="c933103/AndroidControl",GITHUB_EVENT_NAME="push",
+         GITHUB_REF=m.BRANCH,RUNNER_ENVIRONMENT="github-hosted",RUNNER_OS="Linux",ImageOS="ubuntu24",
+         RECORDER_KVM_ACL_CPU="1",RECORDER_KVM_ACL_SCOPE="recorder32-standard-ubuntu24",RUNNER_TEMP="/fixture")
+assert m.scoped(env) and m.scoped({**env,"RECORDER_KVM_ACL_CPU":"2"})
+scope_count=0
+for k in env:
+  for wrong in ("", "wrong"):
+    assert not m.scoped({**env,k:wrong});scope_count+=1
+assert not m.scoped({**env,"RUNNER_ENVIRONMENT":"self-hosted"})
+assert not m.scoped({**env,"GITHUB_EVENT_NAME":"pull_request"})
+host=dict(usable=False,hostSystem="Linux",hostArch="x86_64",logicalCpus=4,errno=13,
+          effectiveUid=1001,supplementaryGroups=[4,100,117,999,1001],
+          toolsPresent={"getfacl":True,"setfacl":True},
+          device=dict(character=True,symlink=False,mode=0o660,uid=0,gid=993,major=10,minor=232))
+assert m.plan(host,BASE) and not m.plan({**host,"usable":True},())
+def refuses(fn,expected=None):
+  try:fn()
+  except RuntimeError as e:
+    if expected: assert str(e)==expected,(str(e),expected)
+  else:raise AssertionError("unexpected success")
+count=0
+for k,v in [("hostSystem","Darwin"),("hostArch","aarch64"),("logicalCpus",1),("errno",errno.ENOENT),
+            ("effectiveUid",0),("effectiveUid","1001"),("toolsPresent",{}),("supplementaryGroups",[993])]:
+  refuses(lambda:m.plan({**host,k:v},BASE));count+=1
+for k,v in [("character",False),("symlink",True),("mode",0o666),("mode",0o640),("uid",1001),("gid",1001),("major",1),("minor",3)]:
+  h=copy.deepcopy(host);h["device"][k]=v;refuses(lambda:m.plan(h,BASE));count+=1
+for a in [(),("user::rw-","group::rw-","other::rw-"),m.expected_acl(1002),m.expected_acl(1001)]:
+  refuses(lambda:m.plan(host,a));count+=1
+print(f"PASS {scope_count+2} scope and {count} preflight rejection controls")
+class Fake:
+  def __init__(self,mode="ok",acl=BASE,already=False):
+    self.a=acl;self.d=[1,2,os.makedev(10,232),0,993,0o660];self.mode=mode;self.calls=[];self.already=already
+  def probe(self):
+    self.calls.append("probe")
+    if self.already or (self.a==m.expected_acl(1001) and self.mode!="ioctl-fails"):
+      h=copy.deepcopy(host);h.pop("errno");h.update(usable=True,kvmApiVersion=12);return h
+    return copy.deepcopy(host)
+  def device(self):return self.d.copy()
+  def acl(self):return self.a
+  def grant(self,uid):
+    assert uid==1001
+    self.calls.append("grant")
+    if self.mode=="grant-error": raise RuntimeError("command denied")
+    self.a=m.expected_acl(uid)
+    if self.mode=="partial-error": raise RuntimeError("command reported failure after mutation")
+    if self.mode=="wrong-acl":self.a=m.expected_acl(999)
+    if self.mode=="replace-device":self.d[1]=3
+  def remove(self):
+    self.calls.append("remove");self.a=BASE
+    if self.mode=="restore-error": self.a=m.expected_acl(999)
+def execute(f):
+  states=[]
+  def persist(s):assert not states;states.append(copy.deepcopy(s))
+  def update(s):states.append(copy.deepcopy(s))
+  try:return m.setup(f,persist,update),states,None
+  except RuntimeError as e:return None,states,str(e)
+f=Fake();st,j,e=execute(f);assert e is None and len(j)==2 and j[0]["after"] is None
+assert j[1]["after"]["usable"] and st["original_acl"]==list(BASE)
+assert f.a==m.expected_acl(1001)
+assert m.restore(f,st)["restoration"]=="verified" and f.a==BASE
+assert m.restore(f,st)["restoration"]=="already-original"
+f=Fake(already=True);st,j,e=execute(f);assert e is None and f.calls==["probe"]
+assert m.restore(f,st)["restoration"]=="no-change" and "grant" not in f.calls
+for mode in ("grant-error","partial-error","ioctl-fails"):
+  f=Fake(mode);st,j,e=execute(f)
+  assert e and len(j)==2 and f.a==BASE and j[-1]["immediate_rollback"]["restoration"] in ("already-original","verified")
+for mode in ("wrong-acl","replace-device"):
+  f=Fake(mode);st,j,e=execute(f)
+  assert e and "immediate_rollback_error" in j[-1] and "remove" not in f.calls
+f=Fake("restore-error");st,j,e=execute(f);assert not e
+refuses(lambda:m.restore(f,st),"original-ACL-not-restored")
+f=Fake();st,j,e=execute(f);assert not e
+for patch_state in ({"uid":1002},{"original_acl":[]},{"disposition":"unknown"}):
+  refuses(lambda:m.restore(f,{**st,**patch_state}),"invalid-recovery-journal")
+assert "remove" not in f.calls
+f=Fake();st,j,e=execute(f);assert not e
+f.already=True
+refuses(lambda:m.restore(f,st),"original-access-denial-not-restored")
+assert f.a==BASE
+# Simulate real journal writes to an ordinary temporary file; no device or sudo.
+import tempfile
+with tempfile.TemporaryDirectory() as d:
+  p=Path(d)/"journal.json"
+  m.write_json(p,{"stage":"before"},exclusive=True)
+  try:m.write_json(p,{"stage":"wrong"},exclusive=True)
+  except FileExistsError:pass
+  else:raise AssertionError("existing journal overwritten")
+  assert json.loads(p.read_text())=={"stage":"before"}
+  m.write_json(p,{"stage":"after"})
+  assert json.loads(p.read_text())=={"stage":"after"}
+  (Path(d)/"symlink").symlink_to(p)
+  try:m.write_json(Path(d)/"symlink",{"stage":"wrong"},exclusive=True)
+  except FileExistsError:pass
+  else:raise AssertionError("symlink followed")
+  assert json.loads(p.read_text())=={"stage":"after"}
+print("PASS success/idempotence, no-op, immediate failure rollback, device/ACL identity, journal and restored EACCES checks")
+# Verify exact command arguments using mocked subprocess; never execute a real command.
+b=m.Backend()
+with patch.object(m.os,"geteuid",return_value=1001), patch.object(b,"_call",return_value="\n".join(BASE)) as call:
+  assert b.acl()==BASE
+  call.assert_called_once_with(["/usr/bin/getfacl","-c","-n","-p","/dev/kvm"])
+  call.reset_mock();b.grant(1001);call.assert_called_once_with(["/usr/bin/sudo","-n","--","/usr/bin/setfacl","--no-mask","-m","u:1001:rw,m::rw","/dev/kvm"])
+  call.reset_mock();refuses(lambda:b.grant(1002),"invalid-specific-uid");call.assert_not_called()
+  b.remove();call.assert_called_once_with(["/usr/bin/sudo","-n","--","/usr/bin/setfacl","-b","/dev/kvm"])
+print("PASS fixed device and single-user command shape; no real privileged call")
+w=Path(__file__).parents[1]/".github/workflows/recorder-kvm-scoped-diagnostic.yml"
+text=w.read_text()
+def validate(s):
+  for literal in ("branches: ['diagnostic/recorder32-kvm-scoped-acl']","github.repository == 'c933103/AndroidControl'",
+    "github.event_name == 'push'","github.ref == '"+m.BRANCH+"'","guest-cpus: [1, 2]","runs-on: ubuntu-24.04",
+    "contents: read","if: runner.environment != 'github-hosted'","run: exit 1","if: always() && runner.environment == 'github-hosted'",
+    "emulator-build: '16970787'","api-level: 35","cores: ${{ matrix.guest-cpus }}","disable-linux-hw-accel: false",
+    "python3 tests/check-recorder-kvm-access.py && python3 tests/check-recorder-acceleration.py 35 kvm",
+    "bash tests/run-recorder-media-checks.sh manager integration ${{ matrix.guest-cpus }} kvm-control",
+    "RECORDER_EMULATOR_COMPARISON: ${{ format('37.3.10-kvm{0}', matrix.guest-cpus) }}",
+    "path: recorder-media-results"):
+    assert literal in s,literal
+  lines={line.strip() for line in s.splitlines()}
+  assert "runs-on: ubuntu-24.04" in lines and "guest-cpus: [1, 2]" in lines
+  assert "contents: read" in lines and "disable-linux-hw-accel: false" in lines
+  assert "emulator-build: '16970787'" in lines and "api-level: 35" in lines
+  pos=[s.index(x) for x in ("Build unchanged debug signing configuration","recorder-kvm-scoped-acl.py setup","uses: reactivecircus/android-emulator-runner@v2","recorder-kvm-scoped-acl.py restore","uses: actions/upload-artifact@v4")]
+  assert pos==sorted(pos)
+  assert "pull_request:" not in s and "workflow_dispatch:" not in s and "chmod" not in s and "udev" not in s
+  assert "tests/test-recorder-kvm-access.py" in s
+validate(text)
+mutations=[("guest-cpus: [1, 2]","guest-cpus: [2, 2]"),("ubuntu-24.04","ubuntu-24.04-large"),
+           ("contents: read","contents: write"),("emulator-build: '16970787'","emulator-build: '16970788'"),
+           ("api-level: 35","api-level: 34"),("disable-linux-hw-accel: false","disable-linux-hw-accel: true"),
+           ("if: always() && runner.environment == 'github-hosted'","if: success()"),
+           ("github.event_name == 'push'","github.event_name == 'pull_request'"),
+           ("kvm-control","decoder-only"),("recorder-kvm-scoped-acl.py restore","echo skip"),
+           ("path: recorder-media-results","path: ."),("runner.environment != 'github-hosted'","runner.environment == 'github-hosted'")]
+for before,after in mutations:
+  changed=text.replace(before,after,1);assert changed!=text
+  try:validate(changed)
+  except (AssertionError,ValueError):pass
+  else:raise AssertionError("unsafe workflow mutation accepted: "+before)
+print(f"PASS {len(mutations)} workflow negative controls; original ordinary workflow untouched")
