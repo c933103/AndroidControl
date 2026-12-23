@@ -1,0 +1,530 @@
+{
+  "run": 51462550986,
+  "head": "72d872787b6d8fa330226c7d40c26ba6e2c713e6",
+  "rows": [
+    {
+      "matrix": "1cpu-control-trace-off",
+      "passed": true,
+      "guestCpus": 1,
+      "cases": 11,
+      "duration_ms": 7778,
+      "restoration": "verified-after-observed-revocation",
+      "report_sha256": "e790e585057f0ae276433def9d180f56171869ef673e159c525af8090a84b89a",
+      "artifact_sha256": "281e05e8c68a80d1d62e17fa7acccdd941b8927df39320b15527ca9a07dce7fc",
+      "media_cases": [
+        {
+          "case": "aac-roundtrip-1",
+          "frames": 47104,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 30.228,
+          "decode_ms": 458.152,
+          "sha256": "2fdad7f60cc2dd95366187eee38bc6e4051ef6bbb8cc9634f4cacde09f2e6cba"
+        },
+        {
+          "case": "aac-roundtrip-2",
+          "frames": 47104,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 26.805,
+          "decode_ms": 492.151,
+          "sha256": "e1c0126fa338b406bc15dcfd6a50de5215fa60997dd98af7bc0322642e6c76f2"
+        },
+        {
+          "case": "opus-roundtrip-1",
+          "frames": 48648,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 23.592,
+          "decode_ms": 651.969,
+          "sha256": "d9444c1849275ddfb940ea4c3319cde4293c8d32b17296b37b38f4f0e906505b"
+        },
+        {
+          "case": "opus-roundtrip-2",
+          "frames": 48648,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 22.781,
+          "decode_ms": 563.04,
+          "sha256": "44fb3390851771b2d564b91edc96a6bf26b78363a7fbc81d478ef4b4ae64f1ac"
+        }
+      ],
+      "trace_allocation": []
+    },
+    {
+      "matrix": "1cpu-control-trace-on",
+      "passed": true,
+      "guestCpus": 1,
+      "cases": 11,
+      "duration_ms": 2700,
+      "restoration": "verified-after-observed-revocation",
+      "report_sha256": "e1bf78b071ee4c2a64514bf4a5e94643ce54adc6ccc5cf81fa951344c1959637",
+      "artifact_sha256": "b552fcd987194758a15671530ce8fbd528be93526ac8affa7c211fa34d781d63",
+      "media_cases": [
+        {
+          "case": "aac-roundtrip-1",
+          "frames": 47104,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 13.686,
+          "decode_ms": 164.995,
+          "sha256": "197f6f0dac33bd7f47b4581cdcdeefdd327f58eeeb0cbb61ac18c452d57ffac0"
+        },
+        {
+          "case": "aac-roundtrip-2",
+          "frames": 47104,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 6.11,
+          "decode_ms": 330.46,
+          "sha256": "197f6f0dac33bd7f47b4581cdcdeefdd327f58eeeb0cbb61ac18c452d57ffac0"
+        },
+        {
+          "case": "opus-roundtrip-1",
+          "frames": 48648,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 10.468,
+          "decode_ms": 265.129,
+          "sha256": "d9444c1849275ddfb940ea4c3319cde4293c8d32b17296b37b38f4f0e906505b"
+        },
+        {
+          "case": "opus-roundtrip-2",
+          "frames": 48648,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 14.976,
+          "decode_ms": 176.077,
+          "sha256": "44fb3390851771b2d564b91edc96a6bf26b78363a7fbc81d478ef4b4ae64f1ac"
+        }
+      ],
+      "trace_allocation": [
+        {
+          "case": "aac-roundtrip-1",
+          "tid": 2223,
+          "start_ns": 51602889565,
+          "end_ns": 51616575806,
+          "query": "INCLUDE PERFETTO MODULE android.binder;\nSELECT 'state' AS kind,s.state AS label,round(sum(min(s.ts+s.dur,51616575806)-max(s.ts,51602889565))/1e6,3) AS ms,count(*) AS n FROM thread_state s JOIN thread t USING(utid) WHERE s.dur>0 AND s.ts<51616575806 AND s.ts+s.dur>51602889565 AND t.tid=2223 GROUP BY s.state\nUNION ALL SELECT 'binder-server',coalesce(server_process,'unknown'),round(sum(client_dur)/1e6,3),count(*) FROM android_binder_txns WHERE client_tid=2223 AND client_ts>=51602889565 AND client_ts+client_dur<=51616575806 AND is_sync GROUP BY server_process;",
+          "csv": "\"kind\",\"label\",\"ms\",\"n\"\n\"state\",\"R\",0.016000,6\n\"state\",\"R+\",5.450000,8\n\"state\",\"Running\",0.371000,15\n\"state\",\"S\",7.850000,6\n\"binder-server\",\"/system/bin/mediaserver\",0.189000,8\n\"binder-server\",\"/system/bin/servicemanager\",0.135000,1\n"
+        },
+        {
+          "case": "aac-roundtrip-2",
+          "tid": 2223,
+          "start_ns": 51846275399,
+          "end_ns": 51852385603,
+          "query": "INCLUDE PERFETTO MODULE android.binder;\nSELECT 'state' AS kind,s.state AS label,round(sum(min(s.ts+s.dur,51852385603)-max(s.ts,51846275399))/1e6,3) AS ms,count(*) AS n FROM thread_state s JOIN thread t USING(utid) WHERE s.dur>0 AND s.ts<51852385603 AND s.ts+s.dur>51846275399 AND t.tid=2223 GROUP BY s.state\nUNION ALL SELECT 'binder-server',coalesce(server_process,'unknown'),round(sum(client_dur)/1e6,3),count(*) FROM android_binder_txns WHERE client_tid=2223 AND client_ts>=51846275399 AND client_ts+client_dur<=51852385603 AND is_sync GROUP BY server_process;",
+          "csv": "\"kind\",\"label\",\"ms\",\"n\"\n\"state\",\"R\",0.021000,12\n\"state\",\"R+\",0.065000,2\n\"state\",\"Running\",0.347000,15\n\"state\",\"S\",5.677000,12\n\"binder-server\",\"/system/bin/mediaserver\",0.108000,8\n\"binder-server\",\"/system/bin/servicemanager\",0.054000,1\n"
+        },
+        {
+          "case": "opus-roundtrip-1",
+          "tid": 2223,
+          "start_ns": 52795823853,
+          "end_ns": 52806291600,
+          "query": "INCLUDE PERFETTO MODULE android.binder;\nSELECT 'state' AS kind,s.state AS label,round(sum(min(s.ts+s.dur,52806291600)-max(s.ts,52795823853))/1e6,3) AS ms,count(*) AS n FROM thread_state s JOIN thread t USING(utid) WHERE s.dur>0 AND s.ts<52806291600 AND s.ts+s.dur>52795823853 AND t.tid=2223 GROUP BY s.state\nUNION ALL SELECT 'binder-server',coalesce(server_process,'unknown'),round(sum(client_dur)/1e6,3),count(*) FROM android_binder_txns WHERE client_tid=2223 AND client_ts>=52795823853 AND client_ts+client_dur<=52806291600 AND is_sync GROUP BY server_process;",
+          "csv": "\"kind\",\"label\",\"ms\",\"n\"\n\"state\",\"R\",0.014000,4\n\"state\",\"R+\",0.229000,8\n\"state\",\"Running\",0.344000,13\n\"state\",\"S\",9.880000,4\n\"binder-server\",\"/system/bin/mediaserver\",0.136000,8\n\"binder-server\",\"/system/bin/servicemanager\",0.059000,1\n"
+        },
+        {
+          "case": "opus-roundtrip-2",
+          "tid": 2223,
+          "start_ns": 53361278384,
+          "end_ns": 53376254061,
+          "query": "INCLUDE PERFETTO MODULE android.binder;\nSELECT 'state' AS kind,s.state AS label,round(sum(min(s.ts+s.dur,53376254061)-max(s.ts,53361278384))/1e6,3) AS ms,count(*) AS n FROM thread_state s JOIN thread t USING(utid) WHERE s.dur>0 AND s.ts<53376254061 AND s.ts+s.dur>53361278384 AND t.tid=2223 GROUP BY s.state\nUNION ALL SELECT 'binder-server',coalesce(server_process,'unknown'),round(sum(client_dur)/1e6,3),count(*) FROM android_binder_txns WHERE client_tid=2223 AND client_ts>=53361278384 AND client_ts+client_dur<=53376254061 AND is_sync GROUP BY server_process;",
+          "csv": "\"kind\",\"label\",\"ms\",\"n\"\n\"state\",\"R\",0.074000,4\n\"state\",\"R+\",8.695000,14\n\"state\",\"Running\",0.460000,19\n\"state\",\"S\",5.747000,4\n\"binder-server\",\"/system/bin/mediaserver\",5.538000,8\n\"binder-server\",\"/system/bin/servicemanager\",0.048000,1\n"
+        }
+      ]
+    },
+    {
+      "matrix": "1cpu-manager-trace-off",
+      "passed": true,
+      "guestCpus": 1,
+      "cases": 11,
+      "duration_ms": 6528,
+      "restoration": "verified-after-observed-revocation",
+      "report_sha256": "9d385c43712d3ec961f9155a021646ff24aff268714a41ddf913830608ade532",
+      "artifact_sha256": "67be90228d561d9eab2dfbfc07ff1e5e58dbd4e75b730b42179e52a21428386b",
+      "media_cases": [
+        {
+          "case": "aac-roundtrip-1",
+          "frames": 47104,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 30.634,
+          "decode_ms": 664.078,
+          "sha256": "86d8dd8f38895485de7fc5ad3e5324244d6c91b012daf98cc38468ddcaf8a3e7"
+        },
+        {
+          "case": "aac-roundtrip-2",
+          "frames": 47104,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 49.334,
+          "decode_ms": 557.253,
+          "sha256": "be0e9b3ff0586781d5f0bf6afdfd8dacf84977b6d6a04e0b9d02ef0529e00597"
+        },
+        {
+          "case": "opus-roundtrip-1",
+          "frames": 48648,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 9.994,
+          "decode_ms": 280.509,
+          "sha256": "d9444c1849275ddfb940ea4c3319cde4293c8d32b17296b37b38f4f0e906505b"
+        },
+        {
+          "case": "opus-roundtrip-2",
+          "frames": 48648,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 7.287,
+          "decode_ms": 961.769,
+          "sha256": "44fb3390851771b2d564b91edc96a6bf26b78363a7fbc81d478ef4b4ae64f1ac"
+        }
+      ],
+      "trace_allocation": []
+    },
+    {
+      "matrix": "1cpu-manager-trace-on",
+      "passed": true,
+      "guestCpus": 1,
+      "cases": 11,
+      "duration_ms": 6256,
+      "restoration": "verified-after-observed-revocation",
+      "report_sha256": "b2315f7cc64b802f00f7a1b74c93bb3af5c7a8b331ae9578e0f9c53ce9c419d5",
+      "artifact_sha256": "b454bcf1ccf93ab4c7fa0530004fa6465ac3efcfa6b41fad794b846ceca17463",
+      "media_cases": [
+        {
+          "case": "aac-roundtrip-1",
+          "frames": 47104,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 14.762,
+          "decode_ms": 320.911,
+          "sha256": "47b765c9b622dc58a144b8c3e3d4db364f37e6947f8f9f87ab5b8ca825cf0a42"
+        },
+        {
+          "case": "aac-roundtrip-2",
+          "frames": 47104,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 18.533,
+          "decode_ms": 390.533,
+          "sha256": "6ec158af97286ea0a24287e4d8081f9814d302c6a679e5d8be9e3e864bfbc355"
+        },
+        {
+          "case": "opus-roundtrip-1",
+          "frames": 48648,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 20.143,
+          "decode_ms": 732.519,
+          "sha256": "d9444c1849275ddfb940ea4c3319cde4293c8d32b17296b37b38f4f0e906505b"
+        },
+        {
+          "case": "opus-roundtrip-2",
+          "frames": 48648,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 13.388,
+          "decode_ms": 810.294,
+          "sha256": "44fb3390851771b2d564b91edc96a6bf26b78363a7fbc81d478ef4b4ae64f1ac"
+        }
+      ],
+      "trace_allocation": [
+        {
+          "case": "aac-roundtrip-1",
+          "tid": 2215,
+          "start_ns": 70675858236,
+          "end_ns": 70690620125,
+          "query": "INCLUDE PERFETTO MODULE android.binder;\nSELECT 'state' AS kind,s.state AS label,round(sum(min(s.ts+s.dur,70690620125)-max(s.ts,70675858236))/1e6,3) AS ms,count(*) AS n FROM thread_state s JOIN thread t USING(utid) WHERE s.dur>0 AND s.ts<70690620125 AND s.ts+s.dur>70675858236 AND t.tid=2215 GROUP BY s.state\nUNION ALL SELECT 'binder-server',coalesce(server_process,'unknown'),round(sum(client_dur)/1e6,3),count(*) FROM android_binder_txns WHERE client_tid=2215 AND client_ts>=70675858236 AND client_ts+client_dur<=70690620125 AND is_sync GROUP BY server_process;",
+          "csv": "\"kind\",\"label\",\"ms\",\"n\"\n\"state\",\"R\",0.054000,11\n\"state\",\"R+\",8.709000,2\n\"state\",\"Running\",0.501000,14\n\"state\",\"S\",5.498000,11\n\"binder-server\",\"/system/bin/mediaserver\",0.200000,8\n\"binder-server\",\"/system/bin/servicemanager\",0.290000,1\n"
+        },
+        {
+          "case": "aac-roundtrip-2",
+          "tid": 2215,
+          "start_ns": 71199324435,
+          "end_ns": 71217857586,
+          "query": "INCLUDE PERFETTO MODULE android.binder;\nSELECT 'state' AS kind,s.state AS label,round(sum(min(s.ts+s.dur,71217857586)-max(s.ts,71199324435))/1e6,3) AS ms,count(*) AS n FROM thread_state s JOIN thread t USING(utid) WHERE s.dur>0 AND s.ts<71217857586 AND s.ts+s.dur>71199324435 AND t.tid=2215 GROUP BY s.state\nUNION ALL SELECT 'binder-server',coalesce(server_process,'unknown'),round(sum(client_dur)/1e6,3),count(*) FROM android_binder_txns WHERE client_tid=2215 AND client_ts>=71199324435 AND client_ts+client_dur<=71217857586 AND is_sync GROUP BY server_process;",
+          "csv": "\"kind\",\"label\",\"ms\",\"n\"\n\"state\",\"R\",0.043000,10\n\"state\",\"R+\",1.838000,3\n\"state\",\"Running\",0.426000,14\n\"state\",\"S\",16.226000,10\n\"binder-server\",\"/system/bin/mediaserver\",1.698000,8\n\"binder-server\",\"/system/bin/servicemanager\",0.453000,1\n"
+        },
+        {
+          "case": "opus-roundtrip-1",
+          "tid": 2215,
+          "start_ns": 73273280474,
+          "end_ns": 73293423029,
+          "query": "INCLUDE PERFETTO MODULE android.binder;\nSELECT 'state' AS kind,s.state AS label,round(sum(min(s.ts+s.dur,73293423029)-max(s.ts,73273280474))/1e6,3) AS ms,count(*) AS n FROM thread_state s JOIN thread t USING(utid) WHERE s.dur>0 AND s.ts<73293423029 AND s.ts+s.dur>73273280474 AND t.tid=2215 GROUP BY s.state\nUNION ALL SELECT 'binder-server',coalesce(server_process,'unknown'),round(sum(client_dur)/1e6,3),count(*) FROM android_binder_txns WHERE client_tid=2215 AND client_ts>=73273280474 AND client_ts+client_dur<=73293423029 AND is_sync GROUP BY server_process;",
+          "csv": "\"kind\",\"label\",\"ms\",\"n\"\n\"state\",\"R\",2.729000,7\n\"state\",\"R+\",3.467000,6\n\"state\",\"Running\",0.455000,14\n\"state\",\"S\",13.492000,7\n\"binder-server\",\"/system/bin/mediaserver\",0.465000,8\n\"binder-server\",\"/system/bin/servicemanager\",3.108000,1\n"
+        },
+        {
+          "case": "opus-roundtrip-2",
+          "tid": 2215,
+          "start_ns": 74848777696,
+          "end_ns": 74862165800,
+          "query": "INCLUDE PERFETTO MODULE android.binder;\nSELECT 'state' AS kind,s.state AS label,round(sum(min(s.ts+s.dur,74862165800)-max(s.ts,74848777696))/1e6,3) AS ms,count(*) AS n FROM thread_state s JOIN thread t USING(utid) WHERE s.dur>0 AND s.ts<74862165800 AND s.ts+s.dur>74848777696 AND t.tid=2215 GROUP BY s.state\nUNION ALL SELECT 'binder-server',coalesce(server_process,'unknown'),round(sum(client_dur)/1e6,3),count(*) FROM android_binder_txns WHERE client_tid=2215 AND client_ts>=74848777696 AND client_ts+client_dur<=74862165800 AND is_sync GROUP BY server_process;",
+          "csv": "\"kind\",\"label\",\"ms\",\"n\"\n\"state\",\"R\",0.024000,7\n\"state\",\"R+\",1.645000,6\n\"state\",\"Running\",0.456000,14\n\"state\",\"S\",11.263000,7\n\"binder-server\",\"/system/bin/mediaserver\",0.664000,8\n\"binder-server\",\"/system/bin/servicemanager\",0.568000,1\n"
+        }
+      ]
+    },
+    {
+      "matrix": "2cpu-control-trace-off",
+      "passed": true,
+      "guestCpus": 2,
+      "cases": 11,
+      "duration_ms": 4713,
+      "restoration": "verified-after-observed-revocation",
+      "report_sha256": "9c8e08b1c37ac2fd4079efede19b797adc1fec697dd13baf7fcb64c1c013b9b0",
+      "artifact_sha256": "0d1b4c038cb904638da276bed5175553d097a69a964dcaaf643f5436b5dd9ce0",
+      "media_cases": [
+        {
+          "case": "aac-roundtrip-1",
+          "frames": 47104,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 40.101,
+          "decode_ms": 795.822,
+          "sha256": "47b765c9b622dc58a144b8c3e3d4db364f37e6947f8f9f87ab5b8ca825cf0a42"
+        },
+        {
+          "case": "aac-roundtrip-2",
+          "frames": 47104,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 58.409,
+          "decode_ms": 178.45,
+          "sha256": "6ec158af97286ea0a24287e4d8081f9814d302c6a679e5d8be9e3e864bfbc355"
+        },
+        {
+          "case": "opus-roundtrip-1",
+          "frames": 48648,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 16.259,
+          "decode_ms": 63.258,
+          "sha256": "d9444c1849275ddfb940ea4c3319cde4293c8d32b17296b37b38f4f0e906505b"
+        },
+        {
+          "case": "opus-roundtrip-2",
+          "frames": 48648,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 32.097,
+          "decode_ms": 255.756,
+          "sha256": "44fb3390851771b2d564b91edc96a6bf26b78363a7fbc81d478ef4b4ae64f1ac"
+        }
+      ],
+      "trace_allocation": []
+    },
+    {
+      "matrix": "2cpu-control-trace-on",
+      "passed": true,
+      "guestCpus": 2,
+      "cases": 11,
+      "duration_ms": 3299,
+      "restoration": "verified-after-observed-revocation",
+      "report_sha256": "d2c22809e14d19a853dafb99f79924679a42b5ba2bcb99b937783681ddf90fd0",
+      "artifact_sha256": "8cada866ac1f55d41d6bba9018015d546d8f22e2f40f02e98d138294bbd2f989",
+      "media_cases": [
+        {
+          "case": "aac-roundtrip-1",
+          "frames": 47104,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 69.326,
+          "decode_ms": 224.224,
+          "sha256": "f025232dc4eb35b324fd6fb88ee2a6b5099fa45829cfe277a3c67a831db4cacd"
+        },
+        {
+          "case": "aac-roundtrip-2",
+          "frames": 47104,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 17.05,
+          "decode_ms": 214.387,
+          "sha256": "f025232dc4eb35b324fd6fb88ee2a6b5099fa45829cfe277a3c67a831db4cacd"
+        },
+        {
+          "case": "opus-roundtrip-1",
+          "frames": 48648,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 12.675,
+          "decode_ms": 116.418,
+          "sha256": "d9444c1849275ddfb940ea4c3319cde4293c8d32b17296b37b38f4f0e906505b"
+        },
+        {
+          "case": "opus-roundtrip-2",
+          "frames": 48648,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 13.675,
+          "decode_ms": 86.728,
+          "sha256": "44fb3390851771b2d564b91edc96a6bf26b78363a7fbc81d478ef4b4ae64f1ac"
+        }
+      ],
+      "trace_allocation": [
+        {
+          "case": "aac-roundtrip-1",
+          "tid": 2542,
+          "start_ns": 41356158935,
+          "end_ns": 41425485122,
+          "query": "INCLUDE PERFETTO MODULE android.binder;\nSELECT 'state' AS kind,s.state AS label,round(sum(min(s.ts+s.dur,41425485122)-max(s.ts,41356158935))/1e6,3) AS ms,count(*) AS n FROM thread_state s JOIN thread t USING(utid) WHERE s.dur>0 AND s.ts<41425485122 AND s.ts+s.dur>41356158935 AND t.tid=2542 GROUP BY s.state\nUNION ALL SELECT 'binder-server',coalesce(server_process,'unknown'),round(sum(client_dur)/1e6,3),count(*) FROM android_binder_txns WHERE client_tid=2542 AND client_ts>=41356158935 AND client_ts+client_dur<=41425485122 AND is_sync GROUP BY server_process;",
+          "csv": "\"kind\",\"label\",\"ms\",\"n\"\n\"state\",\"R\",0.102000,13\n\"state\",\"Running\",0.364000,14\n\"state\",\"S\",68.860000,13\n\"binder-server\",\"/system/bin/mediaserver\",0.224000,8\n\"binder-server\",\"/system/bin/servicemanager\",0.656000,1\n"
+        },
+        {
+          "case": "aac-roundtrip-2",
+          "tid": 2542,
+          "start_ns": 41738165332,
+          "end_ns": 41755214899,
+          "query": "INCLUDE PERFETTO MODULE android.binder;\nSELECT 'state' AS kind,s.state AS label,round(sum(min(s.ts+s.dur,41755214899)-max(s.ts,41738165332))/1e6,3) AS ms,count(*) AS n FROM thread_state s JOIN thread t USING(utid) WHERE s.dur>0 AND s.ts<41755214899 AND s.ts+s.dur>41738165332 AND t.tid=2542 GROUP BY s.state\nUNION ALL SELECT 'binder-server',coalesce(server_process,'unknown'),round(sum(client_dur)/1e6,3),count(*) FROM android_binder_txns WHERE client_tid=2542 AND client_ts>=41738165332 AND client_ts+client_dur<=41755214899 AND is_sync GROUP BY server_process;",
+          "csv": "\"kind\",\"label\",\"ms\",\"n\"\n\"state\",\"R\",0.081000,12\n\"state\",\"R+\",0.033000,1\n\"state\",\"Running\",0.324000,14\n\"state\",\"S\",16.612000,12\n\"binder-server\",\"/system/bin/mediaserver\",0.189000,8\n\"binder-server\",\"/system/bin/servicemanager\",0.037000,1\n"
+        },
+        {
+          "case": "opus-roundtrip-1",
+          "tid": 2542,
+          "start_ns": 43492179999,
+          "end_ns": 43504855457,
+          "query": "INCLUDE PERFETTO MODULE android.binder;\nSELECT 'state' AS kind,s.state AS label,round(sum(min(s.ts+s.dur,43504855457)-max(s.ts,43492179999))/1e6,3) AS ms,count(*) AS n FROM thread_state s JOIN thread t USING(utid) WHERE s.dur>0 AND s.ts<43504855457 AND s.ts+s.dur>43492179999 AND t.tid=2542 GROUP BY s.state\nUNION ALL SELECT 'binder-server',coalesce(server_process,'unknown'),round(sum(client_dur)/1e6,3),count(*) FROM android_binder_txns WHERE client_tid=2542 AND client_ts>=43492179999 AND client_ts+client_dur<=43504855457 AND is_sync GROUP BY server_process;",
+          "csv": "\"kind\",\"label\",\"ms\",\"n\"\n\"state\",\"R\",0.008000,2\n\"state\",\"R+\",1.768000,12\n\"state\",\"Running\",0.318000,15\n\"state\",\"S\",10.582000,2\n\"binder-server\",\"/system/bin/mediaserver\",0.582000,8\n\"binder-server\",\"/system/bin/servicemanager\",0.145000,1\n"
+        },
+        {
+          "case": "opus-roundtrip-2",
+          "tid": 2542,
+          "start_ns": 43770382260,
+          "end_ns": 43784057166,
+          "query": "INCLUDE PERFETTO MODULE android.binder;\nSELECT 'state' AS kind,s.state AS label,round(sum(min(s.ts+s.dur,43784057166)-max(s.ts,43770382260))/1e6,3) AS ms,count(*) AS n FROM thread_state s JOIN thread t USING(utid) WHERE s.dur>0 AND s.ts<43784057166 AND s.ts+s.dur>43770382260 AND t.tid=2542 GROUP BY s.state\nUNION ALL SELECT 'binder-server',coalesce(server_process,'unknown'),round(sum(client_dur)/1e6,3),count(*) FROM android_binder_txns WHERE client_tid=2542 AND client_ts>=43770382260 AND client_ts+client_dur<=43784057166 AND is_sync GROUP BY server_process;",
+          "csv": "\"kind\",\"label\",\"ms\",\"n\"\n\"state\",\"R\",0.436000,4\n\"state\",\"R+\",4.293000,10\n\"state\",\"Running\",0.413000,15\n\"state\",\"S\",8.533000,4\n\"binder-server\",\"/system/bin/mediaserver\",0.429000,8\n\"binder-server\",\"/system/bin/servicemanager\",0.042000,1\n"
+        }
+      ]
+    },
+    {
+      "matrix": "2cpu-manager-trace-off",
+      "passed": true,
+      "guestCpus": 2,
+      "cases": 11,
+      "duration_ms": 1703,
+      "restoration": "verified-after-observed-revocation",
+      "report_sha256": "5181ff69d8e5b70e2f0897406ab60a09bc563c2830fd96d87ffcadb343f8cdc2",
+      "artifact_sha256": "5127ba5efecd3cb5b0b8aaf3d137fb1430fee0224e9b2d7ef5cf6948087279c9",
+      "media_cases": [
+        {
+          "case": "aac-roundtrip-1",
+          "frames": 47104,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 50.969,
+          "decode_ms": 352.073,
+          "sha256": "7b814b00e38dadf283af69073435f3884e1f568d8ce7c775f27a1ae278403f5e"
+        },
+        {
+          "case": "aac-roundtrip-2",
+          "frames": 47104,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 13.102,
+          "decode_ms": 92.336,
+          "sha256": "f662dbf526f415fd403c98a4f5ca11066028ba42e454b9dc56912734e5dd499d"
+        },
+        {
+          "case": "opus-roundtrip-1",
+          "frames": 48648,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 11.538,
+          "decode_ms": 39.194,
+          "sha256": "d9444c1849275ddfb940ea4c3319cde4293c8d32b17296b37b38f4f0e906505b"
+        },
+        {
+          "case": "opus-roundtrip-2",
+          "frames": 48648,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 10.414,
+          "decode_ms": 46.257,
+          "sha256": "44fb3390851771b2d564b91edc96a6bf26b78363a7fbc81d478ef4b4ae64f1ac"
+        }
+      ],
+      "trace_allocation": []
+    },
+    {
+      "matrix": "2cpu-manager-trace-on",
+      "passed": true,
+      "guestCpus": 2,
+      "cases": 11,
+      "duration_ms": 3063,
+      "restoration": "verified-after-observed-revocation",
+      "report_sha256": "8577c6bda38fcc9061f48b55d21870d0bf7fae98243c6a4ece54ffd1c60f394e",
+      "artifact_sha256": "0432f9dc305c6a6509e8472356502d6f31a4f567baa02187e6a2bc823e4912e9",
+      "media_cases": [
+        {
+          "case": "aac-roundtrip-1",
+          "frames": 47104,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 40.744,
+          "decode_ms": 335.187,
+          "sha256": "a029fd7029fc2498a7cd6d4843acc048ab850dfd1a70d9d3a2096927913e8d5d"
+        },
+        {
+          "case": "aac-roundtrip-2",
+          "frames": 47104,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 10.45,
+          "decode_ms": 203.536,
+          "sha256": "8629a9c7d59681fdebf443d3bf0f9bacf53df23816f1d224224d36a88946ce16"
+        },
+        {
+          "case": "opus-roundtrip-1",
+          "frames": 48648,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 9.144,
+          "decode_ms": 66.42,
+          "sha256": "d9444c1849275ddfb940ea4c3319cde4293c8d32b17296b37b38f4f0e906505b"
+        },
+        {
+          "case": "opus-roundtrip-2",
+          "frames": 48648,
+          "input_eos": true,
+          "output_eos": true,
+          "create_ms": 31.561,
+          "decode_ms": 89.605,
+          "sha256": "44fb3390851771b2d564b91edc96a6bf26b78363a7fbc81d478ef4b4ae64f1ac"
+        }
+      ],
+      "trace_allocation": [
+        {
+          "case": "aac-roundtrip-1",
+          "tid": 2785,
+          "start_ns": 56247898279,
+          "end_ns": 56288642462,
+          "query": "INCLUDE PERFETTO MODULE android.binder;\nSELECT 'state' AS kind,s.state AS label,round(sum(min(s.ts+s.dur,56288642462)-max(s.ts,56247898279))/1e6,3) AS ms,count(*) AS n FROM thread_state s JOIN thread t USING(utid) WHERE s.dur>0 AND s.ts<56288642462 AND s.ts+s.dur>56247898279 AND t.tid=2785 GROUP BY s.state\nUNION ALL SELECT 'binder-server',coalesce(server_process,'unknown'),round(sum(client_dur)/1e6,3),count(*) FROM android_binder_txns WHERE client_tid=2785 AND client_ts>=56247898279 AND client_ts+client_dur<=56288642462 AND is_sync GROUP BY server_process;",
+          "csv": "\"kind\",\"label\",\"ms\",\"n\"\n\"state\",\"R\",0.211000,7\n\"state\",\"R+\",5.423000,6\n\"state\",\"Running\",0.487000,14\n\"state\",\"S\",34.623000,7\n\"binder-server\",\"/system/bin/mediaserver\",0.751000,8\n\"binder-server\",\"/system/bin/servicemanager\",0.065000,1\n"
+        },
+        {
+          "case": "aac-roundtrip-2",
+          "tid": 2785,
+          "start_ns": 56889491323,
+          "end_ns": 56899941356,
+          "query": "INCLUDE PERFETTO MODULE android.binder;\nSELECT 'state' AS kind,s.state AS label,round(sum(min(s.ts+s.dur,56899941356)-max(s.ts,56889491323))/1e6,3) AS ms,count(*) AS n FROM thread_state s JOIN thread t USING(utid) WHERE s.dur>0 AND s.ts<56899941356 AND s.ts+s.dur>56889491323 AND t.tid=2785 GROUP BY s.state\nUNION ALL SELECT 'binder-server',coalesce(server_process,'unknown'),round(sum(client_dur)/1e6,3),count(*) FROM android_binder_txns WHERE client_tid=2785 AND client_ts>=56889491323 AND client_ts+client_dur<=56899941356 AND is_sync GROUP BY server_process;",
+          "csv": "\"kind\",\"label\",\"ms\",\"n\"\n\"state\",\"R\",0.078000,5\n\"state\",\"R+\",2.609000,7\n\"state\",\"Running\",0.507000,13\n\"state\",\"S\",7.255000,5\n\"binder-server\",\"/system/bin/mediaserver\",1.945000,8\n\"binder-server\",\"/system/bin/servicemanager\",0.640000,1\n"
+        },
+        {
+          "case": "opus-roundtrip-1",
+          "tid": 2785,
+          "start_ns": 57761596706,
+          "end_ns": 57770740902,
+          "query": "INCLUDE PERFETTO MODULE android.binder;\nSELECT 'state' AS kind,s.state AS label,round(sum(min(s.ts+s.dur,57770740902)-max(s.ts,57761596706))/1e6,3) AS ms,count(*) AS n FROM thread_state s JOIN thread t USING(utid) WHERE s.dur>0 AND s.ts<57770740902 AND s.ts+s.dur>57761596706 AND t.tid=2785 GROUP BY s.state\nUNION ALL SELECT 'binder-server',coalesce(server_process,'unknown'),round(sum(client_dur)/1e6,3),count(*) FROM android_binder_txns WHERE client_tid=2785 AND client_ts>=57761596706 AND client_ts+client_dur<=57770740902 AND is_sync GROUP BY server_process;",
+          "csv": "\"kind\",\"label\",\"ms\",\"n\"\n\"state\",\"R\",0.240000,7\n\"state\",\"R+\",0.129000,5\n\"state\",\"Running\",0.642000,13\n\"state\",\"S\",8.133000,7\n\"binder-server\",\"/system/bin/mediaserver\",0.658000,8\n\"binder-server\",\"/system/bin/servicemanager\",0.073000,1\n"
+        },
+        {
+          "case": "opus-roundtrip-2",
+          "tid": 2785,
+          "start_ns": 58009870218,
+          "end_ns": 58041431304,
+          "query": "INCLUDE PERFETTO MODULE android.binder;\nSELECT 'state' AS kind,s.state AS label,round(sum(min(s.ts+s.dur,58041431304)-max(s.ts,58009870218))/1e6,3) AS ms,count(*) AS n FROM thread_state s JOIN thread t USING(utid) WHERE s.dur>0 AND s.ts<58041431304 AND s.ts+s.dur>58009870218 AND t.tid=2785 GROUP BY s.state\nUNION ALL SELECT 'binder-server',coalesce(server_process,'unknown'),round(sum(client_dur)/1e6,3),count(*) FROM android_binder_txns WHERE client_tid=2785 AND client_ts>=58009870218 AND client_ts+client_dur<=58041431304 AND is_sync GROUP BY server_process;",
+          "csv": "\"kind\",\"label\",\"ms\",\"n\"\n\"state\",\"R\",1.205000,12\n\"state\",\"R+\",1.153000,4\n\"state\",\"Running\",0.933000,17\n\"state\",\"S\",28.271000,10\n\"binder-server\",\"/system/bin/mediaserver\",11.265000,8\n\"binder-server\",\"/system/bin/servicemanager\",0.785000,1\n"
+        }
+      ]
+    }
+  ]
+}

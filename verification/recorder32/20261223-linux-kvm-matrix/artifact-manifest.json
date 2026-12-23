@@ -1,0 +1,58 @@
+[
+  {
+    "id": 17718590381,
+    "name": "recorder-media-api-35-kvm-scoped-ubuntu24-1cpu-manager-trace-on",
+    "size": 2035345,
+    "digest": "sha256:b454bcf1ccf93ab4c7fa0530004fa6465ac3efcfa6b41fad794b846ceca17463",
+    "head": "72d872787b6d8fa330226c7d40c26ba6e2c713e6"
+  },
+  {
+    "id": 17718290143,
+    "name": "recorder-media-api-35-kvm-scoped-ubuntu24-2cpu-manager-trace-off",
+    "size": 23060,
+    "digest": "sha256:5127ba5efecd3cb5b0b8aaf3d137fb1430fee0224e9b2d7ef5cf6948087279c9",
+    "head": "72d872787b6d8fa330226c7d40c26ba6e2c713e6"
+  },
+  {
+    "id": 17718285320,
+    "name": "recorder-media-api-35-kvm-scoped-ubuntu24-2cpu-control-trace-off",
+    "size": 23418,
+    "digest": "sha256:0d1b4c038cb904638da276bed5175553d097a69a964dcaaf643f5436b5dd9ce0",
+    "head": "72d872787b6d8fa330226c7d40c26ba6e2c713e6"
+  },
+  {
+    "id": 17718276162,
+    "name": "recorder-media-api-35-kvm-scoped-ubuntu24-2cpu-manager-trace-on",
+    "size": 1943529,
+    "digest": "sha256:0432f9dc305c6a6509e8472356502d6f31a4f567baa02187e6a2bc823e4912e9",
+    "head": "72d872787b6d8fa330226c7d40c26ba6e2c713e6"
+  },
+  {
+    "id": 17717945870,
+    "name": "recorder-media-api-35-kvm-scoped-ubuntu24-1cpu-control-trace-on",
+    "size": 1487620,
+    "digest": "sha256:b552fcd987194758a15671530ce8fbd528be93526ac8affa7c211fa34d781d63",
+    "head": "72d872787b6d8fa330226c7d40c26ba6e2c713e6"
+  },
+  {
+    "id": 17717916270,
+    "name": "recorder-media-api-35-kvm-scoped-ubuntu24-1cpu-control-trace-off",
+    "size": 23679,
+    "digest": "sha256:281e05e8c68a80d1d62e17fa7acccdd941b8927df39320b15527ca9a07dce7fc",
+    "head": "72d872787b6d8fa330226c7d40c26ba6e2c713e6"
+  },
+  {
+    "id": 17717731412,
+    "name": "recorder-media-api-35-kvm-scoped-ubuntu24-1cpu-manager-trace-off",
+    "size": 23484,
+    "digest": "sha256:67be90228d561d9eab2dfbfc07ff1e5e58dbd4e75b730b42179e52a21428386b",
+    "head": "72d872787b6d8fa330226c7d40c26ba6e2c713e6"
+  },
+  {
+    "id": 17717352419,
+    "name": "recorder-media-api-35-kvm-scoped-ubuntu24-2cpu-control-trace-on",
+    "size": 2227650,
+    "digest": "sha256:8cada866ac1f55d41d6bba9018015d546d8f22e2f40f02e98d138294bbd2f989",
+    "head": "72d872787b6d8fa330226c7d40c26ba6e2c713e6"
+  }
+]
