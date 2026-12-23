@@ -1,0 +1,79 @@
+{
+  "acceleration": {
+    "capabilityOutput": "accel:\n0\nHypervisor.Framework OS X Version 26.7\naccel",
+    "hostArch": "x86_64",
+    "hostSystem": "Darwin",
+    "hypervisor": "hvf",
+    "requestedApi": "35",
+    "requestedMode": "on",
+    "required": true,
+    "returncode": 0,
+    "usable": true
+  },
+  "entryCount": 6,
+  "identity": {
+    "complete": true,
+    "errors": [],
+    "guest": {
+      "ro.build.fingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+      "ro.build.version.incremental": "12960925",
+      "ro.build.version.sdk": "35",
+      "ro.product.cpu.abi": "x86_64"
+    },
+    "guestOnlineCpus": 1,
+    "packages": {
+      "emulator": {
+        "revision": "37.3.10"
+      },
+      "systemImage": {
+        "revision": "9"
+      }
+    },
+    "schema": 1,
+    "scope": "synthetic emulator identity only"
+  },
+  "installWitness": {
+    "failedPhase": "test-install",
+    "installExitCode": 1,
+    "linesObserved": 6,
+    "logExitCode": 0,
+    "logStatus": "observed",
+    "matches": {
+      "integrityVerification": 3,
+      "targetPackage": 0,
+      "verificationResponse": 0,
+      "verificationTimeout": 3
+    },
+    "maxLogLines": 200,
+    "mediaStarted": false,
+    "schema": 1,
+    "scope": "bounded synthetic emulator system log counts only"
+  },
+  "installs": {
+    "app-install": {
+      "cpuTicksDelta": {
+        "idle": 9768,
+        "nice": 0,
+        "system": 3788,
+        "user": 725
+      },
+      "elapsedSeconds": 35.898385807,
+      "exit": 0,
+      "hostIdleFraction": 0.6839857152860443,
+      "samples": 36
+    },
+    "test-install": {
+      "cpuTicksDelta": {
+        "idle": 10089,
+        "nice": 0,
+        "system": 4488,
+        "user": 1363
+      },
+      "elapsedSeconds": 40.09828394,
+      "exit": 1,
+      "hostIdleFraction": 0.6329360100376411,
+      "samples": 39
+    }
+  },
+  "zipSha256": "320d5cd5b6408a873af03d597666251e87c6a8322e12e9c020fac19695b76709"
+}

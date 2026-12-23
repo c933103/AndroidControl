@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Diagnostic-only, bounded numeric host CPU samples during the unchanged recorder command."""
 import argparse
+import importlib.util
 import ctypes
 import json
 import os
@@ -62,7 +63,7 @@ def sample(reader, phase):
     return record
 
 def run(command, output, reader_factory=host_counter_reader, interval=INTERVAL_SECONDS,
-        max_samples=MAX_SAMPLES):
+        max_samples=MAX_SAMPLES, hvf_reader=None):
     report = {'schema': 1, 'scope': 'ephemeral host aggregate CPU counters; not guest scheduling',
               'hostSystem': platform.system(), 'hostArch': platform.machine(),
               'logicalCpus': os.cpu_count(), 'samplePeriodSeconds': interval,
@@ -73,7 +74,15 @@ def run(command, output, reader_factory=host_counter_reader, interval=INTERVAL_S
         report['counterSource'] = 'unavailable'
         def reader():
             raise OSError('counter unavailable')
-    report['samples'].append(sample(reader, 'before'))
+    def capture(phase):
+        record = sample(reader, phase)
+        if hvf_reader is not None:
+            try:
+                record['hvfThread'] = hvf_reader()
+            except (OSError, ValueError, TypeError, IndexError):
+                record['hvfThread'] = {'status':'probe-unavailable'}
+        return record
+    report['samples'].append(capture('before'))
     # No timing, command arguments, exit status, or acceptance changes.
     child = subprocess.Popen(command)
     try:
@@ -82,11 +91,11 @@ def run(command, output, reader_factory=host_counter_reader, interval=INTERVAL_S
                 child.wait(timeout=interval)
                 break
             except subprocess.TimeoutExpired:
-                report['samples'].append(sample(reader, 'running'))
+                report['samples'].append(capture('running'))
         returncode = child.wait()
     finally:
         # Record even a child failure. Never replace its code with telemetry success.
-        report['samples'].append(sample(reader, 'after'))
+        report['samples'].append(capture('after'))
         report['commandExitCode'] = child.poll()
         try:
             output.parent.mkdir(parents=True, exist_ok=True)
@@ -104,7 +113,15 @@ def main():
     command = args.command[1:] if args.command[:1] == ['--'] else args.command
     if not command:
         parser.error('command required')
-    return run(command, args.out)
+    probe = os.environ.get('RECORDER_HVF_PROBE')
+    hvf_reader = None
+    if probe:
+        spec = importlib.util.spec_from_file_location('hvfpressure', Path(__file__).with_name('recorder-hvf-pressure.py'))
+        hvf = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(hvf)
+        read = hvf.make_reader(probe, requested=os.environ.get('ANDROID_SERIAL'))
+        hvf_reader = lambda: hvf.sample(read)
+    return run(command, args.out, hvf_reader=hvf_reader)
 
 if __name__ == '__main__':
     raise SystemExit(main())

@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 AndroidControl contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Read-only host vCPU attribution for one synthetic Android emulator."""
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import subprocess
+import time
+
+SERIAL = re.compile(r'emulator-([0-9]{4,5})\Z')
+STATUSES = {'identity-unavailable', 'thread-list-unavailable', 'ambiguous',
+            'identity-changed', 'named-hvf-thread-unavailable', 'unsupported-host'}
+
+def parse_pid(text):
+    ids = text.splitlines()
+    if len(ids) != 1 or not re.fullmatch(r'[1-9][0-9]{0,9}', ids[0]):
+        return None
+    value = int(ids[0])
+    return value if 2 <= value <= 2147483647 else None
+
+def parse_serial(text, requested):
+    devices = [line.split() for line in text.splitlines()[1:] if line.strip()]
+    # Never inspect another device or pick from multiple emulators implicitly.
+    if requested:
+        rows = [r for r in devices if r and r[0] == requested]
+    else:
+        rows = devices
+    if len(rows) != 1 or len(rows[0]) < 2 or rows[0][1] != 'device':
+        return None
+    match = SERIAL.fullmatch(rows[0][0])
+    if not match:
+        return None
+    port = int(match.group(1))
+    return port if 1024 <= port <= 65534 and port % 2 == 0 else None
+
+def number(x, minimum=0, maximum=2**64-1):
+    return type(x) is int and minimum <= x <= maximum
+
+def sanitize(data, pid):
+    if not isinstance(data, dict):
+        return {'status':'invalid-probe-output'}
+    status = data.get('status')
+    if isinstance(status,str) and status in STATUSES:
+        return {'status':status}
+    if status != 'observed' or data.get('pid') != pid:
+        return {'status':'invalid-probe-output'}
+    fields = ('startSeconds','startMicros','unreadableThreads')
+    threads = data.get('threads')
+    if (not all(number(data.get(k)) for k in fields) or
+        data['startMicros'] >= 1000000 or data['unreadableThreads'] > 256 or
+        not isinstance(threads, list) or not 1 <= len(threads) <= 64):
+        return {'status':'invalid-probe-output'}
+    seen_cpu, seen_tid, clean = set(), set(), []
+    for t in threads:
+        if not isinstance(t, dict):
+            return {'status':'invalid-probe-output'}
+        limits = {'cpu':(0,63), 'threadId':(1,2**64-1), 'userTimeNs':(0,2**64-1),
+                  'systemTimeNs':(0,2**64-1), 'runState':(0,2**31-1)}
+        if (not all(number(t.get(k),*bounds) for k,bounds in limits.items()) or
+            t['cpu'] in seen_cpu or t['threadId'] in seen_tid):
+            return {'status':'invalid-probe-output'}
+        seen_cpu.add(t['cpu']); seen_tid.add(t['threadId'])
+        clean.append({k:t[k] for k in limits})
+    return {'status':'observed','pid':pid,**{k:data[k] for k in fields},'threads':clean}
+
+def make_reader(probe, runner=subprocess.run, requested=None):
+    def unavailable(status):
+        return lambda: {'status':status}
+    if not probe or not Path(probe).is_file():
+        return unavailable('probe-unavailable')
+    if platform.system() != 'Darwin':
+        return unavailable('unsupported-host')
+    try:
+        d = runner(['adb','devices'],capture_output=True,text=True,timeout=2)
+        port = parse_serial(d.stdout,requested) if d.returncode == 0 else None
+        if port is None:
+            return unavailable('emulator-identity-unavailable')
+        p = runner(['lsof','-nP','-iTCP:'+str(port),'-sTCP:LISTEN','-t'],
+                   capture_output=True,text=True,timeout=2)
+        pid = parse_pid(p.stdout) if p.returncode == 0 else None
+        if pid is None:
+            return unavailable('emulator-listener-unavailable')
+    except (OSError,subprocess.TimeoutExpired,UnicodeError):
+        return unavailable('emulator-identity-unavailable')
+    expected_start = None
+    def read():
+        nonlocal expected_start
+        try:
+            p = runner([str(probe),str(pid)],capture_output=True,text=True,timeout=.20)
+            if p.returncode != 0 or len(p.stdout) > 16000:
+                return {'status':'probe-failed'}
+            data = sanitize(json.loads(p.stdout),pid)
+            if data['status'] == 'observed':
+                identity = (data['startSeconds'],data['startMicros'])
+                if expected_start is not None and expected_start != identity:
+                    return {'status':'identity-changed'}
+                expected_start = identity
+            return data
+        except (OSError,ValueError,UnicodeError,subprocess.TimeoutExpired):
+            return {'status':'probe-unavailable'}
+    return read
+
+def sample(reader):
+    start=time.monotonic_ns()
+    result=reader()
+    return {'hostMonotonicNs':start,'sampleDurationNs':time.monotonic_ns()-start,**result}
