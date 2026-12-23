@@ -1,0 +1,100 @@
+name: Recorder HVF guest Binder scheduling trace (diagnostic)
+on:
+  push:
+    branches: [diagnostic/recorder32-hvf-guest-trace-20261223]
+permissions:
+  contents: read
+jobs:
+  installed-media:
+    if: github.repository == 'c933103/AndroidControl' && github.event_name == 'push' && github.ref == 'refs/heads/diagnostic/recorder32-hvf-guest-trace-20261223'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {api: 33, application: manager, trace: "on"}
+          - {api: 35, application: control, trace: "on"}
+          - {api: 35, application: control, trace: "off"}
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - name: Use only the existing disposable GitHub-hosted runner
+        if: runner.environment != 'github-hosted'
+        run: exit 2
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 2
+      - name: Verify exact baseline and diagnostic-only additions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 1ef4725758969b49317392c237e8e0d9d56c858f
+          diff -u <(printf '%s\n' .github/workflows/recorder-hvf-trace.yml tests/recorder-hvf-trace.py tests/recorder-guest-trace.py tests/test-recorder-guest-trace.py verification/recorder32/20261223-2130-guest-trace/README.md | sort) <(git diff --name-only HEAD^ HEAD | sort)
+          test "$(git hash-object tests/run-recorder-media-checks.sh)" = d258aa4fb65ce6b0144517829fd5b517f01acb97
+          test "$(git hash-object tests/recorder-runtime-identity.py)" = e461abc11b09721b14cae28a4f8757c28eb62627
+          python3 tests/recorder-hvf-trace.py --self-test
+          python3 tests/recorder-guest-trace.py --self-test
+          python3 tests/test-recorder-guest-trace.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check existing bounded test controls
+        run: |
+          python3 tests/test-recorder-host-resources.py
+          python3 tests/test-recorder-host-pressure.py
+          python3 tests/test-recorder-command-timing.py
+          python3 tests/test-recorder-ccodec-identity.py
+          python3 tests/test-recorder-self-maps.py
+          python3 tests/test-recorder-instrument-args.py
+          python3 tests/test-recorder-crash-filter.py
+          python3 tests/test-recorder-exit-info.py
+          python3 tests/test-recorder-acceleration.py
+          python3 tests/test-recorder-runtime-identity.py
+          python3 tests/test-recorder-kvm-access.py
+          python3 tests/test-recorder-anr-request.py
+      - name: Accept existing project Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Build unchanged debug signing configuration
+        run: ./gradlew --no-daemon -Pkotlin.compiler.execution.strategy=in-process -PrecorderMediaTests=true -PrecorderMediaControl=${{ matrix.application == 'control' }} :manager:assembleDebug :manager:assembleDebugAndroidTest
+      - name: Check target-only ANR thread selector
+        run: |
+          gradle_lib=$(find "$HOME/.gradle/wrapper/dists" -type d -path '*/gradle-8.14/lib' -print -quit)
+          python3 tests/recorder-anr-fixture/check.py --gradle-lib "$gradle_lib"
+          python3 tests/recorder-readiness-fixture/check.py --gradle-lib "$gradle_lib"
+          python3 tests/recorder-application-control-fixture/check.py --gradle-lib "$gradle_lib"
+      - name: Verify build JVMs exited and retain numeric host resources
+        run: python3 tests/recorder-host-resources.py
+      - name: Qualify existing native HVF thread witness
+        shell: bash
+        run: |
+          python3 tests/test-recorder-hvf-pressure.py
+          probe="$RUNNER_TEMP/recorder-hvf-thread-probe"
+          clang -std=c11 -Wall -Wextra -Werror tests/recorder-hvf-thread-probe.c -o "$probe"
+          "$probe" --self-test
+          echo "RECORDER_HVF_PROBE=$probe" >> "$GITHUB_ENV"
+      - name: Run matched installed synthetic media with unchanged gate
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          RECORDER_DIAGNOSTIC_HOST_PRESSURE: '1'
+        with:
+          emulator-build: '16970787'
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          cores: 2
+          disable-linux-hw-accel: true
+          disable-animations: false
+          disable-spellchecker: false
+          enable-hw-keyboard: false
+          emulator-boot-timeout: 1200
+          pre-emulator-launch-script: python3 tests/check-recorder-acceleration.py ${{ matrix.api }}
+          emulator-options: -accel on -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: python3 tests/recorder-hvf-trace.py run ${{ matrix.api }} ${{ matrix.application }} ${{ matrix.trace }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recorder-hvf-trace-api-${{ matrix.api }}-${{ matrix.application }}-${{ matrix.trace }}-${{ github.sha }}
+          path: recorder-media-results
+          if-no-files-found: warn
