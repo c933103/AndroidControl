@@ -1,0 +1,297 @@
+[
+  {
+    "id": 17698252417,
+    "mode": "manager-33",
+    "identity": {
+      "schema": 1,
+      "complete": true,
+      "scope": "synthetic emulator identity only",
+      "packages": {
+        "emulator": {
+          "revision": "37.3.10"
+        },
+        "systemImage": {
+          "revision": "17"
+        }
+      },
+      "guest": {
+        "ro.build.fingerprint": "google/sdk_gphone64_x86_64/emu64x:13/TE1A.240213.009/12342917:userdebug/dev-keys",
+        "ro.build.version.incremental": "12342917",
+        "ro.build.version.sdk": "33",
+        "ro.product.cpu.abi": "x86_64"
+      },
+      "errors": [],
+      "guestOnlineCpus": 1,
+      "emulator_version_verified": true
+    },
+    "nonceMatches": true,
+    "passed": true,
+    "cases": [
+      "aac-roundtrip-1",
+      "aac-roundtrip-2",
+      "aac-truncated",
+      "aac-empty",
+      "aac-mismatch",
+      "opus-roundtrip-1",
+      "opus-roundtrip-2",
+      "opus-truncated",
+      "opus-empty",
+      "opus-mismatch",
+      "aac-unseekable-output-rejected"
+    ],
+    "encoderWallMs": 2645,
+    "clockIntersectionWidthMs": 73.43074,
+    "intervals": 1,
+    "hostBusyMedianPercent": 42.17687074829932,
+    "anonymousTopThreadMedianOneCorePercent": 101.3963534979648,
+    "anonymousSlots": [
+      26
+    ],
+    "encoderFailure": null,
+    "originalExit": 0,
+    "buildDaemonsAbsent": true,
+    "sourceHashes": {
+      "report.json": "41ba6632c3270917c88337f6e3df178a56436d47d2e669ee387255ecade2cb19",
+      "matched-clock-anchors.json": "3dd9de611f0e7d2d3f6366054887310041044f10dc52407dc81aa3bc7efe697f",
+      "host-pressure.json": "c4972333307ee62db25f46bd33145c918daf692bb5e1befe0c257cb1fefc6227",
+      "instrumentation.txt": "3bc46c108c4558fd20c8baa1e09286db48cbbd2a4bb20f2281b7525637afbbcb",
+      "matched-pinned-identity.json": "cd152b4139fe18e68c370ea4360c723d8702d8621ac8849ee19d50983e2eb84a"
+    }
+  },
+  {
+    "id": 17698886926,
+    "mode": "control-35",
+    "identity": {
+      "schema": 1,
+      "complete": true,
+      "scope": "synthetic emulator identity only",
+      "packages": {
+        "emulator": {
+          "revision": "37.3.10"
+        },
+        "systemImage": {
+          "revision": "9"
+        }
+      },
+      "guest": {
+        "ro.build.fingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+        "ro.build.version.incremental": "12960925",
+        "ro.build.version.sdk": "35",
+        "ro.product.cpu.abi": "x86_64"
+      },
+      "errors": [],
+      "guestOnlineCpus": 1,
+      "emulator_version_verified": true
+    },
+    "nonceMatches": true,
+    "passed": false,
+    "cases": [],
+    "encoderWallMs": 15342,
+    "clockIntersectionWidthMs": 97.268419,
+    "intervals": 13,
+    "hostBusyMedianPercent": 29.776674937965264,
+    "anonymousTopThreadMedianOneCorePercent": 98.58870123696815,
+    "anonymousSlots": [
+      26
+    ],
+    "encoderFailure": {
+      "queuedInputs": 38,
+      "queuedFrames": 36480,
+      "inputEos": false,
+      "outputBuffers": 36,
+      "configPackets": 1,
+      "mediaPackets": 35,
+      "encodedBytes": 2989,
+      "outputEos": false,
+      "inputUnavailable": 0,
+      "outputUnavailable": 1,
+      "formatChanges": 1,
+      "operations": [
+        {
+          "name": "inputDequeue",
+          "totalNs": 2310830000,
+          "maxNs": 202328000,
+          "calls": 38,
+          "cpuTotalNs": 23954000,
+          "cpuSamples": 38
+        },
+        {
+          "name": "inputAcquire",
+          "totalNs": 5233000,
+          "maxNs": 266000,
+          "calls": 38,
+          "cpuTotalNs": 3600000,
+          "cpuSamples": 38
+        },
+        {
+          "name": "pcmWrite",
+          "totalNs": 381409000,
+          "maxNs": 79237000,
+          "calls": 38,
+          "cpuTotalNs": 83800000,
+          "cpuSamples": 38
+        },
+        {
+          "name": "inputQueue",
+          "totalNs": 7041262000,
+          "maxNs": 453495000,
+          "calls": 38,
+          "cpuTotalNs": 39360000,
+          "cpuSamples": 38
+        },
+        {
+          "name": "outputDequeue",
+          "totalNs": 2602925000,
+          "maxNs": 189830000,
+          "calls": 38,
+          "cpuTotalNs": 16382000,
+          "cpuSamples": 38
+        },
+        {
+          "name": "packetCopy",
+          "totalNs": 6726000,
+          "maxNs": 1681000,
+          "calls": 36,
+          "cpuTotalNs": 0,
+          "cpuSamples": 36
+        },
+        {
+          "name": "outputRelease",
+          "totalNs": 2672685000,
+          "maxNs": 284501000,
+          "calls": 36,
+          "cpuTotalNs": 5377000,
+          "cpuSamples": 36
+        }
+      ],
+      "codec": "c2.android.aac.encoder/262667833 audio/mp4a-latm"
+    },
+    "originalExit": 1,
+    "buildDaemonsAbsent": true,
+    "sourceHashes": {
+      "report.json": "806f7ac28c8828bd64d3aa99905568fcff8951f59546c6c21d24782fe641e417",
+      "matched-clock-anchors.json": "4a113c3a60b63a72d9f7458483bfec2cd5234be9f1ef37cfcee14823a5ee66f4",
+      "host-pressure.json": "d6432c7f37f5ef6f750364b1374bf664b383f19c08f7ab88c276e7d8a39f9002",
+      "instrumentation.txt": "eaef27c02d6b995250a00a5f165d9279607224954968c9f55545c754962f71db",
+      "matched-pinned-identity.json": "e2268af5c36ece924726ca748db45df358f14c4f9ced1e4415357b3472d8ef15"
+    }
+  },
+  {
+    "id": 17698971056,
+    "mode": "manager-35",
+    "identity": {
+      "schema": 1,
+      "complete": true,
+      "scope": "synthetic emulator identity only",
+      "packages": {
+        "emulator": {
+          "revision": "37.3.10"
+        },
+        "systemImage": {
+          "revision": "9"
+        }
+      },
+      "guest": {
+        "ro.build.fingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+        "ro.build.version.incremental": "12960925",
+        "ro.build.version.sdk": "35",
+        "ro.product.cpu.abi": "x86_64"
+      },
+      "errors": [],
+      "guestOnlineCpus": 1,
+      "emulator_version_verified": true
+    },
+    "nonceMatches": true,
+    "passed": false,
+    "cases": [],
+    "encoderWallMs": 15681,
+    "clockIntersectionWidthMs": 57.677563,
+    "intervals": 13,
+    "hostBusyMedianPercent": 28.67469879518072,
+    "anonymousTopThreadMedianOneCorePercent": 98.98558468106107,
+    "anonymousSlots": [
+      26
+    ],
+    "encoderFailure": {
+      "queuedInputs": 34,
+      "queuedFrames": 32640,
+      "inputEos": false,
+      "outputBuffers": 32,
+      "configPackets": 1,
+      "mediaPackets": 31,
+      "encodedBytes": 2648,
+      "outputEos": false,
+      "inputUnavailable": 0,
+      "outputUnavailable": 1,
+      "formatChanges": 1,
+      "operations": [
+        {
+          "name": "inputDequeue",
+          "totalNs": 2458999000,
+          "maxNs": 343168000,
+          "calls": 34,
+          "cpuTotalNs": 34291000,
+          "cpuSamples": 34
+        },
+        {
+          "name": "inputAcquire",
+          "totalNs": 32449000,
+          "maxNs": 28075000,
+          "calls": 34,
+          "cpuTotalNs": 12267000,
+          "cpuSamples": 34
+        },
+        {
+          "name": "pcmWrite",
+          "totalNs": 441683000,
+          "maxNs": 163313000,
+          "calls": 34,
+          "cpuTotalNs": 81048000,
+          "cpuSamples": 34
+        },
+        {
+          "name": "inputQueue",
+          "totalNs": 7997933000,
+          "maxNs": 720684000,
+          "calls": 34,
+          "cpuTotalNs": 18246000,
+          "cpuSamples": 34
+        },
+        {
+          "name": "outputDequeue",
+          "totalNs": 2180214000,
+          "maxNs": 262196000,
+          "calls": 34,
+          "cpuTotalNs": 8634000,
+          "cpuSamples": 34
+        },
+        {
+          "name": "packetCopy",
+          "totalNs": 33409000,
+          "maxNs": 27509000,
+          "calls": 32,
+          "cpuTotalNs": 12330000,
+          "cpuSamples": 32
+        },
+        {
+          "name": "outputRelease",
+          "totalNs": 1974103000,
+          "maxNs": 255337000,
+          "calls": 32,
+          "cpuTotalNs": 35027000,
+          "cpuSamples": 32
+        }
+      ],
+      "codec": "c2.android.aac.encoder/19391205 audio/mp4a-latm"
+    },
+    "originalExit": 1,
+    "buildDaemonsAbsent": true,
+    "sourceHashes": {
+      "report.json": "89a643c294b0a44bdbbe541f24f76063b1dfaac8c12ffad06b2981f937699aef",
+      "matched-clock-anchors.json": "60017d6bed364b28c21116d6ec00a0d6e00218f84729ac268fac6e499b1904f9",
+      "host-pressure.json": "498e42f73b1c5b72cdbdcc4865fb538bba9944dc41ad8653bbd9ddde63327834",
+      "instrumentation.txt": "1d470a19b9f480d6b1c5746359b6dbfe0b7d35287910ac3b7c2de2d759760399",
+      "matched-pinned-identity.json": "e2268af5c36ece924726ca748db45df358f14c4f9ced1e4415357b3472d8ef15"
+    }
+  }
+]
