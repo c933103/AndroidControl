@@ -1,0 +1,44 @@
+[
+  {
+    "id": 17137240418,
+    "name": "recorder-media-api-35",
+    "digest": "sha256:9cc445d777f9b472cbaac6e9a172d082cb56c4a9bc2450c30558ac05a9d37b8b",
+    "head": "6f5d142ecfe6601a9f8f587c696be4cef63143f7"
+  },
+  {
+    "id": 17136621239,
+    "name": "recorder-media-api-35-application-control",
+    "digest": "sha256:660e81c264aab6819bc79c65bc67a27c7dee73f9460ab07e21a2ba236967eae1",
+    "head": "6f5d142ecfe6601a9f8f587c696be4cef63143f7"
+  },
+  {
+    "id": 17134954108,
+    "name": "recorder-media-api-33",
+    "digest": "sha256:e42729fbd7639fec40ba2f5a13b26a460909f09ca65cf42c4694c645e8a4025a",
+    "head": "6f5d142ecfe6601a9f8f587c696be4cef63143f7"
+  },
+  {
+    "id": 17682225888,
+    "name": "recorder-media-api-35-kvm-scoped-ubuntu24-2cpu-control",
+    "digest": "sha256:89f549ee7911222da309f50c73b28e6f9b8bd52feb32be4d3cd24bfb715661e4",
+    "head": "8839e3218753795db9e9efafb43cef577fa51338"
+  },
+  {
+    "id": 17680957789,
+    "name": "recorder-media-api-35-kvm-scoped-ubuntu24-1cpu-manager",
+    "digest": "sha256:722f1a2b6d47d18b11e681e5134f89977d7996e61384923ab534901163aa0885",
+    "head": "8839e3218753795db9e9efafb43cef577fa51338"
+  },
+  {
+    "id": 17680658265,
+    "name": "recorder-media-api-35-kvm-scoped-ubuntu24-1cpu-control",
+    "digest": "sha256:57f022a409642e4fce132cbcecc2da9fa54b56902e2f184808304f9216c1fe1f",
+    "head": "8839e3218753795db9e9efafb43cef577fa51338"
+  },
+  {
+    "id": 17679824028,
+    "name": "recorder-media-api-35-kvm-scoped-ubuntu24-2cpu-manager",
+    "digest": "sha256:bf5b76ff064c31628f6f36f56b2ada6912544e857b9622457e28da61567a30ec",
+    "head": "8839e3218753795db9e9efafb43cef577fa51338"
+  }
+]

@@ -1,0 +1,44 @@
+[
+  {
+    "path": "README.md",
+    "bytes": 3832,
+    "sha256": "10af72191a186d9212207a56e78abe418131ca7a6d21eef3420329ae1873c6c2",
+    "gitBlob": "39e52744e7c3f963dc3d8fb028daa4bc6c034120"
+  },
+  {
+    "path": "SHA256SUMS",
+    "bytes": 500,
+    "sha256": "45b657c4e957b60b4f15139b916304062aa7155367b9061b24b0824aed411416",
+    "gitBlob": "3d1d18e2e2113aed3f5e32ed3a1355142b808b1a"
+  },
+  {
+    "path": "artifact-metadata.json",
+    "bytes": 1646,
+    "sha256": "fbc79b22d41b1d3fa4ad38ce05162e9af8386644144ee95ebe3cffdeb5d85cd9",
+    "gitBlob": "412506ba78e357d5ea8c3ec5f7f1e978346337e1"
+  },
+  {
+    "path": "compare.py",
+    "bytes": 3576,
+    "sha256": "b5df56748abf97c0d570ae1cf041e371fb83c42950cfb1cf6f537195130ec67a",
+    "gitBlob": "5b87c3b7c16a9f46c0b70442a92c29a7ae662aee"
+  },
+  {
+    "path": "comparison.json",
+    "bytes": 11028,
+    "sha256": "4eadd33f4c59692fd4716ba45f11a5eac28afb415fc3efffed1a7ec5be38ce4d",
+    "gitBlob": "6007a2db8b88d66b63a823dcbb2a80054849fd50"
+  },
+  {
+    "path": "media-checks-source.diff",
+    "bytes": 1940,
+    "sha256": "e7db7a7a409a69951ac905c1adbb3de8138d8280c75d3ff9d7f15585d80f77d5",
+    "gitBlob": "ed0fbd48428e84d28e28aee8b6e1b816447d84f2"
+  },
+  {
+    "path": "runner-source.diff",
+    "bytes": 5544,
+    "sha256": "d2ddd71b76e509c7697287bea5ec9b1f6ba097275568c50b004116acdbea82c1",
+    "gitBlob": "5350816eb97ad2c0088db8d2e49bcc52ed9d3378"
+  }
+]
