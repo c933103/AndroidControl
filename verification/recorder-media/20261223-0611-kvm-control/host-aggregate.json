@@ -1,0 +1,75 @@
+{
+  "source": {
+    "artifactId": 17630733852,
+    "runId": 51253188726,
+    "jobId": 158317274965,
+    "sha256": "ef8dcf197da6a369eeeb69ccf4101e602a8aaf1acee5f71d6b9ba03d57313ba7"
+  },
+  "runtime": {
+    "emulator": "37.3.10",
+    "image": "9",
+    "guestCpus": 1,
+    "api": "35"
+  },
+  "samples": 61,
+  "sampleStatuses": {
+    "baseline": 2,
+    "observed": 58,
+    "unavailable": 1
+  },
+  "topOneCoreFraction": {
+    "median": 0.9876084068812854,
+    "minimum": 0.947773105038645,
+    "maximum": 0.9957476136426987,
+    "medianShareAnonymousCpu": 0.9396549363130019
+  },
+  "allocationWindow": [
+    {
+      "index": 40,
+      "relativeStartMs": -204.5,
+      "relativeEndMs": 947.5,
+      "status": "observed"
+    },
+    {
+      "index": 41,
+      "relativeStartMs": 947.5,
+      "relativeEndMs": 1959.5,
+      "status": "unavailable"
+    },
+    {
+      "index": 42,
+      "relativeStartMs": 1959.5,
+      "relativeEndMs": 3211.7,
+      "status": "baseline"
+    },
+    {
+      "index": 43,
+      "relativeStartMs": 3211.7,
+      "relativeEndMs": 4320.5,
+      "status": "observed"
+    },
+    {
+      "index": 44,
+      "relativeStartMs": 4320.5,
+      "relativeEndMs": 5404.7,
+      "status": "observed"
+    },
+    {
+      "index": 45,
+      "relativeStartMs": 5404.7,
+      "relativeEndMs": 6474.9,
+      "status": "observed"
+    }
+  ],
+  "codecEventsRelativeMs": {
+    "allocate": 0.0,
+    "created": 3498.0,
+    "watchdog": 3539.0,
+    "initializedError": 4958.0,
+    "configureReleased": 5972.0
+  },
+  "cases": 0,
+  "queuedInputs": 0,
+  "passed": false,
+  "scope": "Anonymous dominant thread not identified as vCPU; missing measurement during allocation; not causal proof."
+}

@@ -1,0 +1,42 @@
+{
+  "tests/recorder-workflow-matrix.py": {
+    "baseBlob": "dac6482d854de0c27c91361c17a41f82f505d310",
+    "candidateBlob": "ca65b3daf3450ed27178e4073da4bee0426bb156",
+    "candidateSha256": "82ad6967c508d1c43bdae79be26f7b0bbe0bef120396d8af06cc2da2df8b6a4a"
+  },
+  "tests/test-recorder-instrument-args.py": {
+    "baseBlob": "a22a89af8ba6f9237d4e240971b44a1808dc537b",
+    "candidateBlob": "3597120cc681ec15497752c40869cbc1aec1ae83",
+    "candidateSha256": "2bf3d21144a29e896726f460573b24342e76ec74411624905ecc809815db736e"
+  },
+  "tests/test-recorder-kvm-access.py": {
+    "baseBlob": "cbb93cffad520c7da5d5a2047aba9aa3c7ba118d",
+    "candidateBlob": "99f21e83bb02632a2fc84ea755ec8cacb70be2ad",
+    "candidateSha256": "3384d2cb34470b232922b9820a932be70354138d10750322c3d8de0e547db892"
+  },
+  "tests/run-recorder-media-checks.sh": {
+    "baseBlob": "c67a60f91dacb8e9780aad45884eb9ad265d1331",
+    "candidateBlob": "d0488b92ae5fb9a66785900a7c421ea6afc083c3",
+    "candidateSha256": "02b0136a43b724fd3f4bbaf703e675156aae6723ac626f389bb93b0142f3a08a"
+  },
+  "tests/recorder-runtime-identity.py": {
+    "baseBlob": "788ad03b1009b15f3fa9dadf00d6f446654903a8",
+    "candidateBlob": "e461abc11b09721b14cae28a4f8757c28eb62627",
+    "candidateSha256": "f46746cb16676e94fd5d901e19745fcb4732e07a1a02b720b9f4d03d549919ea"
+  },
+  "tests/test-recorder-acceleration.py": {
+    "baseBlob": "83a68d476155880870034b325b1eb0ea31e2a798",
+    "candidateBlob": "87f2225c4ce18dc42a26f35b7d0d7faa6c2df3d2",
+    "candidateSha256": "ab759f6e475dce67f5ffa4b9f414a4db5653e5e6fd1fe9390b09cad7e143657d"
+  },
+  "tests/test-recorder-runtime-identity.py": {
+    "baseBlob": "eec7592d8cc97d3da0c2e7817e62acb09d01bcba",
+    "candidateBlob": "3448ee3638a18f3eface8f2d93e506a3c3a0eefa",
+    "candidateSha256": "46df5ffbd4d122d6be65af7350c47e373bbb792c625e85a9e894ea5ff465a0bc"
+  },
+  ".github/workflows/recorder-media.yml": {
+    "baseBlob": "ad3fec6fd4c5a0db017855c680b1d0ffb4fe7e97",
+    "candidateBlob": "3280ef1f40c4d1462ece5e522bc0393628ab4034",
+    "candidateSha256": "70c2d07110276af21c4b997aa24ca9750672e3f06ee482a0d279e0c0c7961f8a"
+  }
+}

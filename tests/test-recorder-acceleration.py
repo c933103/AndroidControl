@@ -30,8 +30,8 @@ import tempfile
 from unittest.mock import patch
 
 gate = Path(__file__).with_name('run-recorder-media-checks.sh').read_text().split("<<'ACCEL'\n", 1)[1].split('\nACCEL', 1)[0]
-def allowed_for(installed_sdk, mode='integration'):
-    with patch.object(m.sys, 'argv', ['gate', installed_sdk, mode]):
+def allowed_for(installed_sdk, mode='integration', control=''):
+    with patch.object(m.sys, 'argv', ['gate', installed_sdk, mode, control]):
         try:
             exec(gate, {})
         except (AssertionError, FileNotFoundError, json.JSONDecodeError):
@@ -84,6 +84,10 @@ with tempfile.TemporaryDirectory() as directory:
             probe.return_value = type('Result', (), dict(returncode=0, stdout=b'accel:\n0\nKVM usable\naccel\n'))()
             assert m.main() == 0
         assert allowed_for('35', 'decoder-only') and not allowed_for('35') and not allowed_for('33', 'decoder-only')
+        assert allowed_for('35', 'integration', 'kvm-control')
+        assert not allowed_for('33', 'integration', 'kvm-control')
+        assert not allowed_for('35', 'decoder-only', 'kvm-control')
+        assert not allowed_for('35', 'integration', 'unknown')
         print('PASS isolated API35 KVM receipt and wrong-lane controls')
         for malformed in (None, '{'):
             path.unlink(missing_ok=True)

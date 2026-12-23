@@ -75,7 +75,11 @@ COMPARISON_GUESTS = {
 
 def verify_comparison(report, sdk_root, api, run=subprocess.run, profile='37.2.12'):
     image, incremental, fingerprint, cpus = COMPARISON_GUESTS[api]
-    if profile == '37.2.12-kvm2' and api == '35':
+    version, build = '37.2.12', '16428233'
+    if profile in ('37.3.10-kvm1', '37.3.10-kvm2') and api == '35':
+        version, build = '37.3.10', '16970787'
+        cpus = int(profile[-1])
+    elif profile == '37.2.12-kvm2' and api == '35':
         cpus = 2  # Explicit resource comparison, not the old one-core HVF baseline.
     elif profile != '37.2.12':
         report['errors'].append('unsupported comparison profile')
@@ -83,7 +87,7 @@ def verify_comparison(report, sdk_root, api, run=subprocess.run, profile='37.2.1
         return report
     report['comparisonExpectedGuestCpus'] = cpus
     expected = (
-        (report['packages'].get('emulator', {}).get('revision'), '37.2.12', 'emulator revision'),
+        (report['packages'].get('emulator', {}).get('revision'), version, 'emulator revision'),
         (report['packages'].get('systemImage', {}).get('revision'), image, 'image revision'),
         (report['guest'].get('ro.build.version.incremental'), incremental, 'guest incremental'),
         (report['guest'].get('ro.build.fingerprint'), fingerprint, 'guest fingerprint'),
@@ -108,7 +112,7 @@ def verify_comparison(report, sdk_root, api, run=subprocess.run, profile='37.2.1
         if len(result.stdout) > 4096:
             probe['status'] = 'oversized-output'
             raise ValueError('unavailable version')
-        match = re.search(r'Android emulator version (37\.2\.12\.0) \(build_id (16428233)\)', result.stdout.decode())
+        match = re.search(r'Android emulator version (' + re.escape(version + '.0') + r') \(build_id (' + re.escape(build) + r')\)', result.stdout.decode())
         if not match:
             probe['status'] = 'version-format-or-build-mismatch'
             raise ValueError('wrong executable build')
@@ -125,7 +129,10 @@ def verify_comparison(report, sdk_root, api, run=subprocess.run, profile='37.2.1
         probe['durationNs'] = time.monotonic_ns() - probe_start
         report['comparisonProbe'] = probe
     report['complete'] = not report['errors']
-    report['comparison'] = ('official37.2.12-build16428233-kvm-two-core-resource-comparison'
+    if profile.startswith('37.3.10-kvm'):
+        report['comparison'] = f'official37.3.10-build16970787-kvm-{cpus}-core-resource-control'
+    else:
+        report['comparison'] = ('official37.2.12-build16428233-kvm-two-core-resource-comparison'
                             if profile == '37.2.12-kvm2' else
                             'official37.2.12-build16428233-versus3a9d579939')
     return report
@@ -143,7 +150,7 @@ if __name__ == '__main__':
         raise SystemExit('Unsupported CPU baseline')
     report = collect(Path(root), api, min_cpus=min_cpus)
     comparison = os.environ.get('RECORDER_EMULATOR_COMPARISON', '')
-    if comparison in ('37.2.12', '37.2.12-kvm2'):
+    if comparison in ('37.2.12', '37.2.12-kvm2', '37.3.10-kvm1', '37.3.10-kvm2'):
         verify_comparison(report, Path(root), api, profile=comparison)
     elif comparison:
         report['errors'].append('unsupported comparison')

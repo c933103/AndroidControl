@@ -5,9 +5,12 @@ import json
 import re
 
 
-def row(api, runner, application, mode, suffix=''):
-    return dict(api=api, runner=runner, application=application, mode=mode,
-                **{'acceleration-options': '-accel on', 'artifact-suffix': suffix})
+def row(api, runner, application, mode, suffix='', cpus=None):
+    result = dict(api=api, runner=runner, application=application, mode=mode,
+                  **{'acceleration-options': '-accel on', 'artifact-suffix': suffix})
+    if cpus is not None:
+        result['guest-cpus'] = cpus
+    return result
 
 
 HVF = 'refs/heads/diagnostic/recorder32-hvf-ccodec-identity'
@@ -16,7 +19,9 @@ NORMAL = [row(33, 'macos-15-intel', 'manager', 'integration'),
           row(35, 'macos-15-intel', 'manager', 'integration'),
           row(35, 'macos-15-intel', 'control', 'integration', '-application-control')]
 DIAGNOSTICS = [
-    (HVF, [row(35, 'macos-26-intel', 'manager', 'integration', '-ccodec-identity-macos26')]),
+    (HVF, [row(35, 'macos-26-intel', 'manager', 'integration', '-ccodec-identity-macos26'),
+           row(35, 'ubuntu-24.04', 'manager', 'integration', '-kvm-control-ubuntu24-1cpu', 1),
+           row(35, 'ubuntu-24.04', 'manager', 'integration', '-kvm-control-ubuntu24-2cpu', 2)]),
     (KVM, [row(35, 'ubuntu-26.04', 'manager', 'decoder-only', '-decoder-only-ubuntu-26.04')]),
 ]
 
@@ -36,12 +41,22 @@ def validate_workflow(workflow):
     assert final and json.loads(final[1]) == NORMAL, 'unexpected normal matrix'
     assert ("emulator-build: ${{ github.ref == '" + HVF + "' && '16970787' || github.ref == '"
             + KVM + "' && '16428233' || '' }}") in workflow
-    assert ("RECORDER_EMULATOR_COMPARISON: ${{ github.ref == '" + KVM
+    assert ("RECORDER_EMULATOR_COMPARISON: ${{ github.ref == '" + HVF
+            + "' && runner.os == 'Linux' && format('37.3.10-kvm{0}', matrix.guest-cpus) || github.ref == '" + KVM
             + "' && '37.2.12-kvm2' || '' }}") in workflow
     assert 'timeout-minutes: 45' in workflow
     assert 'target: google_apis' in workflow and 'arch: x86_64' in workflow
     assert 'runs-on: ${{ matrix.runner }}' in workflow
-    assert "disable-linux-hw-accel: ${{ matrix.mode != 'decoder-only' || runner.os != 'Linux' }}" in workflow
+    isolated = "(github.ref == '" + HVF + "' && matrix.guest-cpus)"
+    assert "cores: ${{ matrix.guest-cpus || 2 }}" in workflow
+    assert ("disable-linux-hw-accel: ${{ runner.os != 'Linux' || (matrix.mode != 'decoder-only' && !"
+            + isolated + ") }}") in workflow
+    assert ("if: runner.os == 'Linux' && (matrix.mode == 'decoder-only' || " + isolated + ")") in workflow
+    assert ("pre-emulator-launch-script: python3 tests/check-recorder-acceleration.py ${{ matrix.api }} "
+            + "${{ runner.os == 'Linux' && (matrix.mode == 'decoder-only' || " + isolated + ") && 'kvm' || '' }}") in workflow
+    assert ("script: bash tests/run-recorder-media-checks.sh ${{ matrix.application }} ${{ matrix.mode }} "
+            + "${{ matrix.guest-cpus || (matrix.mode == 'decoder-only' && runner.os == 'Linux' && '2' || '1') }} "
+            + "${{ github.ref == '" + HVF + "' && runner.os == 'Linux' && matrix.guest-cpus && 'kvm-control' || '' }}") in workflow
     assert "tests/check-recorder-acceleration.py ${{ matrix.api }}" in workflow
     assert 'diagnostic/recorder32-hvf-ccodec-identity' in workflow.split('pull_request:', 1)[0]
     return NORMAL
@@ -59,6 +74,12 @@ def negative_controls(workflow):
         ('"api":33', '"api":34'),
         ('"acceleration-options":"-accel on"', '"acceleration-options":"-accel off"'),
         ('timeout-minutes: 45', 'timeout-minutes: 60'),
+        ('ubuntu-24.04', 'ubuntu-24.04-large'),
+        ('"guest-cpus":1', '"guest-cpus":2'),
+        ('"guest-cpus":2', '"guest-cpus":4'),
+        ('37.3.10-kvm{0}', '37.3.10-kvm2'),
+        ("&& 'kvm-control'", "&& 'decoder-only'"),
+        ('cores: ${{ matrix.guest-cpus || 2 }}', 'cores: 2'),
     ]
     for old, new in changes:
         mutated = workflow.replace(old, new, 1)
@@ -69,4 +90,4 @@ def negative_controls(workflow):
             pass
         else:
             raise AssertionError('accepted changed workflow: ' + old)
-    print('PASS 9 negative workflow controls')
+    print(f'PASS {len(changes)} negative workflow controls')

@@ -4,6 +4,7 @@
 """Exercise shell arguments and the diagnostic workflow selection, without adb."""
 from pathlib import Path
 import runpy
+import os
 import subprocess
 
 source = Path(__file__).with_name('run-recorder-media-checks.sh').read_text()
@@ -30,6 +31,19 @@ for application, mode, expected in (
         assert words == [b'org.androidcontrol.app',
                          mode.encode(), ('org.androidcontrol.app.test/org.androidcontrol.app.regression.' + expected).encode(), b''], words
     print('PASS instrument arguments', application, mode)
+for profile, application, mode, cores, control, valid in (
+    ('37.3.10-kvm1', 'manager', 'integration', '1', 'kvm-control', True),
+    ('37.3.10-kvm2', 'manager', 'integration', '2', 'kvm-control', True),
+    ('37.3.10-kvm2', 'manager', 'integration', '1', 'kvm-control', False),
+    ('37.3.10-kvm2', 'control', 'integration', '2', 'kvm-control', False),
+    ('37.3.10-kvm2', 'manager', 'decoder-only', '2', 'kvm-control', False),
+    ('37.3.10-kvm2', 'manager', 'integration', '2', 'unknown', False),
+):
+    env = dict(os.environ, RECORDER_EMULATOR_COMPARISON=profile, RECORDER_DIAGNOSTIC_HOST_PRESSURE='1')
+    result = subprocess.run(['bash', '-c', setup + '\ntrue', 'argument-fixture', application, mode, cores, control],
+                            env=env, capture_output=True, timeout=10)
+    assert (result.returncode == 0) == valid, (profile, application, mode, cores, control)
+print('PASS isolated diagnostic application, mode, CPU and profile controls')
 print(subprocess.check_output(['bash', '--version'], text=True).splitlines()[0])
 
 # Validate the workflow before building or starting an emulator. A changed host

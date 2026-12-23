@@ -148,6 +148,29 @@ class IdentityTests(unittest.TestCase):
         wrong = deepcopy(baseline); wrong['guest']['ro.build.fingerprint'] = 'wrong'
         self.assertFalse(identity.verify_comparison(wrong, self.root, '35', version, profile='37.2.12-kvm2')['complete'])
 
+    def test_current_build_full_kvm_controls_require_exact_identity_and_cpus(self):
+        from copy import deepcopy
+        image, incremental, fingerprint, _ = identity.COMPARISON_GUESTS['35']
+        for cores in (1, 2):
+            profile = f'37.3.10-kvm{cores}'
+            baseline = dict(packages={'emulator': {'revision': '37.3.10'}, 'systemImage': {'revision': image}},
+                            guest={'ro.build.version.incremental': incremental, 'ro.build.fingerprint': fingerprint},
+                            guestOnlineCpus=cores, errors=[])
+            def version(command, **kwargs):
+                return subprocess.CompletedProcess(command, 0, b'Android emulator version 37.3.10.0 (build_id 16970787)', b'')
+            passed = identity.verify_comparison(deepcopy(baseline), self.root, '35', version, profile=profile)
+            self.assertTrue(passed['complete'])
+            self.assertEqual(passed['comparisonExpectedGuestCpus'], cores)
+            for wrong_count in (0, 3, 3 - cores):
+                wrong = deepcopy(baseline); wrong['guestOnlineCpus'] = wrong_count
+                self.assertFalse(identity.verify_comparison(wrong, self.root, '35', version, profile=profile)['complete'])
+            wrong = deepcopy(baseline); wrong['packages']['systemImage']['revision'] = 'wrong'
+            self.assertFalse(identity.verify_comparison(wrong, self.root, '35', version, profile=profile)['complete'])
+            self.assertFalse(identity.verify_comparison(deepcopy(baseline), self.root, '33', version, profile=profile)['complete'])
+            def wrong_version(command, **kwargs):
+                return subprocess.CompletedProcess(command, 0, b'Android emulator version 37.3.10.0 (build_id 16970788)', b'')
+            self.assertFalse(identity.verify_comparison(deepcopy(baseline), self.root, '35', wrong_version, profile=profile)['complete'])
+
     def test_runner_gates_before_install_and_retains_timestamp_scope(self):
         runner = Path(__file__).with_name('run-recorder-media-checks.sh').read_text()
         self.assertLess(runner.index('python3 tests/recorder-runtime-identity.py'), runner.index('adb install'))

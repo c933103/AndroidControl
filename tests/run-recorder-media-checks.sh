@@ -5,6 +5,12 @@ set -euo pipefail
 package=org.androidcontrol.app
 application_mode=${1:-manager}
 media_mode=${2:-integration}
+diagnostic_control=${4:-}
+if [[ -n "$diagnostic_control" ]]; then
+    [[ "$diagnostic_control" == kvm-control && "$media_mode" == integration && "$application_mode" == manager \
+      && "${3:-}" =~ ^[12]$ && "${RECORDER_EMULATOR_COMPARISON:-}" == "37.3.10-kvm${3}" \
+      && "${RECORDER_DIAGNOSTIC_HOST_PRESSURE:-}" == 1 ]] || { echo 'Invalid isolated KVM control'; exit 1; }
+fi
 case "$media_mode" in
     integration) result_key=recorder_media ;;
     decoder-only) result_key=recorder_decoder_probe ;;
@@ -22,14 +28,17 @@ mkdir -p "$results"
 [[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]] || { echo 'Emulator required'; exit 1; }
 sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 [[ "$sdk" == 33 || "$sdk" == 35 ]] || { echo "Unsupported test API: $sdk"; exit 1; }
-python3 - "$sdk" "$media_mode" <<'ACCEL'
+python3 - "$sdk" "$media_mode" "$diagnostic_control" <<'ACCEL'
 import json
 from pathlib import Path
 import sys
-sdk, mode = sys.argv[1:]
+sdk, mode, *control_args = sys.argv[1:]
+control = control_args[0] if control_args else ""
+assert control in ("", "kvm-control") and len(control_args) <= 1
+assert control != "kvm-control" or (mode == "integration" and sdk == "35")
 assert mode in ('integration', 'decoder-only')
 assert mode != 'decoder-only' or sdk == '35'
-host, hypervisor = ('Linux', 'kvm') if mode == 'decoder-only' else ('Darwin', 'hvf')
+host, hypervisor = ('Linux', 'kvm') if mode == 'decoder-only' or control == 'kvm-control' else ('Darwin', 'hvf')
 capability = json.loads(Path('recorder-media-results/acceleration.json').read_text())
 assert (capability.get('usable') is True and capability.get('required') is True
         and capability.get('requestedMode') == 'on' and capability.get('requestedApi') == sdk

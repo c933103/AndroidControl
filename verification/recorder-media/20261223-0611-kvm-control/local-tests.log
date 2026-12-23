@@ -1,0 +1,40 @@
+PASS official-hvf
+PASS hvf-name
+PASS nonzero-exit
+PASS nonzero-status
+PASS wrong-hypervisor
+PASS empty
+PASS partial
+PASS missing-status
+PASS oversized
+PASS 33 probe-success
+PASS 33 probe-failure
+PASS 33 probe-partial
+PASS 35 probe-success
+PASS 35 probe-failure
+PASS 35 probe-partial
+PASS rejects wrong API/host 32 Darwin x86_64
+PASS rejects wrong API/host 33 Linux x86_64
+PASS rejects wrong API/host 35 Darwin arm64
+PASS gate- empty
+PASS gate- false-receipt
+PASS gate- non-required
+PASS gate- wrong-mode
+PASS gate- wrong-host
+PASS gate- wrong-architecture
+PASS isolated API35 KVM receipt and wrong-lane controls
+PASS rejects missing and malformed receipts
+PASS explicit KVM acceleration scope and failure controls
+PASS KVM existing-access, version, denial, close and host controls
+PASS KVM preflight before build and no permission mutation/software fallback
+PASS numeric capability metadata and explicit standard-runner/no-mutation matrix
+PASS instrument arguments manager integration
+PASS instrument arguments control integration
+PASS instrument arguments manager decoder-only
+PASS instrument arguments control decoder-only
+PASS instrument arguments manager invalid
+PASS instrument arguments invalid integration
+PASS isolated diagnostic application, mode, CPU and profile controls
+GNU bash, version 5.2.37(1)-release (x86_64-pc-linux-gnu)
+PASS 15 negative workflow controls
+PASS exact diagnostic selectors, pins and unchanged normal matrix

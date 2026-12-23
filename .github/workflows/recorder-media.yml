@@ -14,9 +14,10 @@ jobs:
       matrix:
         # Verify ordinary-user KVM access on the newer standard Ubuntu runner.
         # Continue into the pinned decoder probe only when existing access works.
+        # Current-build Linux 1/2-vCPU full-media controls are diagnostic-only.
         include: >-
           ${{ fromJSON(github.ref == 'refs/heads/diagnostic/recorder32-hvf-ccodec-identity' &&
-              '[{"api":35,"runner":"macos-26-intel","acceleration-options":"-accel on","application":"manager","artifact-suffix":"-ccodec-identity-macos26","mode":"integration"}]' || github.ref == 'refs/heads/diagnostic/recorder-aac-decode-832ac432' &&
+              '[{"api":35,"runner":"macos-26-intel","acceleration-options":"-accel on","application":"manager","artifact-suffix":"-ccodec-identity-macos26","mode":"integration"},{"api":35,"runner":"ubuntu-24.04","acceleration-options":"-accel on","application":"manager","artifact-suffix":"-kvm-control-ubuntu24-1cpu","mode":"integration","guest-cpus":1},{"api":35,"runner":"ubuntu-24.04","acceleration-options":"-accel on","application":"manager","artifact-suffix":"-kvm-control-ubuntu24-2cpu","mode":"integration","guest-cpus":2}]' || github.ref == 'refs/heads/diagnostic/recorder-aac-decode-832ac432' &&
               '[{"api":35,"runner":"ubuntu-26.04","acceleration-options":"-accel on","application":"manager","artifact-suffix":"-decoder-only-ubuntu-26.04","mode":"decoder-only"}]' ||
               '[{"api":33,"runner":"macos-15-intel","acceleration-options":"-accel on","application":"manager","artifact-suffix":"","mode":"integration"},{"api":35,"runner":"macos-15-intel","acceleration-options":"-accel on","application":"manager","artifact-suffix":"","mode":"integration"},{"api":35,"runner":"macos-15-intel","acceleration-options":"-accel on","application":"control","artifact-suffix":"-application-control","mode":"integration"}]') }}
     runs-on: ${{ matrix.runner }}
@@ -27,7 +28,7 @@ jobs:
           submodules: recursive
           fetch-depth: 0
       - name: Require existing KVM access without permission changes
-        if: matrix.mode == 'decoder-only' && runner.os == 'Linux'
+        if: runner.os == 'Linux' && (matrix.mode == 'decoder-only' || (github.ref == 'refs/heads/diagnostic/recorder32-hvf-ccodec-identity' && matrix.guest-cpus))
         run: |
           python3 tests/test-recorder-kvm-access.py
           python3 tests/test-recorder-runtime-identity.py
@@ -79,21 +80,22 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           RECORDER_DIAGNOSTIC_HOST_PRESSURE: ${{ github.ref == 'refs/heads/diagnostic/recorder32-hvf-ccodec-identity' && '1' || '' }}
-          RECORDER_EMULATOR_COMPARISON: ${{ github.ref == 'refs/heads/diagnostic/recorder-aac-decode-832ac432' && '37.2.12-kvm2' || '' }}
+          RECORDER_EMULATOR_COMPARISON: ${{ github.ref == 'refs/heads/diagnostic/recorder32-hvf-ccodec-identity' && runner.os == 'Linux' && format('37.3.10-kvm{0}', matrix.guest-cpus) || github.ref == 'refs/heads/diagnostic/recorder-aac-decode-832ac432' && '37.2.12-kvm2' || '' }}
         with:
           # Controlled prior-build comparison only; normal branch defaults unchanged.
           emulator-build: ${{ github.ref == 'refs/heads/diagnostic/recorder32-hvf-ccodec-identity' && '16970787' || github.ref == 'refs/heads/diagnostic/recorder-aac-decode-832ac432' && '16428233' || '' }}
           api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
-          disable-linux-hw-accel: ${{ matrix.mode != 'decoder-only' || runner.os != 'Linux' }}
+          cores: ${{ matrix.guest-cpus || 2 }}
+          disable-linux-hw-accel: ${{ runner.os != 'Linux' || (matrix.mode != 'decoder-only' && !(github.ref == 'refs/heads/diagnostic/recorder32-hvf-ccodec-identity' && matrix.guest-cpus)) }}
           disable-animations: false
           disable-spellchecker: false
           enable-hw-keyboard: false
           emulator-boot-timeout: 1200
-          pre-emulator-launch-script: python3 tests/check-recorder-acceleration.py ${{ matrix.api }} ${{ matrix.mode == 'decoder-only' && runner.os == 'Linux' && 'kvm' || '' }}
+          pre-emulator-launch-script: python3 tests/check-recorder-acceleration.py ${{ matrix.api }} ${{ runner.os == 'Linux' && (matrix.mode == 'decoder-only' || (github.ref == 'refs/heads/diagnostic/recorder32-hvf-ccodec-identity' && matrix.guest-cpus)) && 'kvm' || '' }}
           emulator-options: ${{ matrix.acceleration-options }} -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
-          script: bash tests/run-recorder-media-checks.sh ${{ matrix.application }} ${{ matrix.mode }} ${{ matrix.mode == 'decoder-only' && runner.os == 'Linux' && '2' || '1' }}
+          script: bash tests/run-recorder-media-checks.sh ${{ matrix.application }} ${{ matrix.mode }} ${{ matrix.guest-cpus || (matrix.mode == 'decoder-only' && runner.os == 'Linux' && '2' || '1') }} ${{ github.ref == 'refs/heads/diagnostic/recorder32-hvf-ccodec-identity' && runner.os == 'Linux' && matrix.guest-cpus && 'kvm-control' || '' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
