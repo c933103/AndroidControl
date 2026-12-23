@@ -90,6 +90,7 @@
     <string name="home_orientation_restore">Restore normal rotation</string>
     <string name="home_orientation_retry">Retry</string>
     <string name="home_orientation_target_waiting">Target app: portrait display inactive.</string>
+    <string name="target_portrait_web_returning">Returning to the target app…</string>
     <string name="target_portrait_display_starting">Preparing portrait display…</string>
     <string name="target_portrait_display_bad_size">Portrait display surface has invalid dimensions.</string>
     <string name="target_portrait_display_create_failed">Could not create the portrait logical display.</string>

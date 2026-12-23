@@ -91,6 +91,20 @@ The dedicated display/control daemon uses shell attribution even when its parent
 
 Ordinary HTTP(S) browser launches from the selected app on its portrait display are routed to an AndroidControl WebView over the existing scene. The game process, virtual display and session owner remain intact. Web redirects, history and user-initiated new windows stay inside that panel. Back navigates page history and then returns to the game; Return to app closes the web panel directly. Lock/unlock retains the page and reacquires focus. Closing WebView restores the game's focus and touch forwarding, without relaunching it. Web cookies/storage belong to AndroidControl, separate from the device's external browser.
 
+On Android 13, closing the WebView may temporarily launch a transparent focus
+bridge on the target display. An activity focus flag by itself can flip before
+the dispatcher removes the bridge's separate input sink. The phone stops giving
+the WebView focus at close, but keeps the scene in the returning state until
+InputDispatcher reports the focused, touchable target on the same active
+display without that bridge or sink. The daemon revalidates the session and
+surface generation after obtaining the dispatcher snapshot outside its
+session lock. A failed or stale observation never forwards the touch
+or claims the game is ready. The exit and phone-display controls are still
+available. The independent-focus path on Android 15 is unchanged. The
+installed regression must deliver the first normal tap on both WebView
+return paths; the controlled fixtures cover retained bridges, lock/Home and
+stale responses without delaying or repeating that tap.
+
 Android 13 does not expose a general per-calling-app URL interception API to an ordinary or shell app. This implementation observes a browser activity after launch, so the browser may briefly appear. It requires an exact activity/task match, an ACTION_VIEW HTTP(S) URL, a general-purpose browser handler, and the selected package as the recorded caller. A newly created single-activity browser task may be removed; an activity inside the game's task receives one Back and must actually dismiss. Existing unrelated browser tasks are never deleted or repeatedly navigated. Unverifiable/reused-browser launches, verified native app links and purchase/identity screens keep the native handoff. No system default browser, global activity controller, or unrelated package policy is changed.
 
 The WebView exposes no JavaScript-to-native bridge, file/content access or SSL bypass. HTTP(S) navigation remains embedded; non-web schemes cannot silently start another app. Renderer loss shows a reload/return option without terminating the game. HTTP pages are supported, while mixed content in HTTPS pages remains blocked.

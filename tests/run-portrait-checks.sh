@@ -23,3 +23,8 @@ javac -d "$test_classes" \
   manager/src/main/java/org/androidcontrol/app/control/PortraitFocusBridgeAdmission.java \
   tests/PortraitFocusBridgeAdmissionTest.java
 java -cp "$test_classes" org.androidcontrol.app.control.PortraitFocusBridgeAdmissionTest
+
+javac -d "$test_classes" \
+  manager/src/main/java/org/androidcontrol/app/control/PortraitWebInputReadiness.java \
+  tests/PortraitWebInputReadinessTest.java
+java -cp "$test_classes" PortraitWebInputReadinessTest
