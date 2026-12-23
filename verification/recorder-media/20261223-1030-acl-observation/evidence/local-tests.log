@@ -1,0 +1,40 @@
+PASS 22 scope and 20 preflight rejection controls
+PASS phase observation, exact changed ACL retention, replacement/unknown refusal; no widening or overwrite
+PASS success/idempotence, no-op, immediate failure rollback, device/ACL identity, journal and restored EACCES checks
+PASS fixed device and single-user command shape; no real privileged call
+PASS 12 workflow negative controls; original ordinary workflow untouched
+PASS KVM existing-access, version, denial, close and host controls
+PASS KVM preflight before build and no permission mutation/software fallback
+PASS numeric capability metadata and explicit standard-runner/no-mutation matrix
+PASS official-hvf
+PASS hvf-name
+PASS nonzero-exit
+PASS nonzero-status
+PASS wrong-hypervisor
+PASS empty
+PASS partial
+PASS missing-status
+PASS oversized
+PASS 33 probe-success
+PASS 33 probe-failure
+PASS 33 probe-partial
+PASS 35 probe-success
+PASS 35 probe-failure
+PASS 35 probe-partial
+PASS rejects wrong API/host 32 Darwin x86_64
+PASS rejects wrong API/host 33 Linux x86_64
+PASS rejects wrong API/host 35 Darwin arm64
+PASS gate- empty
+PASS gate- false-receipt
+PASS gate- non-required
+PASS gate- wrong-mode
+PASS gate- wrong-host
+PASS gate- wrong-architecture
+PASS isolated API35 KVM receipt and wrong-lane controls
+PASS rejects missing and malformed receipts
+PASS explicit KVM acceleration scope and failure controls
+............
+----------------------------------------------------------------------
+Ran 12 tests in 0.005s
+
+OK

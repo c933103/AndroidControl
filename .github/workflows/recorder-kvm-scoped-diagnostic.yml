@@ -64,7 +64,7 @@ jobs:
         run: python3 tests/recorder-kvm-scoped-acl.py setup
       - name: Installed Android 15 synthetic media with pinned KVM and exact CPU count
         if: runner.environment == 'github-hosted'
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         env:
           RECORDER_DIAGNOSTIC_HOST_PRESSURE: '1'
           RECORDER_EMULATOR_COMPARISON: ${{ format('37.3.10-kvm{0}', matrix.guest-cpus) }}
@@ -79,9 +79,11 @@ jobs:
           disable-spellchecker: false
           enable-hw-keyboard: false
           emulator-boot-timeout: 1200
-          pre-emulator-launch-script: python3 tests/check-recorder-kvm-access.py && python3 tests/check-recorder-acceleration.py 35 kvm
+          pre-emulator-launch-script: python3 tests/recorder-kvm-scoped-acl.py pre-launch && python3 tests/check-recorder-kvm-access.py && python3 tests/check-recorder-acceleration.py 35 kvm
           emulator-options: -accel on -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
-          script: bash tests/run-recorder-media-checks.sh manager integration ${{ matrix.guest-cpus }} kvm-control
+          script: |
+            python3 tests/recorder-kvm-scoped-acl.py media-entry
+            bash -c 'set +e; bash tests/run-recorder-media-checks.sh manager integration ${{ matrix.guest-cpus }} kvm-control; result=$?; python3 tests/recorder-kvm-scoped-acl.py media-exit; observe_result=$?; if [ "$result" -ne 0 ]; then exit "$result"; fi; exit "$observe_result"'
       - name: Restore and verify original ACL even after media failure
         if: always() && runner.environment == 'github-hosted'
         run: python3 tests/recorder-kvm-scoped-acl.py restore

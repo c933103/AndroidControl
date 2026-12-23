@@ -1,0 +1,248 @@
+[
+  {
+    "acl_receipt": {
+      "after": {
+        "device": {
+          "character": true,
+          "gid": 993,
+          "major": 10,
+          "minor": 232,
+          "mode": 432,
+          "symlink": false,
+          "uid": 0
+        },
+        "effectiveUid": 1001,
+        "hostArch": "x86_64",
+        "hostSystem": "Linux",
+        "imageVersion": "20261129.29.1",
+        "kvmApiVersion": 12,
+        "logicalCpus": 4,
+        "supplementaryGroups": [
+          4,
+          100,
+          117,
+          999,
+          1001
+        ],
+        "toolsPresent": {
+          "getfacl": true,
+          "setfacl": true
+        },
+        "usable": true
+      },
+      "before": {
+        "device": {
+          "character": true,
+          "gid": 993,
+          "major": 10,
+          "minor": 232,
+          "mode": 432,
+          "symlink": false,
+          "uid": 0
+        },
+        "effectiveUid": 1001,
+        "errno": 13,
+        "error": "kvm-access-unavailable",
+        "hostArch": "x86_64",
+        "hostSystem": "Linux",
+        "imageVersion": "20261129.29.1",
+        "logicalCpus": 4,
+        "supplementaryGroups": [
+          4,
+          100,
+          117,
+          999,
+          1001
+        ],
+        "toolsPresent": {
+          "getfacl": true,
+          "setfacl": true
+        },
+        "usable": false
+      },
+      "device": [
+        7,
+        440,
+        2792,
+        0,
+        993,
+        432
+      ],
+      "disposition": "single-user-acl",
+      "final_restore_error": "unexpected-ACL-do-not-overwrite",
+      "original_acl": [
+        "user::rw-",
+        "group::rw-",
+        "other::---"
+      ],
+      "uid": 1001
+    },
+    "artifact_id": 17650003079,
+    "note": "No exact post-failure ACL in original receipt.",
+    "report": {
+      "case_count": 11,
+      "passed": true,
+      "scope": "installed MediaCodec, production parser/muxer, pipes; no call, microphone, service/Binder or physical-device acceptance",
+      "sdk": 35
+    },
+    "runtime": {
+      "comparison": "official37.3.10-build16970787-kvm-1-core-resource-control",
+      "comparisonEmulator": {
+        "buildId": "16970787",
+        "version": "37.3.10.0"
+      },
+      "comparisonExpectedGuestCpus": 1,
+      "comparisonProbe": {
+        "durationNs": 49308932,
+        "returncode": 0,
+        "status": "matched",
+        "stderrBytes": 0,
+        "stdoutBytes": 655,
+        "timeoutSeconds": 10
+      },
+      "complete": true,
+      "errors": [],
+      "guest": {
+        "ro.build.fingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+        "ro.build.version.incremental": "12960925",
+        "ro.build.version.sdk": "35",
+        "ro.product.cpu.abi": "x86_64"
+      },
+      "guestOnlineCpus": 1,
+      "packages": {
+        "emulator": {
+          "revision": "37.3.10"
+        },
+        "systemImage": {
+          "revision": "9"
+        }
+      },
+      "schema": 1,
+      "scope": "synthetic emulator identity only"
+    },
+    "sha256": "d56ef7b1537caaaa92e1fb0b4f74edf923da3e6d79a9127cbdaa9f4fba96ed1a"
+  },
+  {
+    "acl_receipt": {
+      "after": {
+        "device": {
+          "character": true,
+          "gid": 993,
+          "major": 10,
+          "minor": 232,
+          "mode": 432,
+          "symlink": false,
+          "uid": 0
+        },
+        "effectiveUid": 1001,
+        "hostArch": "x86_64",
+        "hostSystem": "Linux",
+        "imageVersion": "20261129.29.1",
+        "kvmApiVersion": 12,
+        "logicalCpus": 4,
+        "supplementaryGroups": [
+          4,
+          100,
+          117,
+          999,
+          1001
+        ],
+        "toolsPresent": {
+          "getfacl": true,
+          "setfacl": true
+        },
+        "usable": true
+      },
+      "before": {
+        "device": {
+          "character": true,
+          "gid": 993,
+          "major": 10,
+          "minor": 232,
+          "mode": 432,
+          "symlink": false,
+          "uid": 0
+        },
+        "effectiveUid": 1001,
+        "errno": 13,
+        "error": "kvm-access-unavailable",
+        "hostArch": "x86_64",
+        "hostSystem": "Linux",
+        "imageVersion": "20261129.29.1",
+        "logicalCpus": 4,
+        "supplementaryGroups": [
+          4,
+          100,
+          117,
+          999,
+          1001
+        ],
+        "toolsPresent": {
+          "getfacl": true,
+          "setfacl": true
+        },
+        "usable": false
+      },
+      "device": [
+        7,
+        449,
+        2792,
+        0,
+        993,
+        432
+      ],
+      "disposition": "single-user-acl",
+      "final_restore_error": "unexpected-ACL-do-not-overwrite",
+      "original_acl": [
+        "user::rw-",
+        "group::rw-",
+        "other::---"
+      ],
+      "uid": 1001
+    },
+    "artifact_id": 17650787067,
+    "note": "No exact post-failure ACL in original receipt.",
+    "report": {
+      "case_count": 11,
+      "passed": true,
+      "scope": "installed MediaCodec, production parser/muxer, pipes; no call, microphone, service/Binder or physical-device acceptance",
+      "sdk": 35
+    },
+    "runtime": {
+      "comparison": "official37.3.10-build16970787-kvm-2-core-resource-control",
+      "comparisonEmulator": {
+        "buildId": "16970787",
+        "version": "37.3.10.0"
+      },
+      "comparisonExpectedGuestCpus": 2,
+      "comparisonProbe": {
+        "durationNs": 50418615,
+        "returncode": 0,
+        "status": "matched",
+        "stderrBytes": 0,
+        "stdoutBytes": 655,
+        "timeoutSeconds": 10
+      },
+      "complete": true,
+      "errors": [],
+      "guest": {
+        "ro.build.fingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+        "ro.build.version.incremental": "12960925",
+        "ro.build.version.sdk": "35",
+        "ro.product.cpu.abi": "x86_64"
+      },
+      "guestOnlineCpus": 2,
+      "packages": {
+        "emulator": {
+          "revision": "37.3.10"
+        },
+        "systemImage": {
+          "revision": "9"
+        }
+      },
+      "schema": 1,
+      "scope": "synthetic emulator identity only"
+    },
+    "sha256": "11e6286c738da067eef0d86a947e2cefecddc7b9e034afb7dbff3059ae1ca66a"
+  }
+]

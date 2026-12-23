@@ -15,6 +15,7 @@ from pathlib import Path
 import stat
 import subprocess
 import sys
+import time
 
 BRANCH = "refs/heads/diagnostic/recorder32-kvm-scoped-acl"
 DEV = "/dev/kvm"
@@ -84,6 +85,31 @@ def baseline_device(device, host):
         (os.major(device[2]), os.minor(device[2]), device[3], device[4], device[5])
         == (10,232,d.get("uid"),d.get("gid"),d.get("mode")))
 
+PHASES = ("pre-launch", "media-entry", "media-exit", "restore-entry")
+
+
+def observe(backend, state, phase):
+    """Read numeric ACL and identity, never modify permissions or expose environment."""
+    if phase not in PHASES:
+        raise RuntimeError("unknown-observation-phase")
+    entry = {"phase": phase, "utc_ns": time.time_ns(), "monotonic_ns": time.monotonic_ns()}
+    try:
+        entry.update(device=backend.device(), acl=list(backend.acl()))
+    except Exception as exc:
+        entry["observation_error"] = type(exc).__name__
+    if state.get("disposition") == "single-user-acl":
+        entry["matches_original_device"] = entry.get("device") == state.get("device")
+        entry["matches_expected_acl"] = entry.get("acl") == list(expected_acl(state["uid"]))
+        entry["matches_original_acl"] = entry.get("acl") == list(BASE)
+    state.setdefault("observations", []).append(entry)
+    return entry
+
+
+def observation_mismatch(state, entry):
+    return bool(entry.get("observation_error") or (state.get("disposition") == "single-user-acl"
+        and not (entry.get("matches_original_device") and entry.get("matches_expected_acl"))))
+
+
 def restore(backend, state):
     if state["disposition"] == "already-usable":
         return {"restoration":"no-change"}
@@ -96,6 +122,8 @@ def restore(backend, state):
     if backend.device() != state["device"]:
         raise RuntimeError("device-replaced-do-not-modify")
     current = backend.acl()
+    # Keep the exact ACL observed by the refusal gate, not a prior snapshot.
+    state["restore_gate_acl"] = list(current)
     def verified_result(label):
         after = backend.probe()
         if after.get("usable") or after.get("errno") != errno.EACCES:
@@ -132,6 +160,7 @@ def setup(backend, persist, update):
         backend.grant(state["uid"])
         if backend.device() != device or backend.acl() != expected_acl(state["uid"]):
             raise RuntimeError("ACL-or-mode-unexpected-after-grant")
+        state["granted_acl"] = list(backend.acl())
         state["after"] = backend.probe()
         if not state["after"].get("usable") or state["after"].get("kvmApiVersion") != 12:
             raise RuntimeError("KVM-not-usable-after-ACL")
@@ -156,7 +185,7 @@ def write_json(path, value, exclusive=False):
         os.replace(p,path)
 
 def main(argv):
-    if len(argv) != 2 or argv[1] not in ("setup","restore") or not scoped(os.environ):
+    if len(argv) != 2 or argv[1] not in ("setup","restore",*PHASES[:-1]) or not scoped(os.environ):
         raise SystemExit("Refusing outside the named disposable diagnostic job")
     d = Path(os.environ["RUNNER_TEMP"])
     journal = d/"recorder32-kvm-scoped.json"
@@ -172,9 +201,21 @@ def main(argv):
             if not journal.exists(): write_json(receipt,{"error":str(e),"host":backend.probe()})
             raise
     else:
-        if not journal.exists(): return 0  # setup never began a permission change
+        if not journal.exists():
+            if argv[1] == "restore": return 0  # setup never began a permission change
+            raise RuntimeError("missing-diagnostic-journal")
         if journal.is_symlink(): raise RuntimeError("unexpected-journal-symlink")
         state = json.loads(journal.read_text())
+        if argv[1] in PHASES[:-1]:
+            entry = observe(backend,state,argv[1])
+            write_json(journal,state); write_json(receipt,state)
+            # The upstream pre-launch hook may mark its action failed and still boot.
+            # Therefore the media-entry hook also refuses any earlier failed observation.
+            if observation_mismatch(state,entry) or (argv[1] == "media-entry" and
+                    any(observation_mismatch(state,x) for x in state["observations"])):
+                raise RuntimeError("unexpected-state-at-" + argv[1])
+            return 0
+        observe(backend,state,"restore-entry")
         try: state["final_restore"] = restore(backend,state)
         except Exception as e:
             state["final_restore_error"] = str(e)

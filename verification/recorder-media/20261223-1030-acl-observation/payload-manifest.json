@@ -1,0 +1,20 @@
+[
+  {
+    "bytes": 4934,
+    "git_blob": "5114d895e13b64851019a1fa2c874e492fb76d5a",
+    "path": ".github/workflows/recorder-kvm-scoped-diagnostic.yml",
+    "sha256": "ffe1f709cc3decb3b83983f62b3a27143636d57339877ea7c5167490e7db1d58"
+  },
+  {
+    "bytes": 10452,
+    "git_blob": "88ddb665e85898a56ae3a50b5f324aea9f5e525a",
+    "path": "tests/recorder-kvm-scoped-acl.py",
+    "sha256": "955e44f58846043e8d356004b3356d6295cf04b72d8c5cc9b7d3dbcca393b372"
+  },
+  {
+    "bytes": 10809,
+    "git_blob": "f2630b128eda8d373a484c66313dd879a7772cf6",
+    "path": "tests/test-recorder-kvm-scoped-acl.py",
+    "sha256": "2612fcad6db66b3ab91fcfbb27a8c1c1e2c4d325c76f93fe602bcd673ce295e7"
+  }
+]

@@ -86,6 +86,27 @@ f=Fake();st,j,e=execute(f);assert not e
 f.already=True
 refuses(lambda:m.restore(f,st),"original-access-denial-not-restored")
 assert f.a==BASE
+# Observe the exact unknown post-run ACL without modifying it; preserve the refusal gate.
+f=Fake();st,j,e=execute(f);assert not e and st["granted_acl"]==list(m.expected_acl(1001))
+assert m.observe(f,st,"pre-launch")["matches_expected_acl"]
+assert m.observe(f,st,"media-entry")["matches_expected_acl"]
+f.a=("user::rw-","user:1001:rw-","user:1002:r--","group::rw-","mask::rw-","other::---")
+bad=f.a
+assert not m.observe(f,st,"media-exit")["matches_expected_acl"]
+assert m.observe(f,st,"restore-entry")["matches_original_device"]
+refuses(lambda:m.restore(f,st),"unexpected-ACL-do-not-overwrite")
+assert st["restore_gate_acl"]==list(bad) and f.a==bad and "remove" not in f.calls
+assert [x["phase"] for x in st["observations"]]==list(m.PHASES)
+assert not m.observation_mismatch(st,st["observations"][0])
+assert m.observation_mismatch(st,st["observations"][2])
+assert m.observation_mismatch(st,{"observation_error":"PermissionError"})
+assert any(m.observation_mismatch(st,x) for x in st["observations"])
+refuses(lambda:m.observe(f,st,"arbitrary"),"unknown-observation-phase")
+f=Fake();st,j,e=execute(f);f.d[1]+=1
+assert not m.observe(f,st,"restore-entry")["matches_original_device"]
+refuses(lambda:m.restore(f,st),"device-replaced-do-not-modify")
+assert "remove" not in f.calls
+print("PASS phase observation, exact changed ACL retention, replacement/unknown refusal; no widening or overwrite")
 # Simulate real journal writes to an ordinary temporary file; no device or sudo.
 import tempfile
 with tempfile.TemporaryDirectory() as d:
@@ -119,7 +140,8 @@ def validate(s):
     "github.event_name == 'push'","github.ref == '"+m.BRANCH+"'","guest-cpus: [1, 2]","runs-on: ubuntu-24.04",
     "contents: read","if: runner.environment != 'github-hosted'","run: exit 1","if: always() && runner.environment == 'github-hosted'",
     "emulator-build: '16970787'","api-level: 35","cores: ${{ matrix.guest-cpus }}","disable-linux-hw-accel: false",
-    "python3 tests/check-recorder-kvm-access.py && python3 tests/check-recorder-acceleration.py 35 kvm",
+    "python3 tests/recorder-kvm-scoped-acl.py pre-launch && python3 tests/check-recorder-kvm-access.py && python3 tests/check-recorder-acceleration.py 35 kvm",
+    "python3 tests/recorder-kvm-scoped-acl.py media-entry", "python3 tests/recorder-kvm-scoped-acl.py media-exit",
     "bash tests/run-recorder-media-checks.sh manager integration ${{ matrix.guest-cpus }} kvm-control",
     "RECORDER_EMULATOR_COMPARISON: ${{ format('37.3.10-kvm{0}', matrix.guest-cpus) }}",
     "path: recorder-media-results"):
@@ -128,7 +150,7 @@ def validate(s):
   assert "runs-on: ubuntu-24.04" in lines and "guest-cpus: [1, 2]" in lines
   assert "contents: read" in lines and "disable-linux-hw-accel: false" in lines
   assert "emulator-build: '16970787'" in lines and "api-level: 35" in lines
-  pos=[s.index(x) for x in ("Build unchanged debug signing configuration","recorder-kvm-scoped-acl.py setup","uses: reactivecircus/android-emulator-runner@v2","recorder-kvm-scoped-acl.py restore","uses: actions/upload-artifact@v4")]
+  pos=[s.index(x) for x in ("Build unchanged debug signing configuration","recorder-kvm-scoped-acl.py setup","uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d","recorder-kvm-scoped-acl.py restore","uses: actions/upload-artifact@v4")]
   assert pos==sorted(pos)
   assert "pull_request:" not in s and "workflow_dispatch:" not in s and "chmod" not in s and "udev" not in s
   assert "tests/test-recorder-kvm-access.py" in s
