@@ -1,0 +1,2 @@
+PASS 14 observer filtering, ACL decoding, symlink and seat controls
+PASS bounded streaming observer lifecycle, ACL transition and exact event receipt

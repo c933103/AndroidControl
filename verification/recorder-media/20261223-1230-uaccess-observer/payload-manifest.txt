@@ -1,0 +1,6 @@
+c0d19f109b38b6917479d138b50ebdf2047a5aec
+c9d4265898a3fe06e36cdd04635d24b69d937bae
+89254436394262956c942613a065b81d7bc9e49c
+f9b2e5d754d6fed41b5ac2151c6434fc751b98ef55bbac0e487b39696d733bd7  .github/workflows/recorder-kvm-scoped-diagnostic.yml
+efc2fc2a0fc470b60d0b685d9b65444e870ded23b895768b18d1a88aab283f1e  tests/recorder-kvm-acl-observer.py
+07be77f123bebefab47ce4028536bf7486036f5645314893ab2e58a9494a6e43  tests/test-recorder-kvm-acl-observer.py

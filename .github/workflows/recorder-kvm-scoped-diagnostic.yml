@@ -27,6 +27,7 @@ jobs:
       - name: Verify diagnostic-only ACL policy and unmodified ordinary access probe
         run: |
           python3 tests/test-recorder-kvm-scoped-acl.py
+          python3 tests/test-recorder-kvm-acl-observer.py
           python3 tests/test-recorder-kvm-access.py
       - uses: actions/setup-java@v4
         with:
@@ -61,7 +62,14 @@ jobs:
         run: python3 tests/recorder-host-resources.py
       - name: Prepare verified single-runner device access (separate diagnostic only)
         if: runner.environment == 'github-hosted'
-        run: python3 tests/recorder-kvm-scoped-acl.py setup
+        run: |
+          python3 tests/recorder-kvm-acl-observer.py > "$RUNNER_TEMP/recorder32-acl-observer.log" 2>&1 &
+          for attempt in $(seq 1 80); do
+            if [ -f "$RUNNER_TEMP/recorder32-acl-observer.ready" ]; then break; fi
+            sleep .25
+          done
+          test -f "$RUNNER_TEMP/recorder32-acl-observer.ready"
+          python3 tests/recorder-kvm-scoped-acl.py setup
       - name: Installed Android 15 synthetic media with pinned KVM and exact CPU count
         if: runner.environment == 'github-hosted'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -87,6 +95,17 @@ jobs:
       - name: Restore and verify original ACL even after media failure
         if: always() && runner.environment == 'github-hosted'
         run: python3 tests/recorder-kvm-scoped-acl.py restore
+      - name: Stop bounded read-only observer
+        if: always() && runner.environment == 'github-hosted'
+        run: |
+          touch "$RUNNER_TEMP/recorder32-acl-observer.stop"
+          for attempt in $(seq 1 24); do
+            if grep -q '"kind": "end"' recorder-media-results/kvm-acl-observer.jsonl 2>/dev/null; then break; fi
+            sleep .25
+          done
+          if [ -f recorder-media-results/kvm-acl-observer.jsonl ]; then
+            grep -q '"kind": "end"' recorder-media-results/kvm-acl-observer.jsonl
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

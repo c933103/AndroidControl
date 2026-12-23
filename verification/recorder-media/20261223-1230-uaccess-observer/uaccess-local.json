@@ -1,0 +1,22 @@
+{
+  "baseline": [
+    "user::rw-",
+    "group::rw-",
+    "other::---"
+  ],
+  "before": [
+    "user::rw-",
+    "user:agent:rw-",
+    "group::rw-",
+    "mask::rw-",
+    "other::---"
+  ],
+  "after": [
+    "user::rw-",
+    "group::rw-",
+    "mask::rw-",
+    "other::---"
+  ],
+  "identity_and_mode_unchanged": true,
+  "scope": "owned regular file, no daemon or device access"
+}
