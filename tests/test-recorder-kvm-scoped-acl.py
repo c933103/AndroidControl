@@ -135,7 +135,18 @@ with patch.object(m.os,"geteuid",return_value=1001), patch.object(b,"_call",retu
 print("PASS fixed device and single-user command shape; no real privileged call")
 w=Path(__file__).parents[1]/".github/workflows/recorder-kvm-scoped-diagnostic.yml"
 text=w.read_text()
+def step_guard(s, name):
+  lines=s.splitlines()
+  header="      - name: "+name
+  starts=[i for i,line in enumerate(lines) if line==header]
+  assert len(starts)==1, (name,"missing or duplicate named step")
+  start=starts[0]+1
+  end=next((i for i in range(start,len(lines)) if lines[i].startswith("      - ")),len(lines))
+  conditions=[line for line in lines[start:end] if line.startswith("        if:")]
+  assert conditions==["        if: always() && runner.environment == 'github-hosted'"], (name,conditions)
 def validate(s):
+  for name in ("Restore and verify original ACL even after media failure","Stop bounded read-only observer"):
+    step_guard(s,name)
   for literal in ("branches: ['diagnostic/recorder32-kvm-scoped-acl']","github.repository == 'c933103/AndroidControl'",
     "github.event_name == 'push'","github.ref == '"+m.BRANCH+"'","guest-cpus: [1, 2]","runs-on: ubuntu-24.04",
     "contents: read","if: runner.environment != 'github-hosted'","run: exit 1","if: always() && runner.environment == 'github-hosted'",
@@ -162,6 +173,18 @@ mutations=[("guest-cpus: [1, 2]","guest-cpus: [2, 2]"),("ubuntu-24.04","ubuntu-2
            ("github.event_name == 'push'","github.event_name == 'pull_request'"),
            ("kvm-control","decoder-only"),("recorder-kvm-scoped-acl.py restore","echo skip"),
            ("path: recorder-media-results","path: ."),("runner.environment != 'github-hosted'","runner.environment == 'github-hosted'")]
+for name in ("Restore and verify original ACL even after media failure","Stop bounded read-only observer"):
+  original="      - name: "+name+"\n        if: always() && runner.environment == 'github-hosted'"
+  for altered in ("      - name: "+name,
+                  "      - name: "+name+"\n        if: success()",
+                  "      - name: "+name+"\n        if: always()",
+                  original+"\n        if: success()"):
+    changed=text.replace(original,altered,1)
+    assert changed!=text
+    try:validate(changed)
+    except (AssertionError,ValueError):pass
+    else:raise AssertionError("unsafe named step mutation accepted: "+name)
+print("PASS 8 independent restore/observer-stop guard negative controls")
 for before,after in mutations:
   changed=text.replace(before,after,1);assert changed!=text
   try:validate(changed)
