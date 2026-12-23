@@ -56,8 +56,10 @@ def trace_runner(raw):
     if traced.replace(TRACED,ORIGINAL)!=raw:raise ValueError('runner changed beyond exact command wrapper')
     return traced
 
+MATRIX={('35',app,trace) for app in ('manager','control') for trace in ('on','off')}
+
 def run(api,app,trace):
-    assert (api,app,trace) in (('33','manager','on'),('35','control','on'),('35','control','off'))
+    if (api,app,trace) not in MATRIX:raise ValueError('not a matched API35 diagnostic cell')
     assert os.environ.get('GITHUB_REPOSITORY')=='c933103/AndroidControl'
     assert os.environ.get('GITHUB_EVENT_NAME')=='push'
     assert os.environ.get('GITHUB_REF')=='refs/heads/diagnostic/recorder32-hvf-guest-trace-20261223'
@@ -98,6 +100,8 @@ def run(api,app,trace):
     # Missing comparison witness cannot be reported as qualified; retain original exit.
     return rc if rc else (0 if rec['after'] else 2)
 def selftest():
+    assert len(MATRIX)==4 and ('35','manager','on') in MATRIX and ('35','manager','off') in MATRIX
+    assert ('33','manager','on') not in MATRIX and ('35','manager','other') not in MATRIX
     assert read_uptime('123.45 12.00\n')==123450000000
     for raw in ('1.2 2.0','NaN 1.00','1.00','1.00 2.00\n3.00 4.00'):
         try:read_uptime(raw)

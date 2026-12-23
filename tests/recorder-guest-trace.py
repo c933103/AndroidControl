@@ -41,6 +41,7 @@ data_sources { config {
 duration_ms: 390000
 write_into_file: true
 file_write_period_ms: 5000
+flush_period_ms: 10000
 max_file_size_bytes: 67108864
 '''
 def adb(*args, timeout=10, stdin=None, check=True):

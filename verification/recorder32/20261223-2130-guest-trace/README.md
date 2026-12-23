@@ -46,3 +46,7 @@ Source documentation: https://perfetto.dev/docs/learning-more/tracing-in-backgro
 and https://perfetto.dev/docs/data-sources/cpu-scheduling .
 The local host replay checks commands and exit handling; no claim of a
 collected trace/hosted success or fixed defect until results are inspected.
+
+## Matched HVF continuation after Linux KVM success
+
+The eight installed KVM cells passed; [evidence](https://github.com/c933103/AndroidControl/tree/b6330c48e7148a7bab76471d013ebb27e71f7e66/verification/recorder32/20261223-linux-kvm-matrix). This follow-up retains the same pinned API35 HVF guest, one actual online CPU and original media command, and replaces the prior API33 positive control with both API35 manager trace modes; control trace on/off repeat alongside them. Explicit trace flush period matches the Linux experiment. Full ordinary base and exact four-file continuation are checked in CI. No application code, timeout, watchdog, normal workflow, host or guest permission change. Compare allocation and scheduler windows; do not claim that a successful rerun alone identifies the original cause.

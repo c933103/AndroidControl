@@ -11,7 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {api: 33, application: manager, trace: "on"}
+          - {api: 35, application: manager, trace: "on"}
+          - {api: 35, application: manager, trace: "off"}
           - {api: 35, application: control, trace: "on"}
           - {api: 35, application: control, trace: "off"}
     runs-on: macos-26-intel
@@ -23,13 +24,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-          fetch-depth: 2
+          fetch-depth: 3
       - name: Verify exact baseline and diagnostic-only additions
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 1ef4725758969b49317392c237e8e0d9d56c858f
-          diff -u <(printf '%s\n' .github/workflows/recorder-hvf-trace.yml tests/recorder-hvf-trace.py tests/recorder-guest-trace.py tests/test-recorder-guest-trace.py verification/recorder32/20261223-2130-guest-trace/README.md | sort) <(git diff --name-only HEAD^ HEAD | sort)
+          test "$(git rev-parse HEAD^)" = 3e3b0f49b8f7a225698a0be67c47ef81ad7a4608
+          test "$(git rev-parse HEAD^^)" = 1ef4725758969b49317392c237e8e0d9d56c858f
+          diff -u <(printf '%s\n' .github/workflows/recorder-hvf-trace.yml tests/recorder-hvf-trace.py tests/recorder-guest-trace.py tests/test-recorder-guest-trace.py verification/recorder32/20261223-2130-guest-trace/README.md | sort) <(git diff --name-only HEAD^^ HEAD | sort)
+          diff -u <(printf '%s\n' .github/workflows/recorder-hvf-trace.yml tests/recorder-hvf-trace.py tests/recorder-guest-trace.py verification/recorder32/20261223-2130-guest-trace/README.md | sort) <(git diff --name-only HEAD^ HEAD | sort)
           test "$(git hash-object tests/run-recorder-media-checks.sh)" = d258aa4fb65ce6b0144517829fd5b517f01acb97
           test "$(git hash-object tests/recorder-runtime-identity.py)" = e461abc11b09721b14cae28a4f8757c28eb62627
           python3 tests/recorder-hvf-trace.py --self-test
