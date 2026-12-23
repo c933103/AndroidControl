@@ -17,6 +17,8 @@ def filter_event(lines):
         if "=" in line:
             k,v=line.split("=",1)
             if k in FIELDS:props[k]=v[:512]
+            elif k=="EVENT" and v in ("create","destroy"):props[k]=v
+            elif k in ("CREATED","COUNT","PID") and re.fullmatch(r"[0-9]{1,20}", v):props[k]=v
     if props.get("SUBSYSTEM")!="misc" or not (props.get("DEVNAME")==DEV or props.get("DEVPATH","").endswith("/misc/kvm")):return None
     if not origin:return None
     return {"origin":origin,**props}

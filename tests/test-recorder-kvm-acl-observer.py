@@ -55,3 +55,15 @@ with tempfile.TemporaryDirectory() as d:
     assert rows[-1]["kind"]=="end" and rows[-1]["stopped"] is True
     assert all(rows[i]["monotonic_ns"]<=rows[i+1]["monotonic_ns"] for i in range(len(rows)-1))
 print("PASS bounded streaming observer lifecycle, ACL transition and exact event receipt")
+
+# Kernel-origin lifecycle fields only; never retain STATS_PATH or arbitrary strings.
+lifecycle=event+["EVENT=create","PID=321","CREATED=10","COUNT=1","STATS_PATH=/private/example"]
+assert o.filter_event(lifecycle)=={**o.filter_event(event),"EVENT":"create","PID":"321","CREATED":"10","COUNT":"1"}
+assert o.filter_event(event+["EVENT=destroy","PID=321","CREATED=10","COUNT=0"])["EVENT"]=="destroy"
+for field in ("PID", "CREATED", "COUNT"):
+    for invalid in ("-1", "x", "1"*21, "1 2"):
+        assert field not in o.filter_event(event+[field+"="+invalid])
+assert "EVENT" not in o.filter_event(event+["EVENT=other"])
+assert o.filter_event([x.replace("kvm","other") for x in lifecycle]) is None
+assert "STATS_PATH" not in o.filter_event(lifecycle)
+print("PASS 17 lifecycle field filtering controls")

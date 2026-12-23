@@ -1,0 +1,64 @@
+name: Recorder minimal KVM VM lifecycle diagnostic
+on:
+  push:
+    branches: ['diagnostic/recorder32-kvm-scoped-acl']
+    paths:
+      - 'tests/recorder-kvm-vm-lifecycle.py'
+      - 'tests/test-recorder-kvm-vm-lifecycle.py'
+      - 'tests/recorder-kvm-acl-observer.py'
+      - '.github/workflows/recorder-kvm-vm-lifecycle.yml'
+permissions:
+  contents: read
+jobs:
+  empty-vm:
+    if: github.repository == 'c933103/AndroidControl' && github.event_name == 'push' && github.ref == 'refs/heads/diagnostic/recorder32-kvm-scoped-acl'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      RECORDER_KVM_ACL_SCOPE: recorder32-standard-ubuntu24
+      RECORDER_KVM_ACL_CPU: '1'
+    steps:
+      - name: Require scoped disposable hosted VM
+        if: runner.environment != 'github-hosted'
+        run: exit 1
+      - uses: actions/checkout@v4
+      - name: Validate scope, observers and minimal lifecycle
+        run: |
+          python3 tests/test-recorder-kvm-scoped-acl.py
+          python3 tests/test-recorder-kvm-acl-observer.py
+          python3 tests/test-recorder-kvm-vm-lifecycle.py
+      - name: Prepare same scoped grant after observer startup
+        if: runner.environment == 'github-hosted'
+        run: |
+          mkdir -p recorder-media-results
+          { uname -r; dpkg-query -W -f='${Package} ${Version}\n' systemd udev; } > recorder-media-results/kvm-host-versions.txt
+          python3 tests/recorder-kvm-acl-observer.py > "$RUNNER_TEMP/recorder32-acl-observer.log" 2>&1 &
+          for attempt in $(seq 1 80); do
+            if [ -f "$RUNNER_TEMP/recorder32-acl-observer.ready" ]; then break; fi
+            sleep .25
+          done
+          test -f "$RUNNER_TEMP/recorder32-acl-observer.ready"
+          python3 tests/recorder-kvm-scoped-acl.py setup
+      - name: Create and destroy empty VM without emulator
+        if: runner.environment == 'github-hosted'
+        run: timeout 30 python3 tests/recorder-kvm-vm-lifecycle.py
+      - name: Restore and verify original scoped state
+        if: always() && runner.environment == 'github-hosted'
+        run: python3 tests/recorder-kvm-scoped-acl.py restore
+      - name: Stop observer and verify termination receipt
+        if: always() && runner.environment == 'github-hosted'
+        run: |
+          touch "$RUNNER_TEMP/recorder32-acl-observer.stop"
+          for attempt in $(seq 1 24); do
+            if grep -q '"kind": "end"' recorder-media-results/kvm-acl-observer.jsonl 2>/dev/null; then break; fi
+            sleep .25
+          done
+          if [ -f recorder-media-results/kvm-acl-observer.jsonl ]; then
+            grep -q '"kind": "end"' recorder-media-results/kvm-acl-observer.jsonl
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recorder-kvm-empty-vm-lifecycle
+          path: recorder-media-results
+          if-no-files-found: warn
