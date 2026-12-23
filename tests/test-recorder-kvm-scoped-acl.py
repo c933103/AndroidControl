@@ -191,3 +191,66 @@ for before,after in mutations:
   except (AssertionError,ValueError):pass
   else:raise AssertionError("unsafe workflow mutation accepted: "+before)
 print(f"PASS {len(mutations)} workflow negative controls; original ordinary workflow untouched")
+
+# A verified early loss of the named entry can leave only our redundant mask.
+# Exercise the guard using ordinary fixtures and mocked VM handles.
+f=Fake();st,_,_=execute(f)
+pre=m.observe(f,st,"pre-launch")
+t=pre["monotonic_ns"]
+tag=0xffffffff
+base=[[1,6,tag],[4,6,tag],[16,6,tag],[32,0,tag]]
+dev=dict(identity=f.device(),character=True,symlink=False)
+ctx=dict(active_user=None, active_session_present=False)
+event=dict(ACTION="change",SEQNUM="10",DEVNAME=m.DEV,DEVPATH="/devices/virtual/misc/kvm",SUBSYSTEM="misc")
+rows=[dict(kind="start",monitor_started=True,context=ctx),
+      dict(kind="acl",value=dict(dev,acl_errno=errno.ENODATA)),
+      dict(kind="acl",value=dict(dev,acl=[base[0],[2,6,1001],*base[1:]])),
+      dict(kind="kvm-udev",event=dict(event,origin="KERNEL")),
+      dict(kind="kvm-udev",event=dict(event,origin="UDEV",CURRENT_TAGS=":seat:uaccess:")),
+      dict(kind="acl",value=dict(dev,acl=base)),dict(kind="seat",context=ctx)]
+for i,row in enumerate(rows):row["monotonic_ns"]=t-25+i*10
+assert m.revocation_trace(st,rows)
+for n,edits in [(0,dict(monitor_started=False)),(1,dict(value=dict(dev,acl_errno=13))),
+                (2,dict(value=dict(dev,acl=base))),(3,dict(event=dict(event,origin="KERNEL",SEQNUM="12"))),
+                (4,dict(event=dict(event,origin="UDEV",CURRENT_TAGS=":seat:"))),
+                (4,dict(event=dict(event,origin="UDEV",CURRENT_TAGS=":uaccess:",ACTION="remove"))),
+                (5,dict(value=dict(dev,identity=[0]*6,acl=base))),
+                (5,dict(value=dict(dev,acl=base+[[2,6,1002]]))),
+                (6,dict(context=dict(active_user=1001,active_session_present=True)))]:
+    bad=copy.deepcopy(rows);bad[n].update(edits)
+    assert not m.revocation_trace(st,bad)
+assert not m.revocation_trace(st,rows[:3]+rows[5:])
+assert not m.revocation_trace(st,rows+[rows[-2]])
+with patch.object(b,"_call") as command:
+    b.remove_mask()
+    command.assert_called_once_with(["/usr/bin/sudo","-n","--","/usr/bin/setfacl","--no-mask","-x","m",m.DEV])
+f.a=m.RESIDUAL
+with tempfile.TemporaryDirectory() as folder:
+    prev=os.getcwd()
+    try:
+        os.chdir(folder)
+        path=Path("recorder-media-results/kvm-acl-observer.jsonl")
+        path.parent.mkdir()
+        refuses(lambda:m.restore(f,st),"unexpected-ACL-do-not-overwrite")
+        path.write_text("".join(json.dumps(r)+"\n" for r in rows))
+        assert m.confirmed_revocation(f,st)
+        f.already=True
+        refuses(lambda:m.restore(f,st),"unexpected-ACL-do-not-overwrite")
+        f.already=False
+        vm=dict(pid=400,vm_fds=1,vcpu_fds=2)
+        for phase in ("media-entry","media-exit"):
+            entry=m.observe(f,st,phase)
+            with patch.object(m,"running_vm",side_effect=RuntimeError("no-live-VM")):
+                refuses(lambda:m.verify_media(f,st,entry),"no-live-VM")
+            if phase=="media-exit":
+                with patch.object(m,"running_vm",return_value=dict(vm,pid=401)):
+                    refuses(lambda:m.verify_media(f,st,entry),"emulator-changed")
+            with patch.object(m,"running_vm",return_value=vm):
+                m.verify_media(f,st,entry)
+            assert not m.observation_mismatch(st,entry)
+        f.remove_mask=lambda:setattr(f,"a",BASE)
+        assert m.restore(f,st)["restoration"]=="verified-after-observed-revocation"
+        assert f.calls.count("grant")==1 and "remove" not in f.calls
+    finally:
+        os.chdir(prev)
+print("PASS paired event, exact mask, denial, live VM, identity and narrow cleanup controls")

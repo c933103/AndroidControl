@@ -76,6 +76,9 @@ class Backend:
             raise RuntimeError("invalid-specific-uid")
         self._call(["/usr/bin/sudo","-n","--","/usr/bin/setfacl","--no-mask","-m",
                     f"u:{uid}:rw,m::rw",DEV])
+    def remove_mask(self):
+        # Remove only the redundant mask; never replace an entire unexpected ACL.
+        self._call(["/usr/bin/sudo","-n","--","/usr/bin/setfacl","--no-mask","-x","m",DEV])
     def remove(self):
         self._call(["/usr/bin/sudo","-n","--","/usr/bin/setfacl","-b",DEV])
 
@@ -106,8 +109,135 @@ def observe(backend, state, phase):
 
 
 def observation_mismatch(state, entry):
+    if (entry.get("phase") in ("media-entry","media-exit") and entry.get("revocation_verified")
+            and entry.get("matches_original_device") and entry.get("acl") == list(RESIDUAL)
+            and entry.get("live_vm") and not entry.get("observation_error")):
+        return False
     return bool(entry.get("observation_error") or (state.get("disposition") == "single-user-acl"
         and not (entry.get("matches_original_device") and entry.get("matches_expected_acl"))))
+
+
+# The grant added a mask matching the group bits. A seat refresh may remove
+# only the named user while an already-created VM continues to run.
+RESIDUAL = ("user::rw-", "group::rw-", "mask::rw-", "other::---")
+
+
+def revocation_trace(state, rows):
+    """Require an exact baseline -> grant -> revocation, on one device."""
+    uid = state["uid"]
+    after = state.get("after") or {}
+    if (state.get("original_acl") != list(BASE)
+            or state.get("granted_acl") != list(expected_acl(uid))
+            or not after.get("usable") or after.get("kvmApiVersion") != 12
+            or state["before"].get("errno") != errno.EACCES
+            or state["before"].get("effectiveUid") != uid):
+        return False
+    phases = state.get("observations", [])
+    if not phases or phases[0]["phase"] != "pre-launch" or observation_mismatch(state, phases[0]):
+        return False
+    if any(a["monotonic_ns"] > b["monotonic_ns"] for a,b in zip(rows,rows[1:])):
+        return False
+    if not rows or rows[0]["kind"] != "start" or not rows[0].get("monitor_started"):
+        return False
+    if any(r["kind"] not in ("start","acl","seat","kvm-udev") for r in rows):
+        return False
+    samples = [r for r in rows if r["kind"] == "acl"]
+    if len(samples) != 3:
+        return False
+    undef = 0xffffffff
+    base = [[1,6,undef],[4,6,undef],[16,6,undef],[32,0,undef]]
+    grant = [base[0],[2,6,uid],*base[1:]]
+    identity = dict(identity=state["device"],character=True,symlink=False)
+    if [r["value"] for r in samples] != [
+        dict(identity, acl_errno=errno.ENODATA), dict(identity, acl=grant), dict(identity, acl=base)
+    ]:
+        return False
+    start, lost = phases[0]["monotonic_ns"], samples[2]["monotonic_ns"]
+    if not samples[1]["monotonic_ns"] <= start < lost:
+        return False
+    for r in rows:
+        if r["kind"] in ("start","seat"):
+            ctx = r["context"]
+            if ctx["active_session_present"] or ctx["active_user"] is not None:
+                return False
+    # Events and ACL samples are read separately, so tolerate either order.
+    pairs = {}
+    for r in rows:
+        if r["kind"] != "kvm-udev":
+            continue
+        e = r["event"]
+        if (e.get("ACTION") != "change" or e.get("DEVNAME") != DEV or
+                e.get("DEVPATH") != "/devices/virtual/misc/kvm" or e.get("SUBSYSTEM") != "misc"):
+            return False
+        if (r["monotonic_ns"] > start and abs(r["monotonic_ns"]-lost) <= 500_000_000
+                and e.get("SEQNUM","").isdecimal()):
+            if e["origin"] == "KERNEL" or (e["origin"] == "UDEV" and
+                    "uaccess" in e.get("CURRENT_TAGS","").split(":")):
+                pairs.setdefault(e["SEQNUM"], set()).add(e["origin"])
+    return any(pair == {"KERNEL","UDEV"} for pair in pairs.values())
+
+
+def confirmed_revocation(backend, state):
+    if state.get("disposition") != "single-user-acl":
+        return False
+    path = Path("recorder-media-results/kvm-acl-observer.jsonl")
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > 262144:
+        return False
+    rows = [json.loads(line) for line in path.read_text().splitlines()]
+    if not revocation_trace(state, rows):
+        return False
+    probe = backend.probe()
+    return (probe.get("effectiveUid") == state["uid"] and probe.get("usable") is False
+            and probe.get("errno") == errno.EACCES and backend.device() == state["device"]
+            and backend.acl() == RESIDUAL)
+
+
+def running_vm():
+    """Only inspect the runner's SDK emulator. Retain counts, never cmdlines."""
+    root = (Path(os.environ["ANDROID_HOME"]) / "emulator").resolve(strict=True)
+    matches = []
+    for proc in Path("/proc").glob("[0-9]*"):
+        try:
+            if proc.stat().st_uid != os.geteuid():
+                continue
+            exe = (proc / "exe").resolve(strict=True)
+            if not exe.is_relative_to(root) or not exe.name.startswith("qemu-system-x86_64"):
+                continue
+            refs = []
+            for fd in (proc / "fd").iterdir():
+                try:
+                    refs.append(os.readlink(fd))
+                except FileNotFoundError:
+                    continue
+            vms = sum(x in ("anon_inode:kvm-vm","anon_inode:[kvm-vm]") for x in refs)
+            cpus = sum(x.startswith(("anon_inode:kvm-vcpu:","anon_inode:[kvm-vcpu:")) for x in refs)
+            if vms and cpus == int(os.environ["RECORDER_KVM_ACL_CPU"]):
+                matches.append(dict(pid=int(proc.name), vm_fds=vms, vcpu_fds=cpus))
+        except (OSError, ValueError):
+            continue
+    if len(matches) != 1:
+        raise RuntimeError("live-emulator-KVM-not-confirmed")
+    return matches[0]
+
+
+def verify_media(backend, state, entry):
+    if entry["phase"] not in ("media-entry", "media-exit"):
+        raise RuntimeError("not-a-media-phase")
+    earlier = state["observations"][:-1]
+    expected = ["pre-launch"] + (["media-entry"] if entry["phase"] == "media-exit" else [])
+    if [e["phase"] for e in earlier] != expected or any(observation_mismatch(state,e) for e in earlier):
+        raise RuntimeError("invalid-earlier-phase")
+    if not observation_mismatch(state, entry):
+        if any(e.get("revocation_verified") for e in earlier):
+            raise RuntimeError("unexpected-renewed-access")
+        return
+    if not (entry.get("matches_original_device") and entry.get("acl") == list(RESIDUAL)
+            and confirmed_revocation(backend,state)):
+        raise RuntimeError("unexpected-state-at-" + entry["phase"])
+    vm = running_vm()
+    if earlier[-1].get("live_vm",vm) != vm:
+        raise RuntimeError("emulator-changed")
+    entry.update(revocation_verified=True,live_vm=vm)
 
 
 def restore(backend, state):
@@ -132,6 +262,11 @@ def restore(backend, state):
                 "post_restore_probe":after}
     if current == BASE:
         return verified_result("already-original")
+    if current == RESIDUAL and confirmed_revocation(backend, state):
+        backend.remove_mask()
+        if backend.device() != state["device"] or backend.acl() != BASE:
+            raise RuntimeError("original-ACL-not-restored")
+        return verified_result("verified-after-observed-revocation")
     if current != expected_acl(state["uid"]):
         raise RuntimeError("unexpected-ACL-do-not-overwrite")
     backend.remove()
@@ -208,12 +343,17 @@ def main(argv):
         state = json.loads(journal.read_text())
         if argv[1] in PHASES[:-1]:
             entry = observe(backend,state,argv[1])
-            write_json(journal,state); write_json(receipt,state)
-            # The upstream pre-launch hook may mark its action failed and still boot.
-            # Therefore the media-entry hook also refuses any earlier failed observation.
-            if observation_mismatch(state,entry) or (argv[1] == "media-entry" and
-                    any(observation_mismatch(state,x) for x in state["observations"])):
-                raise RuntimeError("unexpected-state-at-" + argv[1])
+            try:
+                if argv[1] == "pre-launch":
+                    if observation_mismatch(state, entry):
+                        raise RuntimeError("unexpected-state-at-pre-launch")
+                else:
+                    verify_media(backend, state, entry)
+            except Exception:
+                entry["observation_error"] = "verification-failed"
+                raise
+            finally:
+                write_json(journal,state); write_json(receipt,state)
             return 0
         observe(backend,state,"restore-entry")
         try: state["final_restore"] = restore(backend,state)
