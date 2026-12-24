@@ -1,4 +1,4 @@
-name: Recorder HVF pre-install idle and guest CPU contrast (diagnostic)
+name: Recorder HVF pre-install idle and guest CPU contrast with guest uptime bounds (diagnostic)
 on:
   push:
     branches: [diagnostic/recorder32-hvf-guest-trace-20261223]
@@ -21,7 +21,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 583846db21987f448529d078c546402c56c67a19
+          test "$(git rev-parse HEAD^)" = 0aad689b38e675d518da6b6a062bb671059fb4a4
           diff -u <(printf '%s\n' .github/workflows/recorder-hvf-trace.yml tests/recorder-hvf-idle-control.py | sort) <(git diff --name-only HEAD^ HEAD | sort)
           test "$(git hash-object tests/run-recorder-media-checks.sh)" = d258aa4fb65ce6b0144517829fd5b517f01acb97
           test "$(git hash-object tests/recorder-runtime-identity.py)" = e461abc11b09721b14cae28a4f8757c28eb62627
