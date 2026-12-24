@@ -1,0 +1,74 @@
+{
+  "scope": "fixed arithmetic shell, not codec or original installed-media acceptance",
+  "sourceRun": {
+    "KVM": 51601805216,
+    "HVF": 51601794528
+  },
+  "sourceArtifact": {
+    "KVM": 17775052027,
+    "HVF": 17775354513
+  },
+  "rows": {
+    "KVM": [
+      {
+        "iterations": 500000,
+        "checksum": 417201,
+        "guestElapsedSec": 4.939999999999998,
+        "hostAdbElapsedSec": 5.037230636,
+        "guestTaskRuntimeSec": 1.487429927,
+        "guestTaskRunnableWaitSec": 3.424616009,
+        "guestTaskTickCpuSec": 1.48,
+        "aggregateTicksPerGuestSec": 100.00000000000004,
+        "taskRuntimeToGuestElapsed": 0.301099175506073,
+        "taskTickCpuToRuntime": 0.9950048557816868,
+        "taskIterationsPerSchedulerRuntimeSec": 336150.28911543475
+      },
+      {
+        "iterations": 1000000,
+        "checksum": 629554,
+        "guestElapsedSec": 7.969999999999999,
+        "hostAdbElapsedSec": 8.060385947,
+        "guestTaskRuntimeSec": 2.903189543,
+        "guestTaskRunnableWaitSec": 5.047523701,
+        "guestTaskTickCpuSec": 2.9,
+        "aggregateTicksPerGuestSec": 100.00000000000001,
+        "taskRuntimeToGuestElapsed": 0.36426468544542034,
+        "taskTickCpuToRuntime": 0.9989013659105757,
+        "taskIterationsPerSchedulerRuntimeSec": 344448.7468657158
+      }
+    ],
+    "HVF": [
+      {
+        "iterations": 500000,
+        "checksum": 417201,
+        "guestElapsedSec": 12.699999999999932,
+        "hostAdbElapsedSec": 12.99448942,
+        "guestTaskRuntimeSec": 5.356158,
+        "guestTaskRunnableWaitSec": 7.306871,
+        "guestTaskTickCpuSec": 5.35,
+        "aggregateTicksPerGuestSec": 48.740157480315226,
+        "taskRuntimeToGuestElapsed": 0.42174472440945104,
+        "taskTickCpuToRuntime": 0.9988502953049555,
+        "taskIterationsPerSchedulerRuntimeSec": 93350.49488831361
+      },
+      {
+        "iterations": 1000000,
+        "checksum": 629554,
+        "guestElapsedSec": 23.92999999999995,
+        "hostAdbElapsedSec": 24.272980995,
+        "guestTaskRuntimeSec": 10.001076,
+        "guestTaskRunnableWaitSec": 13.899258,
+        "guestTaskTickCpuSec": 10.0,
+        "aggregateTicksPerGuestSec": 48.22398662766412,
+        "taskRuntimeToGuestElapsed": 0.41793046385290517,
+        "taskTickCpuToRuntime": 0.9998924115765144,
+        "taskIterationsPerSchedulerRuntimeSec": 99989.24115765144
+      }
+    ]
+  },
+  "interpretation": [
+    "KVM holds near100 aggregate ticks/guest second; HVF only 48.2\u201348.7 while guest uptime tracks host wall time.",
+    "Per-task tick CPU and schedstat closely agree on BOTH hosts. Under HVF the selected user task accounts a larger fraction of guest wall time, yet executes less arithmetic per accounted CPU second. Thus neither work starvation by guest competing tasks alone, nor global guest wall-clock slowdown explains this contrast.",
+    "Host hardware, boot age, shell execution, and virtualization differ; task CPU accounting coherence is not independent proof of physical execution and timing alone does not prove a hypervisor defect. Neither test establishes specific AAC/Opus root cause."
+  ]
+}
