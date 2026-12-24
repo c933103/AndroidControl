@@ -1,8 +1,8 @@
-name: Recorder API35 KVM fixed-work guest accounting contrast (diagnostic)
+name: Recorder API35 KVM native fixed-work guest and host accounting contrast (diagnostic)
 on:
   push:
     branches: ['diagnostic/recorder32-kvm-scoped-acl']
-    paths: ['.github/workflows/recorder-kvm-preinstall-idle.yml', 'tests/recorder-kvm-idle-control.py', 'tests/recorder-guest-progress.py']
+    paths: ['.github/workflows/recorder-kvm-preinstall-idle.yml', 'tests/recorder-kvm-idle-control.py', 'tests/recorder-guest-progress.py', 'tests/recorder-native-progress.py', 'tests/recorder-native-work.c']
 permissions:
   contents: read
 jobs:
@@ -26,8 +26,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 41a3a4d91a969f3f50078fbb342f61af41ba1d33
-          diff -u <(printf '%s\n' .github/workflows/recorder-kvm-preinstall-idle.yml tests/recorder-guest-progress.py | sort) <(git diff --name-only HEAD^ HEAD | sort)
+          test "$(git rev-parse HEAD^)" = 46d23d577e48f85718e16521fd7a49c637584ff8
+          diff -u <(printf '%s\n' .github/workflows/recorder-kvm-preinstall-idle.yml tests/recorder-native-progress.py tests/recorder-native-work.c | sort) <(git diff --name-only HEAD^ HEAD | sort)
           test "$(git hash-object tests/run-recorder-media-checks.sh)" = d258aa4fb65ce6b0144517829fd5b517f01acb97
           test "$(git hash-object tests/recorder-runtime-identity.py)" = e461abc11b09721b14cae28a4f8757c28eb62627
           test "$(git hash-object tests/recorder-kvm-scoped-acl.py)" = 97ace2ec496ec93dcad7115caee7a81497fa33bc
@@ -40,7 +40,10 @@ jobs:
           python3 tests/test-recorder-kvm-access.py
           python3 tests/test-recorder-runtime-identity.py
           test "$(git hash-object tests/recorder-guest-progress.py)" = 237e08947f40de7270128c2835638f91dae376ad
+          test "$(git hash-object tests/recorder-native-progress.py)" = 8f95b5f3cccc87eea0e228923475463370256553
+          test "$(git hash-object tests/recorder-native-work.c)" = 07cefba4b3ed9968cbd1b3c3d44972061f2576dd
           python3 tests/recorder-guest-progress.py --self-test
+          python3 tests/recorder-native-progress.py --self-test
           python3 tests/recorder-kvm-idle-control.py --self-test
       - name: Accept existing project Android SDK licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
@@ -55,6 +58,28 @@ jobs:
           done
           test -f "$RUNNER_TEMP/recorder32-acl-observer.ready"
           python3 tests/recorder-kvm-scoped-acl.py setup
+      - name: Compile matched Android native executable and host control
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          ndk="$ANDROID_HOME/ndk/27.3.13750724"
+          if [ ! -f "$ndk/source.properties" ]; then "$sdk" "ndk;27.3.13750724"; fi
+          grep -Eq 'Pkg.Revision[[:space:]]*=[[:space:]]*27\.3\.13750724' "$ndk/source.properties"
+          case "$(uname -s)" in
+            Darwin) platform=darwin-x86_64;;
+            Linux) platform=linux-x86_64;;
+            *) exit 2;;
+          esac
+          android_clang="$ndk/toolchains/llvm/prebuilt/$platform/bin/x86_64-linux-android35-clang"
+          guest_bin="$RUNNER_TEMP/recorder-native-guest"
+          host_bin="$RUNNER_TEMP/recorder-native-host"
+          "$android_clang" -O2 -std=c11 -Wall -Wextra -Werror -fno-ident -ffile-prefix-map="$PWD"=. -Wl,--build-id=none tests/recorder-native-work.c -o "$guest_bin"
+          clang -O2 -std=c11 -Wall -Wextra -Werror tests/recorder-native-work.c -o "$host_bin"
+          "$host_bin" host 50000
+          echo "RECORDER_NATIVE_GUEST=$guest_bin" >> "$GITHUB_ENV"
+          echo "RECORDER_NATIVE_HOST=$host_bin" >> "$GITHUB_ENV"
+          echo "RECORDER_NATIVE_COMPILER=$("$android_clang" --version | head -1) / host $(clang --version | head -1)" >> "$GITHUB_ENV"
       - name: Matched pre-install Android 15 guest control only
         if: runner.environment == 'github-hosted'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -73,7 +98,7 @@ jobs:
           emulator-options: -accel on -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
           script: |
             python3 tests/recorder-kvm-scoped-acl.py media-entry
-            bash -c 'set +e; python3 tests/recorder-guest-progress.py run kvm; result=$?; python3 tests/recorder-kvm-scoped-acl.py media-exit; observed=$?; if [ "$result" -ne 0 ]; then exit "$result"; fi; exit "$observed"'
+            bash -c 'set +e; python3 tests/recorder-native-progress.py run kvm; result=$?; python3 tests/recorder-kvm-scoped-acl.py media-exit; observed=$?; if [ "$result" -ne 0 ]; then exit "$result"; fi; exit "$observed"'
       - name: Restore and verify original ACL even after media failure
         if: always() && runner.environment == 'github-hosted'
         run: python3 tests/recorder-kvm-scoped-acl.py restore
@@ -91,6 +116,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: recorder-kvm-fixed-work-${{ github.sha }}
+          name: recorder-kvm-native-work-${{ github.sha }}
           path: recorder-media-results
           if-no-files-found: warn
