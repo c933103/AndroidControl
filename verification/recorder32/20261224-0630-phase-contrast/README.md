@@ -1,0 +1,12 @@
+# Recorder #32: phase contrast of previously verified HVF artifacts
+
+Exact diagnostic head `583846db21987f448529d078c546402c56c67a19`, [run 51501772530](https://github.com/c933103/AndroidControl/actions/runs/51501772530). Trace on ZIP artifact 17734534750 SHA256 9d5c313a28b6f3502b0d64d1fc0c82f98dca7932829ac58842aa4616ab9c3f1b, trace off 17736050591 SHA256 318b182b6852bcf19c00cbf0a2b392410c687906e2303c56b69b4ad5795e38ab. Both previously restored and verified; raw artifacts not duplicated. Extract each ZIP into `on`/`off` subdirs and run `python phase.py ROOT`. The six input file SHA256 values are in results.json. These are existing installed-job observations, not additional runs.
+
+Across all 246 intervals, exact host QEMU PID/start identity was consistent within the three phases of each arm, pre/post stack-attribution test reported same unique thread, and per-interval user/system deltas matched only anonymous slot 26, always the CPU-dominant anonymous thread. The phase aggregates are ratios of total thread CPU time to summed host-monotonic intervals, not arithmetic mean of instantaneous samples. Individual short samples can exceed 100% due to separate sample acquisition/counter skew; do not interpret such samples as more than one thread. Whole-host utilization is total busy tick delta / total tick delta. Three malformed inputs (unavailable stack sample, nonmatching slot, changed PID) were rejected; original repeat matched exactly.
+
+| Arm | App APK install | Test APK install | Media instrumentation | Whole host busy ranges |
+|---|---:|---:|---:|---:|
+| Trace on | 93.86% | 97.09% | 96.96% | 48.03–49.24% |
+| Trace off | 98.44% | 98.26% | 98.63% | 36.30–39.11% |
+
+87.33–88.45% of attributed vCPU-thread CPU time was system CPU across all six phases. Installing both APKs **before** recorder instrumentation has comparable utilization even with guest tracing off. This rules out an explanation requiring the recorder/MediaCodec workload or the guest trace collector to introduce the high HVF-thread CPU utilization. It does not identify the expensive host path, a cause of guest scheduling latency, or distinguish CPU busy running the guest from repeated expensive exits. Install workload is not idle. Next compare idle guest, fixed CPU workload and Binder/codec-free scheduled workload under identical guest configuration and controlled host-resource collection, contrasted with Linux KVM. Preserve all original recorder acceptance gates and timing. No app, permissions, test thresholds or deployment changes.
