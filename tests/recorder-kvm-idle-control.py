@@ -29,28 +29,47 @@ def parse_task_stat(value):
     return {'tid':int(value[:left].strip()),'comm':value[left+1:right],
             'userTicks':int(fields[11]),'systemTicks':int(fields[12]),'startTicks':int(fields[19])}
 
-def snapshot(proc=Path('/proc'),uid=None):
-    uid=os.getuid() if uid is None else uid
-    matches=[]
-    for p in proc.iterdir():
-        if not p.name.isdigit():continue
+def snapshot(proc=Path('/proc'),vm=None):
+    # Reuse existing SDK-root and live KVM VM/vCPU FD attestation, which
+    # succeeded in both media-entry and media-exit of the prior run.
+    if vm is None:
+        try:vm=module('recorder-kvm-scoped-acl').running_vm()
+        except (OSError,RuntimeError,ValueError):
+            return {'hostMonotonicNs':time.monotonic_ns(),'thread':None,
+                    'matchCount':0,'clockTicksPerSec':os.sysconf('SC_CLK_TCK'),'vmAttested':False}
+    p=proc/str(vm['pid']);matches=[];inventory=[]
+    process=parse_task_stat((p/'stat').read_text())
+    for t in (p/'task').iterdir():
         try:
-            if p.stat().st_uid!=uid:continue
-            exe=(p/'exe').readlink().name.removesuffix(' (deleted)')
-            if exe not in ('qemu-system-x86_64','qemu-system-x86_64-headless'):continue
-            for t in (p/'task').iterdir():
-                if (t/'comm').read_text().strip()!=VCPU_NAME:continue
-                r=parse_task_stat((t/'stat').read_text())
-                if r['comm']!=VCPU_NAME or r['tid']!=int(t.name):continue
-                r['pid']=int(p.name);r['processStartTicks']=parse_task_stat((p/'stat').read_text())['startTicks']
-                try:
-                    f=(t/'schedstat').read_text().split()
-                    r['schedstatNs']=[int(v) for v in f[:2]]
-                except (OSError,ValueError):pass
-                matches.append(r)
+            r=parse_task_stat((t/'stat').read_text())
+            if r['tid']!=int(t.name):continue
+            name=(t/'comm').read_text().strip()
+            if name!=r['comm']:continue
+            # Only the identified synthetic SDK process; no command lines,
+            # environment, file paths or unrelated process/thread names.
+            r['pid']=vm['pid'];r['processStartTicks']=process['startTicks']
+            try:
+                f=(t/'schedstat').read_text().split()
+                r['schedstatNs']=[int(v) for v in f[:2]]
+            except (OSError,ValueError):pass
+            # A named witness remains the vCPU-specific requirement.
+            if name==VCPU_NAME:matches.append(r)
+            inventory.append(r)
         except (OSError,ValueError):continue
     return {'hostMonotonicNs':time.monotonic_ns(),'thread':matches[0] if len(matches)==1 else None,
-            'matchCount':len(matches),'clockTicksPerSec':os.sysconf('SC_CLK_TCK')}
+            'matchCount':len(matches),'clockTicksPerSec':os.sysconf('SC_CLK_TCK'),
+            'vmAttested':True,'vm':vm,'process':process,'threads':inventory}
+
+def compare_process(a,b):
+    x,y=a.get('process'),b.get('process')
+    dt=b['hostMonotonicNs']-a['hostMonotonicNs']
+    if not (x and y and dt>0 and a.get('vm')==b.get('vm') and x['tid']==y['tid'] and
+            x['startTicks']==y['startTicks'] and a['clockTicksPerSec']==b['clockTicksPerSec']):
+        return {'qualified':False}
+    du=y['userTicks']-x['userTicks'];ds=y['systemTicks']-x['systemTicks']
+    if min(du,ds)<0:return {'qualified':False}
+    return {'qualified':True,'userTicks':du,'systemTicks':ds,'elapsedNs':dt,
+            'oneCpuFraction':(du+ds)/a['clockTicksPerSec']/(dt/1e9)}
 
 def compare_host(a,b):
     x,y=a['thread'],b['thread']
@@ -94,7 +113,7 @@ def run():
         host=compare_host(h0,h1)
         rows.append({'phase':name,'exit':p.returncode,'command':command,'guestBefore':g0,
                      'guestAfter':g1,'guestComparison':guest_compare(g0,g1),'hostBefore':h0,
-                     'hostAfter':h1,'hostComparison':host,'qualified':p.returncode in allowed and host['qualified']})
+                     'hostAfter':h1,'hostComparison':host,'wholeEmulatorComparison':compare_process(h0,h1),'qualified':p.returncode in allowed and host['qualified']})
         (out/'kvm-idle-control-summary.json').write_text(json.dumps({'scope':'pre-install host shell and guest CPU contrast; not installed media acceptance','schema':1,'results':rows},indent=2)+'\n')
     return 0 if all(x['qualified'] for x in rows) else 2
 
@@ -110,16 +129,19 @@ def selftest():
         (p/'exe').symlink_to('/fake/qemu-system-x86_64-headless')
         (p/'stat').write_text(line(123,'qemu-system',2,4,67))
         t=p/'task'/'456';(t/'comm').write_text(VCPU_NAME+'\n');(t/'stat').write_text(line(456,VCPU_NAME,25,50,78))
-        a=snapshot(root);assert a['matchCount']==1 and a['thread']['tid']==456
+        vm={'pid':123,'vm_fds':1,'vcpu_fds':1};a=snapshot(root,vm);assert a['matchCount']==1 and a['thread']['tid']==456
         rate=a['clockTicksPerSec'];(t/'stat').write_text(line(456,VCPU_NAME,25+rate,50+rate,78))
-        b=snapshot(root);b['hostMonotonicNs']=a['hostMonotonicNs']+4*10**9
+        b=snapshot(root,vm);b['hostMonotonicNs']=a['hostMonotonicNs']+4*10**9
         assert compare_host(a,b)['oneCpuFraction']==0.5
+        assert compare_process(a,b)['qualified'] and compare_process(a,b)['oneCpuFraction']==0
+        assert b['vmAttested'] and len(b['threads'])==1
         (t/'stat').write_text(line(456,VCPU_NAME,25+rate,50+rate,79))
-        assert not compare_host(a,snapshot(root))['qualified']
-        (t/'comm').write_text('CPU 1/KVM\n');assert snapshot(root)['matchCount']==0
-        (t/'comm').write_text(VCPU_NAME+'\n')
+        assert not compare_host(a,snapshot(root,vm))['qualified']
+        (t/'comm').write_text('CPU 1/KVM\n');(t/'stat').write_text(line(456,'CPU 1/KVM',0,0,79));assert snapshot(root,vm)['matchCount']==0
+        assert snapshot(root,vm)['vmAttested'] and len(snapshot(root,vm)['threads'])==1
+        (t/'comm').write_text(VCPU_NAME+'\n');(t/'stat').write_text(line(456,VCPU_NAME,0,0,79))
         q=p/'task'/'457';q.mkdir();(q/'comm').write_text(VCPU_NAME+'\n');(q/'stat').write_text(line(457,VCPU_NAME,0,0,1))
-        assert snapshot(root)['thread'] is None
+        assert snapshot(root,vm)['thread'] is None
     g=guest_compare({'ticks':[0]*8},{'ticks':[20,0,0,80,0,0,0,0]})
     assert g['idleCountersAdvanced'] and g['reportedBusyFraction']==0.2
     g=guest_compare({'ticks':[0]*8},{'ticks':[20,0,80,0,0,0,0,0]})

@@ -26,15 +26,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 1eb075e414296fc478878f7f95b22594105f826f
-          diff -u <(printf '%s\n' .github/workflows/recorder-kvm-scoped-diagnostic.yml .github/workflows/recorder-kvm-preinstall-idle.yml | sort) <(git diff --name-only HEAD^ HEAD | sort)
+          test "$(git rev-parse HEAD^)" = c8cc24ffc91c3ef256fb95d2d883aeb06e7f8c7a
+          diff -u <(printf '%s\n' .github/workflows/recorder-kvm-preinstall-idle.yml tests/recorder-kvm-idle-control.py | sort) <(git diff --name-only HEAD^ HEAD | sort)
           test "$(git hash-object tests/run-recorder-media-checks.sh)" = d258aa4fb65ce6b0144517829fd5b517f01acb97
           test "$(git hash-object tests/recorder-runtime-identity.py)" = e461abc11b09721b14cae28a4f8757c28eb62627
           test "$(git hash-object tests/recorder-kvm-scoped-acl.py)" = 97ace2ec496ec93dcad7115caee7a81497fa33bc
           test "$(git hash-object tests/recorder-kvm-acl-observer.py)" = 2f7143bf38ad00f073d0d5b0f3487070a711f0ce
           test "$(git hash-object .github/workflows/recorder-media.yml)" = 3280ef1f40c4d1462ece5e522bc0393628ab4034
           test "$(git hash-object .github/workflows/recorder-kvm-scoped-diagnostic.yml)" = 68ea959847029d7354cd60b5b2614b6063a8cead
-          test "$(git hash-object tests/recorder-kvm-idle-control.py)" = 535176dab7086e97d045148b8129402f2fe144ed
+          test "$(git hash-object tests/recorder-kvm-idle-control.py)" = 270d135533cf9fe1400110782cffc458042fa915
           python3 tests/test-recorder-kvm-scoped-acl.py
           python3 tests/test-recorder-kvm-acl-observer.py
           python3 tests/test-recorder-kvm-access.py
