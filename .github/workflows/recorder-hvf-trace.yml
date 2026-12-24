@@ -1,4 +1,4 @@
-name: Recorder API35 identical native guest binary on KVM and HVF (diagnostic)
+name: Recorder API35 active codec native progress contrast (HVF diagnostic)
 'on':
   push:
     branches:
@@ -11,25 +11,27 @@ jobs:
   build-guest:
     if: github.repository == 'c933103/AndroidControl' && github.event_name == 'push' && github.ref == 'refs/heads/diagnostic/recorder32-hvf-guest-trace-20261223'
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 30
     steps:
     - name: Require disposable GitHub hosted VM
       if: runner.environment != 'github-hosted'
       run: exit 2
     - uses: actions/checkout@v4
       with:
-        submodules: false
+        submodules: recursive
         fetch-depth: 2
         persist-credentials: false
     - name: Verify exact source and unchanged original gate
       shell: bash
       run: |
         set -euo pipefail
-        test "$(git rev-parse HEAD^)" = 6eba74db41bc03156468281870c9bc342c07a3a8
-        diff -u <(printf '%s\n' .github/workflows/recorder-hvf-trace.yml) <(git diff --name-only HEAD^ HEAD)
+        test "$(git rev-parse HEAD^)" = 3acc258f722fa8f44ea22a2ef84fff09b5d5c60c
+        diff -u <(printf '%s\n' .github/workflows/recorder-hvf-trace.yml tests/recorder-codec-native-contrast.py | sort) <(git diff --name-only HEAD^ HEAD | sort)
         test "$(git hash-object tests/recorder-native-work.c)" = 07cefba4b3ed9968cbd1b3c3d44972061f2576dd
         test "$(git hash-object tests/recorder-native-progress.py)" = 8f95b5f3cccc87eea0e228923475463370256553
         test "$(git hash-object tests/run-recorder-media-checks.sh)" = d258aa4fb65ce6b0144517829fd5b517f01acb97
+
+        python3 tests/recorder-codec-native-contrast.py --self-test
     - name: Build the single guest executable on Linux
       shell: bash
       run: |
@@ -55,6 +57,32 @@ jobs:
         (p/'receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')
         PYCODE
         cat shared-native/receipt.json
+
+        test "$(python3 -c 'import json;print(json.load(open("shared-native/receipt.json"))["guest_sha256"])')" = b4aec36a3993a53791316dfd5477fe9dbcad7b0665ae0f2e926607d20dea0947
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '21'
+    - uses: gradle/actions/setup-gradle@v4
+    - name: Build exact unchanged manager and instrumentation once
+      shell: bash
+      run: |
+        set -euo pipefail
+        yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+        ./gradlew --no-daemon -Pkotlin.compiler.execution.strategy=in-process -PrecorderMediaTests=true -PrecorderMediaControl=false :manager:assembleDebug :manager:assembleDebugAndroidTest
+        python3 - <<'PYCODE'
+        import hashlib,json,shutil
+        from pathlib import Path
+        out=Path('shared-native')
+        r=json.loads((out/'receipt.json').read_text())
+        r['apks']={}
+        for label,folder in [('app','manager/build/outputs/apk/debug'),('test','manager/build/outputs/apk/androidTest/debug')]:
+         files=list(Path(folder).glob('*.apk'));assert len(files)==1
+         p=out/(label+'.apk');shutil.copyfile(files[0],p)
+         r['apks'][label]={'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size}
+        (out/'receipt.json').write_text(json.dumps(r,indent=2)+'\n')
+        PYCODE
+        cat shared-native/receipt.json
     - uses: actions/upload-artifact@v4
       with:
         name: recorder-single-guest-${{ github.sha }}
@@ -63,22 +91,22 @@ jobs:
   hvf-native:
     if: github.repository == 'c933103/AndroidControl' && github.event_name == 'push' && github.ref == 'refs/heads/diagnostic/recorder32-hvf-guest-trace-20261223'
     runs-on: macos-26-intel
-    timeout-minutes: 28
+    timeout-minutes: 45
     steps:
     - name: Require existing disposable GitHub-hosted runner
       if: runner.environment != 'github-hosted'
       run: exit 2
     - uses: actions/checkout@v4
       with:
-        submodules: false
+        submodules: recursive
         fetch-depth: 2
         persist-credentials: false
     - name: Verify exact previous diagnostic and unchanged original gate
       shell: bash
       run: |
         set -euo pipefail
-        test "$(git rev-parse HEAD^)" = 6eba74db41bc03156468281870c9bc342c07a3a8
-        diff -u <(printf '%s\n' .github/workflows/recorder-hvf-trace.yml | sort) <(git diff --name-only HEAD^ HEAD | sort)
+        test "$(git rev-parse HEAD^)" = 3acc258f722fa8f44ea22a2ef84fff09b5d5c60c
+        diff -u <(printf '%s\n' .github/workflows/recorder-hvf-trace.yml tests/recorder-codec-native-contrast.py | sort) <(git diff --name-only HEAD^ HEAD | sort)
         test "$(git hash-object tests/run-recorder-media-checks.sh)" = d258aa4fb65ce6b0144517829fd5b517f01acb97
         test "$(git hash-object tests/recorder-runtime-identity.py)" = e461abc11b09721b14cae28a4f8757c28eb62627
         test "$(git hash-object tests/recorder-guest-progress.py)" = 237e08947f40de7270128c2835638f91dae376ad
@@ -90,6 +118,8 @@ jobs:
         python3 tests/test-recorder-host-pressure.py
         python3 tests/test-recorder-hvf-pressure.py
         python3 tests/test-recorder-hvf-stack.py
+
+        python3 tests/recorder-codec-native-contrast.py --self-test
     - name: Accept existing Android SDK licenses
       run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
     - name: Compile existing native HVF witness
@@ -129,6 +159,17 @@ jobs:
         echo "RECORDER_NATIVE_GUEST=$guest_bin" >> "$GITHUB_ENV"
         echo "RECORDER_NATIVE_HOST=$host_bin" >> "$GITHUB_ENV"
         echo "RECORDER_NATIVE_COMPILER=$(head -1 shared-native/compiler.txt) / host $(clang --version | head -1)" >> "$GITHUB_ENV"
+
+        python3 - <<'PYCODE'
+        import hashlib,json,shutil
+        from pathlib import Path
+        p=Path('shared-native');r=json.loads((p/'receipt.json').read_text())
+        assert r['guest_sha256']=='b4aec36a3993a53791316dfd5477fe9dbcad7b0665ae0f2e926607d20dea0947'
+        for label,folder in [('app','manager/build/outputs/apk/debug'),('test','manager/build/outputs/apk/androidTest/debug')]:
+         src=p/(label+'.apk');assert hashlib.sha256(src.read_bytes()).hexdigest()==r['apks'][label]['sha256'] and src.stat().st_size==r['apks'][label]['bytes']
+         dst=Path(folder);dst.mkdir(parents=True,exist_ok=True);assert not list(dst.glob('*.apk'))
+         shutil.copyfile(src,dst/(label+'.apk'))
+        PYCODE
     - name: Preserve host and native binary witness before emulator bootstrap
       shell: bash
       run: |
@@ -158,8 +199,8 @@ jobs:
         name: recorder-hvf-native-preboot-${{ github.sha }}
         path: recorder-media-results/preboot-native.json
         if-no-files-found: error
-    - name: Matched pre-install Android 15 guest control only
-      timeout-minutes: 24
+    - name: Installed synthetic media, with intrusive bounded native samples
+      timeout-minutes: 35
       uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
       with:
         emulator-build: '16970787'
@@ -179,11 +220,13 @@ jobs:
           none -camera-front none
         script: |
           date -u +%FT%TZ > recorder-media-results/guest-script-start.txt
-          python3 tests/recorder-native-progress.py run hvf
+          python3 tests/recorder-codec-native-contrast.py run
+      env:
+        RECORDER_DIAGNOSTIC_HOST_PRESSURE: '1'
     - uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: recorder-hvf-native-work-${{ github.sha }}
+        name: recorder-hvf-active-codec-${{ github.sha }}
         path: recorder-media-results
         if-no-files-found: warn
     needs: build-guest
