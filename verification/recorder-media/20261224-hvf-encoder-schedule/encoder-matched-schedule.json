@@ -1,0 +1,37 @@
+[
+  {
+    "name": "recorder-media-api-35-kvm-scoped-ubuntu24-1cpu-control-trace-on",
+    "wall_ms": 34.0,
+    "trace_sha256": "2141b80257aac5cd4326a8983cfd523589e65a0a770f5c07c39c6ec50f0cc501",
+    "query": "INCLUDE PERFETTO MODULE android.binder;\n SELECT t.tid,t.name,s.state,round(sum(min(s.ts+s.dur,52339000000)-max(s.ts,52305000000))/1e6,3) AS ms,count(*) AS n\n FROM thread_state s JOIN thread t USING(utid) JOIN process p USING(upid)\n WHERE s.dur>0 AND s.ts<52339000000 AND s.ts+s.dur>52305000000 AND p.pid=2029 AND t.name IN ('Instrumentation','MediaCodec_loop','CCodecWatchdog')\n GROUP BY t.tid,t.name,s.state ORDER BY t.tid,ms DESC;",
+    "csv": "\"tid\",\"name\",\"state\",\"ms\",\"n\"\n2223,\"Instrumentation\",\"R+\",16.021000,2\n2223,\"Instrumentation\",\"S\",6.981000,10\n2223,\"Instrumentation\",\"R\",5.661000,11\n2223,\"Instrumentation\",\"Running\",5.337000,13\n2229,\"CCodecWatchdog\",\"S\",34.000000,1\n2230,\"MediaCodec_loop\",\"S\",34.000000,1\n2231,\"MediaCodec_loop\",\"S\",34.000000,1\n2295,\"MediaCodec_loop\",\"S\",4.763000,6\n2295,\"MediaCodec_loop\",\"Running\",0.878000,65\n2295,\"MediaCodec_loop\",\"R+\",0.628000,58\n2295,\"MediaCodec_loop\",\"R\",0.248000,7\n"
+  },
+  {
+    "name": "recorder-media-api-35-kvm-scoped-ubuntu24-1cpu-manager-trace-on",
+    "wall_ms": 94.0,
+    "trace_sha256": "e541957b234ca9e5dc354f75439a51443629c950114d976952e63025e75a9382",
+    "query": "INCLUDE PERFETTO MODULE android.binder;\n SELECT t.tid,t.name,s.state,round(sum(min(s.ts+s.dur,72012000000)-max(s.ts,71918000000))/1e6,3) AS ms,count(*) AS n\n FROM thread_state s JOIN thread t USING(utid) JOIN process p USING(upid)\n WHERE s.dur>0 AND s.ts<72012000000 AND s.ts+s.dur>71918000000 AND p.pid=2048 AND t.name IN ('Instrumentation','MediaCodec_loop','CCodecWatchdog')\n GROUP BY t.tid,t.name,s.state ORDER BY t.tid,ms DESC;",
+    "csv": "\"tid\",\"name\",\"state\",\"ms\",\"n\"\n2215,\"Instrumentation\",\"R\",57.152000,16\n2215,\"Instrumentation\",\"S\",26.732000,9\n2215,\"Instrumentation\",\"Running\",9.597000,18\n2215,\"Instrumentation\",\"R+\",0.519000,2\n2221,\"CCodecWatchdog\",\"S\",94.000000,1\n2222,\"MediaCodec_loop\",\"S\",94.000000,1\n2223,\"MediaCodec_loop\",\"S\",94.000000,1\n2325,\"MediaCodec_loop\",\"S\",13.661000,40\n2325,\"MediaCodec_loop\",\"R+\",10.400000,30\n2325,\"MediaCodec_loop\",\"Running\",1.675000,70\n2325,\"MediaCodec_loop\",\"R\",1.250000,41\n"
+  },
+  {
+    "name": "recorder-media-api-35-kvm-scoped-ubuntu24-2cpu-control-trace-on",
+    "wall_ms": 102.0,
+    "trace_sha256": "73edfacbc4e8379a130d064d7e8c73ff0adf9444c7dd0abdecc865e8c220e589",
+    "query": "INCLUDE PERFETTO MODULE android.binder;\n SELECT t.tid,t.name,s.state,round(sum(min(s.ts+s.dur,42682000000)-max(s.ts,42580000000))/1e6,3) AS ms,count(*) AS n\n FROM thread_state s JOIN thread t USING(utid) JOIN process p USING(upid)\n WHERE s.dur>0 AND s.ts<42682000000 AND s.ts+s.dur>42580000000 AND p.pid=2406 AND t.name IN ('Instrumentation','MediaCodec_loop','CCodecWatchdog')\n GROUP BY t.tid,t.name,s.state ORDER BY t.tid,ms DESC;",
+    "csv": "\"tid\",\"name\",\"state\",\"ms\",\"n\"\n2542,\"Instrumentation\",\"S\",40.921000,5\n2542,\"Instrumentation\",\"R\",39.621000,18\n2542,\"Instrumentation\",\"R+\",15.071000,14\n2542,\"Instrumentation\",\"Running\",6.386000,31\n2548,\"CCodecWatchdog\",\"S\",102.000000,1\n2549,\"MediaCodec_loop\",\"S\",102.000000,1\n2550,\"MediaCodec_loop\",\"S\",102.000000,1\n2666,\"MediaCodec_loop\",\"S\",24.786000,6\n2666,\"MediaCodec_loop\",\"R+\",13.889000,59\n2666,\"MediaCodec_loop\",\"R\",3.239000,10\n2666,\"MediaCodec_loop\",\"Running\",1.904000,69\n"
+  },
+  {
+    "name": "recorder-media-api-35-kvm-scoped-ubuntu24-2cpu-manager-trace-on",
+    "wall_ms": 37.0,
+    "trace_sha256": "8dc42c105ab97648da4c70ce0b8b9cd1cc12ee6040676788efa133ef2c37e681",
+    "query": "INCLUDE PERFETTO MODULE android.binder;\n SELECT t.tid,t.name,s.state,round(sum(min(s.ts+s.dur,57355000000)-max(s.ts,57318000000))/1e6,3) AS ms,count(*) AS n\n FROM thread_state s JOIN thread t USING(utid) JOIN process p USING(upid)\n WHERE s.dur>0 AND s.ts<57355000000 AND s.ts+s.dur>57318000000 AND p.pid=2673 AND t.name IN ('Instrumentation','MediaCodec_loop','CCodecWatchdog')\n GROUP BY t.tid,t.name,s.state ORDER BY t.tid,ms DESC;",
+    "csv": "\"tid\",\"name\",\"state\",\"ms\",\"n\"\n2785,\"Instrumentation\",\"S\",14.440000,5\n2785,\"Instrumentation\",\"R+\",12.174000,8\n2785,\"Instrumentation\",\"R\",6.894000,7\n2785,\"Instrumentation\",\"Running\",3.493000,14\n2790,\"CCodecWatchdog\",\"S\",37.000000,1\n2791,\"MediaCodec_loop\",\"S\",37.000000,1\n2792,\"MediaCodec_loop\",\"S\",37.000000,1\n2966,\"MediaCodec_loop\",\"S\",8.505000,25\n2966,\"MediaCodec_loop\",\"R+\",4.669000,35\n2966,\"MediaCodec_loop\",\"Running\",1.769000,60\n2966,\"MediaCodec_loop\",\"R\",1.508000,25\n"
+  },
+  {
+    "name": "hvf-control-on",
+    "wall_ms": 7835.0,
+    "trace_sha256": "3280be136cf79f9ceac9fd3889e6bb63e746d4c61d2df69ea0d89ce77b9e47d9",
+    "query": "INCLUDE PERFETTO MODULE android.binder;\n SELECT t.tid,t.name,s.state,round(sum(min(s.ts+s.dur,759259000000)-max(s.ts,751424000000))/1e6,3) AS ms,count(*) AS n\n FROM thread_state s JOIN thread t USING(utid) JOIN process p USING(upid)\n WHERE s.dur>0 AND s.ts<759259000000 AND s.ts+s.dur>751424000000 AND p.pid=2795 AND t.name IN ('Instrumentation','MediaCodec_loop','CCodecWatchdog')\n GROUP BY t.tid,t.name,s.state ORDER BY t.tid,ms DESC;",
+    "csv": "\"tid\",\"name\",\"state\",\"ms\",\"n\"\n2931,\"Instrumentation\",\"S\",7482.347000,12\n2931,\"Instrumentation\",\"R\",229.275000,12\n2931,\"Instrumentation\",\"R+\",111.148000,4\n2931,\"Instrumentation\",\"Running\",12.230000,16\n2977,\"MediaCodec_loop\",\"S\",3618.083000,65\n2977,\"MediaCodec_loop\",\"R\",3572.232000,71\n2977,\"MediaCodec_loop\",\"R+\",459.207000,24\n2977,\"MediaCodec_loop\",\"Running\",70.671000,95\n2986,\"CCodecWatchdog\",\"S\",7129.054000,4\n2986,\"CCodecWatchdog\",\"R\",32.163000,4\n2986,\"CCodecWatchdog\",\"Running\",1.912000,4\n2997,\"MediaCodec_loop\",\"S\",6429.438000,1\n2997,\"MediaCodec_loop\",\"R\",64.783000,1\n2997,\"MediaCodec_loop\",\"Running\",0.160000,1\n2998,\"MediaCodec_loop\",\"S\",6429.238000,1\n2998,\"MediaCodec_loop\",\"R\",64.621000,1\n2998,\"MediaCodec_loop\",\"Running\",0.200000,1\n3061,\"CCodecWatchdog\",\"S\",177.371000,1\n3061,\"CCodecWatchdog\",\"R\",53.491000,2\n3061,\"CCodecWatchdog\",\"Running\",0.820000,2\n"
+  }
+]

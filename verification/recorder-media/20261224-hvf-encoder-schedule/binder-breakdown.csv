@@ -1,0 +1,15 @@
+"server_process","n","client_ms","pre_server_ms","server_ms","post_server_ms"
+"/system/system_ext/bin/hwservicemanager",10,610.862000,108.732000,1.840000,500.290000
+"/vendor/bin/hw/android.hardware.media.c2@1.0-service-goldfish",13,274.547000,19.620000,1.945000,252.982000
+"media.swcodec",22,2333.020000,769.718000,163.485000,1399.817000
+
+"phase","state","ms","n"
+"after-server","R",2129.682000,37
+"after-server","R+",12.896000,11
+"after-server","Running",7.988000,48
+"after-server","S",2.523000,35
+"before-server","R",856.906000,46
+"before-server","S",31.565000,41
+"before-server","Running",5.127000,46
+"during-server","R+",151.760000,2
+"during-server","Running",15.510000,47
