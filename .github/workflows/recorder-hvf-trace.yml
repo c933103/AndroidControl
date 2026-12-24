@@ -1,4 +1,4 @@
-name: Recorder HVF pre-install idle and guest CPU contrast with guest uptime bounds (diagnostic)
+name: Recorder HVF fixed-work guest accounting contrast (diagnostic)
 on:
   push:
     branches: [diagnostic/recorder32-hvf-guest-trace-20261223]
@@ -21,10 +21,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 0aad689b38e675d518da6b6a062bb671059fb4a4
-          diff -u <(printf '%s\n' .github/workflows/recorder-hvf-trace.yml tests/recorder-hvf-idle-control.py | sort) <(git diff --name-only HEAD^ HEAD | sort)
+          test "$(git rev-parse HEAD^)" = a73318d45b2776725acacc9ef6322174b07a86b8
+          diff -u <(printf '%s\n' .github/workflows/recorder-hvf-trace.yml tests/recorder-guest-progress.py | sort) <(git diff --name-only HEAD^ HEAD | sort)
           test "$(git hash-object tests/run-recorder-media-checks.sh)" = d258aa4fb65ce6b0144517829fd5b517f01acb97
           test "$(git hash-object tests/recorder-runtime-identity.py)" = e461abc11b09721b14cae28a4f8757c28eb62627
+          test "$(git hash-object tests/recorder-guest-progress.py)" = 237e08947f40de7270128c2835638f91dae376ad
+          python3 tests/recorder-guest-progress.py --self-test
           python3 tests/recorder-hvf-idle-control.py --self-test
           python3 tests/test-recorder-host-pressure.py
           python3 tests/test-recorder-hvf-pressure.py
@@ -53,10 +55,10 @@ jobs:
           emulator-boot-timeout: 1200
           pre-emulator-launch-script: python3 tests/check-recorder-acceleration.py 35
           emulator-options: -accel on -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
-          script: python3 tests/recorder-hvf-idle-control.py run
+          script: python3 tests/recorder-guest-progress.py run hvf
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: recorder-hvf-pre-install-idle-control-${{ github.sha }}
+          name: recorder-hvf-fixed-work-${{ github.sha }}
           path: recorder-media-results
           if-no-files-found: warn
