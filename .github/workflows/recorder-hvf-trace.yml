@@ -1,4 +1,4 @@
-name: Recorder HVF fixed-work guest accounting contrast (diagnostic)
+name: Recorder HVF native fixed-work guest and host accounting contrast (diagnostic)
 on:
   push:
     branches: [diagnostic/recorder32-hvf-guest-trace-20261223]
@@ -21,12 +21,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = a73318d45b2776725acacc9ef6322174b07a86b8
-          diff -u <(printf '%s\n' .github/workflows/recorder-hvf-trace.yml tests/recorder-guest-progress.py | sort) <(git diff --name-only HEAD^ HEAD | sort)
+          test "$(git rev-parse HEAD^)" = 06542581f074818d1decf000e69ac7db791a6d76
+          diff -u <(printf '%s\n' .github/workflows/recorder-hvf-trace.yml tests/recorder-native-progress.py tests/recorder-native-work.c | sort) <(git diff --name-only HEAD^ HEAD | sort)
           test "$(git hash-object tests/run-recorder-media-checks.sh)" = d258aa4fb65ce6b0144517829fd5b517f01acb97
           test "$(git hash-object tests/recorder-runtime-identity.py)" = e461abc11b09721b14cae28a4f8757c28eb62627
           test "$(git hash-object tests/recorder-guest-progress.py)" = 237e08947f40de7270128c2835638f91dae376ad
+          test "$(git hash-object tests/recorder-native-progress.py)" = 8f95b5f3cccc87eea0e228923475463370256553
+          test "$(git hash-object tests/recorder-native-work.c)" = 07cefba4b3ed9968cbd1b3c3d44972061f2576dd
           python3 tests/recorder-guest-progress.py --self-test
+          python3 tests/recorder-native-progress.py --self-test
           python3 tests/recorder-hvf-idle-control.py --self-test
           python3 tests/test-recorder-host-pressure.py
           python3 tests/test-recorder-hvf-pressure.py
@@ -40,6 +43,28 @@ jobs:
           clang -std=c11 -Wall -Wextra -Werror tests/recorder-hvf-thread-probe.c -o "$probe"
           "$probe" --self-test
           echo "RECORDER_HVF_PROBE=$probe" >> "$GITHUB_ENV"
+      - name: Compile matched Android native executable and host control
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          ndk="$ANDROID_HOME/ndk/27.3.13750724"
+          if [ ! -f "$ndk/source.properties" ]; then "$sdk" "ndk;27.3.13750724"; fi
+          grep -Eq 'Pkg.Revision[[:space:]]*=[[:space:]]*27\.3\.13750724' "$ndk/source.properties"
+          case "$(uname -s)" in
+            Darwin) platform=darwin-x86_64;;
+            Linux) platform=linux-x86_64;;
+            *) exit 2;;
+          esac
+          android_clang="$ndk/toolchains/llvm/prebuilt/$platform/bin/x86_64-linux-android35-clang"
+          guest_bin="$RUNNER_TEMP/recorder-native-guest"
+          host_bin="$RUNNER_TEMP/recorder-native-host"
+          "$android_clang" -O2 -std=c11 -Wall -Wextra -Werror -fno-ident -ffile-prefix-map="$PWD"=. -Wl,--build-id=none tests/recorder-native-work.c -o "$guest_bin"
+          clang -O2 -std=c11 -Wall -Wextra -Werror tests/recorder-native-work.c -o "$host_bin"
+          "$host_bin" host 50000
+          echo "RECORDER_NATIVE_GUEST=$guest_bin" >> "$GITHUB_ENV"
+          echo "RECORDER_NATIVE_HOST=$host_bin" >> "$GITHUB_ENV"
+          echo "RECORDER_NATIVE_COMPILER=$("$android_clang" --version | head -1) / host $(clang --version | head -1)" >> "$GITHUB_ENV"
       - name: Matched pre-install Android 15 guest control only
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
@@ -55,10 +80,10 @@ jobs:
           emulator-boot-timeout: 1200
           pre-emulator-launch-script: python3 tests/check-recorder-acceleration.py 35
           emulator-options: -accel on -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
-          script: python3 tests/recorder-guest-progress.py run hvf
+          script: python3 tests/recorder-native-progress.py run hvf
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: recorder-hvf-fixed-work-${{ github.sha }}
+          name: recorder-hvf-native-work-${{ github.sha }}
           path: recorder-media-results
           if-no-files-found: warn
