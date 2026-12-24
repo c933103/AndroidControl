@@ -1,18 +1,18 @@
-name: Recorder API35 low-load guest clock contrast (HVF diagnostic)
+name: Recorder API35 native timer wake/clock contrast (HVF diagnostic)
 'on':
   push:
     branches:
     - diagnostic/recorder32-hvf-guest-trace-20261223
     paths:
     - .github/workflows/recorder-hvf-trace.yml
-    - tests/recorder-codec-clock-contrast.py
+    - tests/recorder-native-timer.c
+    - tests/recorder-timer-contrast.py
 permissions:
   contents: read
   actions: read
 jobs:
   hvf-clock:
-    if: github.repository == 'c933103/AndroidControl' && github.event_name == 'push'
-      && github.ref == 'refs/heads/diagnostic/recorder32-hvf-guest-trace-20261223'
+    if: github.repository == 'c933103/AndroidControl' && github.event_name == 'push' && github.ref == 'refs/heads/diagnostic/recorder32-hvf-guest-trace-20261223'
     runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
@@ -24,13 +24,13 @@ jobs:
         submodules: recursive
         fetch-depth: 2
         persist-credentials: false
-    - name: Verify exact previous diagnostic and unchanged original gate
+    - name: Verify exact diagnostic parent and untouched installed media gate
       shell: bash
       run: 'set -euo pipefail
 
-        test "$(git rev-parse HEAD^)" = bf12f8ff547bc06c6ab50cae9fc749c56b7ceb87
+        test "$(git rev-parse HEAD^)" = 20a3a68abc5858b62808735ae53982fcfead94be
 
-        diff -u <(printf ''%s\n'' .github/workflows/recorder-hvf-trace.yml tests/recorder-codec-clock-contrast.py
+        diff -u <(printf ''%s\n'' .github/workflows/recorder-hvf-trace.yml tests/recorder-native-timer.c tests/recorder-timer-contrast.py
         | sort) <(git diff --name-only HEAD^ HEAD | sort)
 
         test "$(git hash-object tests/run-recorder-media-checks.sh)" = d258aa4fb65ce6b0144517829fd5b517f01acb97
@@ -58,16 +58,17 @@ jobs:
 
         python3 tests/recorder-codec-clock-contrast.py --self-test
 
+
+        test "$(git hash-object tests/recorder-codec-clock-contrast.py)" = 6f15a2592bfa7edba1ac077a18211a4dbf6d839d
+
         '
     - name: Accept existing Android SDK licenses
-      run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >
-        /dev/null || true
+      run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
     - name: Compile existing native HVF witness
       shell: bash
       run: 'probe="$RUNNER_TEMP/recorder-hvf-thread-probe"
 
-        clang -std=c11 -Wall -Wextra -Werror tests/recorder-hvf-thread-probe.c -o
-        "$probe"
+        clang -std=c11 -Wall -Wextra -Werror tests/recorder-hvf-thread-probe.c -o "$probe"
 
         "$probe" --self-test
 
@@ -82,23 +83,57 @@ jobs:
         github-token: ${{ github.token }}
     - name: Verify exact previous APK pair and archived receipt
       shell: bash
-      run: "set -euo pipefail\npython3 - <<'PYCODE'\nimport hashlib,json,shutil\n\
-        from pathlib import Path\np=Path('shared-native');r=json.loads((p/'receipt.json').read_text())\n\
-        assert r==json.loads(\"{\\\"head\\\": \\\"bf12f8ff547bc06c6ab50cae9fc749c56b7ceb87\\\
-        \", \\\"run_id\\\": \\\"51644823738\\\", \\\"source_blob\\\": \\\"07cefba4b3ed9968cbd1b3c3d44972061f2576dd\\\
-        \", \\\"guest_sha256\\\": \\\"b4aec36a3993a53791316dfd5477fe9dbcad7b0665ae0f2e926607d20dea0947\\\
-        \", \\\"guest_size\\\": 7640, \\\"compiler\\\": \\\"Android (13691557, +pgo,\
-        \ +bolt, +lto, +mlgo, based on r522817d) clang version 18.0.4 (https://android.googlesource.com/toolchain/llvm-project\
-        \ d8003a456d14a3deb8054cdaa529ffbf02d9b262)\\\", \\\"apks\\\": {\\\"app\\\"\
-        : {\\\"sha256\\\": \\\"2d424ad732d9c1a43162dea0dc662e5a18fe1189bc30e448e6aff907514b71b7\\\
+      run: "set -euo pipefail\npython3 - <<'PYCODE'\nimport hashlib,json,shutil\nfrom pathlib import Path\np=Path('shared-native');r=json.loads((p/'receipt.json').read_text())\n\
+        assert r==json.loads(\"{\\\"head\\\": \\\"bf12f8ff547bc06c6ab50cae9fc749c56b7ceb87\\\", \\\"run_id\\\":\
+        \ \\\"51644823738\\\", \\\"source_blob\\\": \\\"07cefba4b3ed9968cbd1b3c3d44972061f2576dd\\\", \\\"guest_sha256\\\
+        \": \\\"b4aec36a3993a53791316dfd5477fe9dbcad7b0665ae0f2e926607d20dea0947\\\", \\\"guest_size\\\": 7640,\
+        \ \\\"compiler\\\": \\\"Android (13691557, +pgo, +bolt, +lto, +mlgo, based on r522817d) clang version 18.0.4\
+        \ (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262)\\\"\
+        , \\\"apks\\\": {\\\"app\\\": {\\\"sha256\\\": \\\"2d424ad732d9c1a43162dea0dc662e5a18fe1189bc30e448e6aff907514b71b7\\\
         \", \\\"bytes\\\": 14887510}, \\\"test\\\": {\\\"sha256\\\": \\\"7e9e9485536351fa8d954a0c26b21e2bbceb1696eb67d90122ff78264de450a0\\\
         \", \\\"bytes\\\": 145203}}}\")\nassert hashlib.sha256((p/'guest').read_bytes()).hexdigest()==r['guest_sha256']\n\
         for label,folder in [('app','manager/build/outputs/apk/debug'),('test','manager/build/outputs/apk/androidTest/debug')]:\n\
-        \ src=p/(label+'.apk');assert hashlib.sha256(src.read_bytes()).hexdigest()==r['apks'][label]['sha256']\
-        \ and src.stat().st_size==r['apks'][label]['bytes']\n dst=Path(folder);dst.mkdir(parents=True,exist_ok=True);assert\
-        \ not list(dst.glob('*.apk'))\n shutil.copyfile(src,dst/(label+'.apk'))\n\
-        PYCODE\nmkdir -p recorder-media-results\ncp shared-native/receipt.json recorder-media-results/shared-guest-receipt.json\n"
-    - name: Matched installed synthetic media with low-load guest clock snapshots
+        \ src=p/(label+'.apk');assert hashlib.sha256(src.read_bytes()).hexdigest()==r['apks'][label]['sha256'] and\
+        \ src.stat().st_size==r['apks'][label]['bytes']\n dst=Path(folder);dst.mkdir(parents=True,exist_ok=True);assert\
+        \ not list(dst.glob('*.apk'))\n shutil.copyfile(src,dst/(label+'.apk'))\nPYCODE\nmkdir -p recorder-media-results\n\
+        cp shared-native/receipt.json recorder-media-results/shared-guest-receipt.json\n"
+    - uses: actions/download-artifact@v4
+      with:
+        name: recorder-kvm-native-timer-73bf956fe924910700efdf77da7b856866ad5d7c
+        path: shared-clock-timer
+        run-id: '51684313388'
+        github-token: ${{ github.token }}
+    - name: Verify and copy identical KVM-built native timer witness
+      shell: bash
+      run: 'set -euo pipefail
+
+        python3 - <<''PYCODE''
+
+        from pathlib import Path
+
+        import json,hashlib,shutil
+
+        p=Path(''shared-clock-timer/timer-witness'')
+
+        r=json.loads((p/''receipt.json'').read_text())
+
+        assert r==json.loads(''{"head": "73bf956fe924910700efdf77da7b856866ad5d7c", "run": "51684313388", "sourceBlob":
+        "8a9d548bd28060cc9204f3e22bfc6d0885ad7c57", "sha256": "2b6d6fa1c916466d50f4e675a421680990209f5fdeb36a1600141f0d7a1e037f",
+        "bytes": 9632, "compiler": "Android (13691557, +pgo, +bolt, +lto, +mlgo, based on r522817d) clang version
+        18.0.4 (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262)"}'')
+
+        b=(p/''guest'').read_bytes()
+
+        assert len(b)==r[''bytes''] and hashlib.sha256(b).hexdigest()==r[''sha256'']
+
+        dst=Path(''recorder-media-results/timer-witness'');dst.mkdir(parents=True,exist_ok=True)
+
+        for n in (''guest'',''receipt.json'',''compiler.txt''):shutil.copyfile(p/n,dst/n)
+
+        PYCODE
+
+        '
+    - name: Identical pre/post native timer witness and unchanged installed media
       timeout-minutes: 35
       uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
       with:
@@ -117,11 +152,11 @@ jobs:
           python3 tests/check-recorder-acceleration.py 35
 
           '
-        emulator-options: -accel on -no-window -gpu swiftshader_indirect -no-snapshot
-          -noaudio -no-boot-anim -camera-back none -camera-front none
+        emulator-options: -accel on -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back
+          none -camera-front none
         script: 'date -u +%FT%TZ > recorder-media-results/guest-script-start.txt
 
-          python3 tests/recorder-codec-clock-contrast.py run
+          python3 tests/recorder-timer-contrast.py run
 
           '
       env:
@@ -129,6 +164,6 @@ jobs:
     - uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: recorder-hvf-clock-contrast-${{ github.sha }}
+        name: recorder-hvf-native-timer-${{ github.sha }}
         path: recorder-media-results
         if-no-files-found: warn
