@@ -149,26 +149,43 @@ def make_reader(probe, runner=subprocess.run, requested=None):
         return unavailable('emulator-identity-unavailable')
     expected_start = None
     anonymous=AnonymousDeltas()
+    try: attested=json.loads(os.environ.get('RECORDER_HVF_STACK_ATTESTATION','null'))
+    except (ValueError,TypeError): attested=None
+    prior_attested=None
+    def attested_delta(data):
+        nonlocal prior_attested
+        fields=('pid','engine','startSeconds','startMicros')
+        if (not isinstance(attested,dict) or any(data.get(k)!=attested.get(k) for k in fields) or
+                not number(attested.get('tid'),1)):
+            prior_attested=None;return {'status':'unavailable'}
+        matches=[t for t in data.get('anonymousThreads',[])+data.get('threads',[]) if t['threadId']==attested['tid']]
+        if len(matches)!=1:
+            prior_attested=None;return {'status':'unavailable'}
+        t=matches[0];now=(t['userTimeNs'],t['systemTimeNs']);prior=prior_attested;prior_attested=now
+        if prior is None:return {'status':'baseline'}
+        if any(a<b for a,b in zip(now,prior)):return {'status':'counter-reset'}
+        return {'status':'observed','userDeltaNs':now[0]-prior[0],'systemDeltaNs':now[1]-prior[1]}
     def read():
-        nonlocal expected_start
+        nonlocal expected_start,prior_attested
         try:
             p = runner([str(probe),str(pid)],capture_output=True,text=True,timeout=.20)
             if p.returncode != 0 or len(p.stdout) > 48000:
-                anonymous.prior=None;anonymous.slots.clear()
+                anonymous.prior=None;anonymous.slots.clear();prior_attested=None
                 return {'status':'probe-failed'}
             data = sanitize(json.loads(p.stdout),pid)
             if data['status'] in ('observed','named-hvf-thread-unavailable'):
                 identity = (data['startSeconds'],data['startMicros'],data['engine'])
                 if expected_start is not None and expected_start != identity:
-                    anonymous.prior=None;anonymous.slots.clear()
+                    anonymous.prior=None;anonymous.slots.clear();prior_attested=None
                     return {'status':'identity-changed'}
                 expected_start = identity
+                if attested is not None:data['stackAttestedCpuDelta']=attested_delta(data)
                 data['anonymousCpuDelta']=anonymous.update(data)
             else:
-                anonymous.prior=None;anonymous.slots.clear()
+                anonymous.prior=None;anonymous.slots.clear();prior_attested=None
             return data
         except (OSError,ValueError,UnicodeError,subprocess.TimeoutExpired):
-            anonymous.prior=None;anonymous.slots.clear()
+            anonymous.prior=None;anonymous.slots.clear();prior_attested=None
             return {'status':'probe-unavailable'}
     return read
 

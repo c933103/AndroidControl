@@ -76,10 +76,19 @@ def run(api,app,trace):
         raise ValueError('pinned HVF identity differs from qualified comparison')
     # Clock anchors outside the runner; traced mode records guest metadata inside the command.
     rec={'scope':'host/guest boot clock bracketing; trace evidence is separate; no inferred vCPU identity',
-         'before':anchor(),'original_command':['bash','tests/run-recorder-media-checks.sh',app,'integration','1'],
+         'before':None,'original_command':['bash','tests/run-recorder-media-checks.sh',app,'integration','1'],
          'original_exit':None,'after':None}
     rc=2
     rec['trace_mode']=trace
+    def stack_capture():
+        spec=importlib.util.spec_from_file_location('stack',Path(__file__).with_name('recorder-hvf-stack.py'))
+        module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+        return module.capture()
+    os.environ.pop('RECORDER_HVF_STACK_ATTESTATION',None)
+    initial=stack_capture()
+    if initial: os.environ['RECORDER_HVF_STACK_ATTESTATION']=json.dumps(initial)
+    rec['stack_attribution_before']=bool(initial)
+    rec['before']=anchor()
     try:
         if trace=='on':
             raw=Path('tests/run-recorder-media-checks.sh').read_bytes()
@@ -94,8 +103,12 @@ def run(api,app,trace):
         else:rc=subprocess.run(rec['original_command']).returncode
         rec['original_exit']=rc
     finally:
+        os.environ.pop('RECORDER_HVF_STACK_ATTESTATION',None)
         try:rec['after']=anchor()
         except (ValueError,OSError,subprocess.SubprocessError) as e:rec['after_error']=type(e).__name__
+        final=stack_capture()
+        rec['stack_attribution_after']=bool(final)
+        rec['stack_attribution_same_thread']=bool(initial and final and initial==final)
         (out/'matched-clock-anchors.json').write_text(json.dumps(rec,indent=2)+'\n')
     # Missing comparison witness cannot be reported as qualified; retain original exit.
     return rc if rc else (0 if rec['after'] else 2)
