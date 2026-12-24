@@ -1,19 +1,19 @@
-name: Recorder API35 low-load guest clock contrast (KVM diagnostic)
+name: Recorder API35 native timer wake/clock contrast (KVM diagnostic)
 'on':
   push:
     branches:
     - diagnostic/recorder32-kvm-scoped-acl
     paths:
     - .github/workflows/recorder-kvm-preinstall-idle.yml
-    - tests/recorder-codec-native-contrast.py
-    - tests/recorder-codec-clock-contrast.py
+    - tests/recorder-native-timer.c
+    - tests/recorder-timer-contrast.py
 permissions:
   contents: read
   actions: read
 jobs:
   pre-install-idle-contrast:
-    if: github.repository == 'c933103/AndroidControl' && github.event_name == 'push'
-      && github.ref == 'refs/heads/diagnostic/recorder32-kvm-scoped-acl'
+    if: github.repository == 'c933103/AndroidControl' && github.event_name == 'push' && github.ref ==
+      'refs/heads/diagnostic/recorder32-kvm-scoped-acl'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -31,16 +31,14 @@ jobs:
         submodules: false
         fetch-depth: 2
         persist-credentials: false
-    - name: Verify exact previous diagnostic and unchanged original media gate and
-        ACL
+    - name: Verify exact diagnostic parent and untouched media/ACL gates
       shell: bash
       run: 'set -euo pipefail
 
-        test "$(git rev-parse HEAD^)" = fa790e37dde951e2a37581b5117308379fefa505
+        test "$(git rev-parse HEAD^)" = d40e93998f8c42baef49a8cadc3cfaff91719eab
 
-        diff -u <(printf ''%s\n'' .github/workflows/recorder-kvm-preinstall-idle.yml
-        tests/recorder-codec-clock-contrast.py | sort) <(git diff --name-only HEAD^
-        HEAD | sort)
+        diff -u <(printf ''%s\n'' .github/workflows/recorder-kvm-preinstall-idle.yml tests/recorder-native-timer.c
+        tests/recorder-timer-contrast.py | sort) <(git diff --name-only HEAD^ HEAD | sort)
 
         test "$(git hash-object tests/run-recorder-media-checks.sh)" = d258aa4fb65ce6b0144517829fd5b517f01acb97
 
@@ -52,8 +50,7 @@ jobs:
 
         test "$(git hash-object .github/workflows/recorder-media.yml)" = 3280ef1f40c4d1462ece5e522bc0393628ab4034
 
-        test "$(git hash-object .github/workflows/recorder-kvm-scoped-diagnostic.yml)"
-        = 68ea959847029d7354cd60b5b2614b6063a8cead
+        test "$(git hash-object .github/workflows/recorder-kvm-scoped-diagnostic.yml)" = 68ea959847029d7354cd60b5b2614b6063a8cead
 
         test "$(git hash-object tests/recorder-kvm-idle-control.py)" = 88c4ea6b17e64fab16db0fcadb8ab5b3a0faffd6
 
@@ -80,10 +77,29 @@ jobs:
 
         python3 tests/recorder-codec-clock-contrast.py --self-test
 
+
+        test "$(git hash-object tests/recorder-codec-clock-contrast.py)" = eff4682bae2b8adb1267d45aaa8ee029af9f1d39
+
         '
     - name: Accept existing project Android SDK licenses
-      run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >
-        /dev/null || true
+      run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+    - name: Build and qualify ordinary native timer witness on standard Linux runner
+      shell: bash
+      run: "set -euo pipefail\nsdk=\"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager\"\nndk=\"$ANDROID_HOME/ndk/27.3.13750724\"\
+        \nif [ ! -f \"$ndk/source.properties\" ]; then\n  set +o pipefail\n  yes | \"$sdk\" --licenses\
+        \ > /dev/null || true\n  set -o pipefail\n  \"$sdk\" \"ndk;27.3.13750724\"\nfi\ngrep -Eq 'Pkg.Revision[[:space:]]*=[[:space:]]*27\\\
+        .3\\.13750724' \"$ndk/source.properties\"\ncc=\"$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/x86_64-linux-android35-clang\"\
+        \nmkdir -p recorder-media-results/timer-witness\ncc_host=${CC:-cc}\n\"$cc_host\" -std=c11 -O2\
+        \ -Wall -Wextra -Werror tests/recorder-native-timer.c -o \"$RUNNER_TEMP/recorder-timer-host\"\n\
+        timeout 30 \"$RUNNER_TEMP/recorder-timer-host\" > recorder-media-results/timer-witness/host-example.txt\n\
+        python3 tests/recorder-timer-contrast.py --self-test recorder-media-results/timer-witness/host-example.txt\
+        \ > recorder-media-results/timer-witness/host-example.json\n\"$cc\" -O2 -std=c11 -Wall -Wextra\
+        \ -Werror -fno-ident -ffile-prefix-map=\"$PWD\"=. -Wl,--build-id=none tests/recorder-native-timer.c\
+        \ -o recorder-media-results/timer-witness/guest\n\"$cc\" --version > recorder-media-results/timer-witness/compiler.txt\n\
+        python3 - <<'PYCODE'\nfrom pathlib import Path\nimport hashlib,json,os,subprocess\np=Path('recorder-media-results/timer-witness')\n\
+        b=(p/'guest').read_bytes();s=subprocess.check_output(['git','hash-object','tests/recorder-native-timer.c'],text=True).strip()\n\
+        r={'head':os.environ['GITHUB_SHA'],'run':os.environ['GITHUB_RUN_ID'],'sourceBlob':s,'sha256':hashlib.sha256(b).hexdigest(),'bytes':len(b),'compiler':(p/'compiler.txt').read_text().splitlines()[0]}\n\
+        (p/'receipt.json').write_text(json.dumps(r,indent=2)+'\\n')\nPYCODE\n"
     - name: Prepare verified single-runner device access
       if: runner.environment == 'github-hosted'
       shell: bash
@@ -99,23 +115,22 @@ jobs:
         github-token: ${{ github.token }}
     - name: Verify exact previous APK pair and archived receipt
       shell: bash
-      run: "set -euo pipefail\npython3 - <<'PYCODE'\nimport hashlib,json,shutil\n\
-        from pathlib import Path\np=Path('shared-native');r=json.loads((p/'receipt.json').read_text())\n\
-        assert r==json.loads(\"{\\\"head\\\": \\\"bf12f8ff547bc06c6ab50cae9fc749c56b7ceb87\\\
-        \", \\\"run_id\\\": \\\"51644823738\\\", \\\"source_blob\\\": \\\"07cefba4b3ed9968cbd1b3c3d44972061f2576dd\\\
-        \", \\\"guest_sha256\\\": \\\"b4aec36a3993a53791316dfd5477fe9dbcad7b0665ae0f2e926607d20dea0947\\\
-        \", \\\"guest_size\\\": 7640, \\\"compiler\\\": \\\"Android (13691557, +pgo,\
-        \ +bolt, +lto, +mlgo, based on r522817d) clang version 18.0.4 (https://android.googlesource.com/toolchain/llvm-project\
-        \ d8003a456d14a3deb8054cdaa529ffbf02d9b262)\\\", \\\"apks\\\": {\\\"app\\\"\
-        : {\\\"sha256\\\": \\\"2d424ad732d9c1a43162dea0dc662e5a18fe1189bc30e448e6aff907514b71b7\\\
+      run: "set -euo pipefail\npython3 - <<'PYCODE'\nimport hashlib,json,shutil\nfrom pathlib import Path\n\
+        p=Path('shared-native');r=json.loads((p/'receipt.json').read_text())\nassert r==json.loads(\"\
+        {\\\"head\\\": \\\"bf12f8ff547bc06c6ab50cae9fc749c56b7ceb87\\\", \\\"run_id\\\": \\\"51644823738\\\
+        \", \\\"source_blob\\\": \\\"07cefba4b3ed9968cbd1b3c3d44972061f2576dd\\\", \\\"guest_sha256\\\"\
+        : \\\"b4aec36a3993a53791316dfd5477fe9dbcad7b0665ae0f2e926607d20dea0947\\\", \\\"guest_size\\\"\
+        : 7640, \\\"compiler\\\": \\\"Android (13691557, +pgo, +bolt, +lto, +mlgo, based on r522817d)\
+        \ clang version 18.0.4 (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262)\\\
+        \", \\\"apks\\\": {\\\"app\\\": {\\\"sha256\\\": \\\"2d424ad732d9c1a43162dea0dc662e5a18fe1189bc30e448e6aff907514b71b7\\\
         \", \\\"bytes\\\": 14887510}, \\\"test\\\": {\\\"sha256\\\": \\\"7e9e9485536351fa8d954a0c26b21e2bbceb1696eb67d90122ff78264de450a0\\\
         \", \\\"bytes\\\": 145203}}}\")\nassert hashlib.sha256((p/'guest').read_bytes()).hexdigest()==r['guest_sha256']\n\
         for label,folder in [('app','manager/build/outputs/apk/debug'),('test','manager/build/outputs/apk/androidTest/debug')]:\n\
         \ src=p/(label+'.apk');assert hashlib.sha256(src.read_bytes()).hexdigest()==r['apks'][label]['sha256']\
         \ and src.stat().st_size==r['apks'][label]['bytes']\n dst=Path(folder);dst.mkdir(parents=True,exist_ok=True);assert\
-        \ not list(dst.glob('*.apk'))\n shutil.copyfile(src,dst/(label+'.apk'))\n\
-        PYCODE\nmkdir -p recorder-media-results\ncp shared-native/receipt.json recorder-media-results/shared-guest-receipt.json\n"
-    - name: Matched installed synthetic media with low-load guest clock snapshots
+        \ not list(dst.glob('*.apk'))\n shutil.copyfile(src,dst/(label+'.apk'))\nPYCODE\nmkdir -p recorder-media-results\n\
+        cp shared-native/receipt.json recorder-media-results/shared-guest-receipt.json\n"
+    - name: Paired native pre/post timer witness and unchanged installed media
       if: runner.environment == 'github-hosted'
       uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
       with:
@@ -129,16 +144,14 @@ jobs:
         disable-spellchecker: false
         enable-hw-keyboard: false
         emulator-boot-timeout: 1200
-        pre-emulator-launch-script: python3 tests/recorder-kvm-scoped-acl.py pre-launch
-          && python3 tests/check-recorder-kvm-access.py && python3 tests/check-recorder-acceleration.py
-          35 kvm
-        emulator-options: -accel on -no-window -gpu swiftshader_indirect -no-snapshot
-          -noaudio -no-boot-anim -camera-back none -camera-front none
+        pre-emulator-launch-script: python3 tests/recorder-kvm-scoped-acl.py pre-launch && python3 tests/check-recorder-kvm-access.py
+          && python3 tests/check-recorder-acceleration.py 35 kvm
+        emulator-options: -accel on -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          -camera-back none -camera-front none
         script: 'python3 tests/recorder-kvm-scoped-acl.py media-entry
 
-          bash -c ''set +e; python3 tests/recorder-codec-clock-contrast.py run; result=$?;
-          python3 tests/recorder-kvm-scoped-acl.py media-exit; observed=$?; if [ "$result"
-          -ne 0 ]; then exit "$result"; fi; exit "$observed"''
+          bash -c ''set +e; python3 tests/recorder-timer-contrast.py run; result=$?; python3 tests/recorder-kvm-scoped-acl.py
+          media-exit; observed=$?; if [ "$result" -ne 0 ]; then exit "$result"; fi; exit "$observed"''
 
           '
     - name: Restore and verify original ACL even after media failure
@@ -146,14 +159,13 @@ jobs:
       run: python3 tests/recorder-kvm-scoped-acl.py restore
     - name: Stop bounded read-only observer
       if: always() && runner.environment == 'github-hosted'
-      run: "touch \"$RUNNER_TEMP/recorder32-acl-observer.stop\"\nfor attempt in $(seq\
-        \ 1 24); do\n  if grep -q '\"kind\": \"end\"' recorder-media-results/kvm-acl-observer.jsonl\
-        \ 2>/dev/null; then break; fi\n  sleep .25\ndone\nif [ -f recorder-media-results/kvm-acl-observer.jsonl\
-        \ ]; then\n  grep -q '\"kind\": \"end\"' recorder-media-results/kvm-acl-observer.jsonl\n\
-        fi\n"
+      run: "touch \"$RUNNER_TEMP/recorder32-acl-observer.stop\"\nfor attempt in $(seq 1 24); do\n  if\
+        \ grep -q '\"kind\": \"end\"' recorder-media-results/kvm-acl-observer.jsonl 2>/dev/null; then\
+        \ break; fi\n  sleep .25\ndone\nif [ -f recorder-media-results/kvm-acl-observer.jsonl ]; then\n\
+        \  grep -q '\"kind\": \"end\"' recorder-media-results/kvm-acl-observer.jsonl\nfi\n"
     - uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: recorder-kvm-clock-contrast-${{ github.sha }}
+        name: recorder-kvm-native-timer-${{ github.sha }}
         path: recorder-media-results
         if-no-files-found: warn
