@@ -1,0 +1,148 @@
+{
+  "kvm": {
+    "archiveSha256": "d9cec9b595c0bee90dd2820c04e57ebe98291634b178ae71658b0901c968926d",
+    "guestBinarySha256": "b4aec36a3993a53791316dfd5477fe9dbcad7b0665ae0f2e926607d20dea0947",
+    "guest": {
+      "ro.build.fingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+      "ro.build.version.incremental": "12960925",
+      "ro.build.version.sdk": "35",
+      "ro.product.cpu.abi": "x86_64"
+    },
+    "image": {
+      "emulator": {
+        "revision": "37.3.10"
+      },
+      "systemImage": {
+        "revision": "9"
+      }
+    },
+    "rows": [
+      {
+        "iterations": 150000000,
+        "checksum": 678899,
+        "guestElapsedSec": 2.1499999999999915,
+        "guestTaskRuntimeSec": 0.625056398,
+        "guestTaskRunnableWaitSec": 1.528036629,
+        "taskIterationsPerSchedulerRuntimeSec": 239978345.1220669,
+        "aggregateTicksPerGuestSec": 100.46511627907016,
+        "guestTaskSlices": 274,
+        "hostBefore": 245395456.90556392,
+        "hostAfter": 244958230.9064306
+      },
+      {
+        "iterations": 300000000,
+        "checksum": 325376,
+        "guestElapsedSec": 4.689999999999998,
+        "guestTaskRuntimeSec": 1.251080498,
+        "guestTaskRunnableWaitSec": 3.431798686,
+        "taskIterationsPerSchedulerRuntimeSec": 239792723.55342877,
+        "aggregateTicksPerGuestSec": 99.78678038379536,
+        "guestTaskSlices": 591,
+        "hostBefore": 245889268.0908486,
+        "hostAfter": 245149096.9228211
+      }
+    ]
+  },
+  "hvf-previous": {
+    "archiveSha256": "9cabb4b45c4e698bd13193bcbdf15c6f562ee764d0df6e384632949db3905252",
+    "guestBinarySha256": "88a114f88daa4308bb3a593c96737fb9916a6099b353568db51a8a2dadaeb21c",
+    "guest": {
+      "ro.build.fingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+      "ro.build.version.incremental": "12960925",
+      "ro.build.version.sdk": "35",
+      "ro.product.cpu.abi": "x86_64"
+    },
+    "image": {
+      "emulator": {
+        "revision": "37.3.10"
+      },
+      "systemImage": {
+        "revision": "9"
+      }
+    },
+    "rows": [
+      {
+        "iterations": 150000000,
+        "checksum": 678899,
+        "guestElapsedSec": 1.3900000000001,
+        "guestTaskRuntimeSec": 0.596501,
+        "guestTaskRunnableWaitSec": 0.797908,
+        "taskIterationsPerSchedulerRuntimeSec": 251466468.6228523,
+        "aggregateTicksPerGuestSec": 36.69064748201175,
+        "guestTaskSlices": 50,
+        "hostBefore": 289399861.85979927,
+        "hostAfter": 303100720.36937875
+      },
+      {
+        "iterations": 300000000,
+        "checksum": 325376,
+        "guestElapsedSec": 3.089999999999918,
+        "guestTaskRuntimeSec": 1.193993,
+        "guestTaskRunnableWaitSec": 1.918748,
+        "taskIterationsPerSchedulerRuntimeSec": 251257754.44244647,
+        "aggregateTicksPerGuestSec": 41.423948220065824,
+        "guestTaskSlices": 87,
+        "hostBefore": 298093690.84703326,
+        "hostAfter": 300494915.1252112
+      }
+    ]
+  },
+  "hvf-exact": {
+    "archiveSha256": "0c27cb3a7ca70f55f826172e0d7fa943d80905946b9ffa459229cf4dc933ee5c",
+    "guestBinarySha256": "b4aec36a3993a53791316dfd5477fe9dbcad7b0665ae0f2e926607d20dea0947",
+    "guest": {
+      "ro.build.fingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+      "ro.build.version.incremental": "12960925",
+      "ro.build.version.sdk": "35",
+      "ro.product.cpu.abi": "x86_64"
+    },
+    "image": {
+      "emulator": {
+        "revision": "37.3.10"
+      },
+      "systemImage": {
+        "revision": "9"
+      }
+    },
+    "rows": [
+      {
+        "iterations": 150000000,
+        "checksum": 678899,
+        "guestElapsedSec": 2.240000000000009,
+        "guestTaskRuntimeSec": 0.888528,
+        "guestTaskRunnableWaitSec": 1.347766,
+        "taskIterationsPerSchedulerRuntimeSec": 168818540.3273729,
+        "aggregateTicksPerGuestSec": 50.89285714285693,
+        "guestTaskSlices": 91,
+        "hostBefore": 273986614.84057635,
+        "hostAfter": 294843192.5620891
+      },
+      {
+        "iterations": 300000000,
+        "checksum": 325376,
+        "guestElapsedSec": 3.500000000000057,
+        "guestTaskRuntimeSec": 1.417949,
+        "guestTaskRunnableWaitSec": 2.074296,
+        "taskIterationsPerSchedulerRuntimeSec": 211573194.80460864,
+        "aggregateTicksPerGuestSec": 56.28571428571337,
+        "guestTaskSlices": 169,
+        "hostBefore": 258178669.9667638,
+        "hostAfter": 262199944.93801153
+      }
+    ]
+  },
+  "ratios": [
+    {
+      "iterations": 150000000,
+      "hvfToKvmElapsed": 1.0418604651162875,
+      "hvfToKvmScheduledWorkRate": 0.7034740582176363,
+      "hvfToKvmRunnableWait": 0.8820246677476735
+    },
+    {
+      "iterations": 300000000,
+      "hvfToKvmElapsed": 0.7462686567164304,
+      "hvfToKvmScheduledWorkRate": 0.882316993065336,
+      "hvfToKvmRunnableWait": 0.6044340562463867
+    }
+  ]
+}
