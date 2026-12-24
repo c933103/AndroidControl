@@ -1,4 +1,4 @@
-name: Recorder API35 pre-install KVM idle contrast (diagnostic)
+name: Recorder API35 pre-install KVM idle contrast with guest uptime bounds (diagnostic)
 on:
   push:
     branches: ['diagnostic/recorder32-kvm-scoped-acl']
@@ -26,7 +26,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 06bb906b51a1bbeacfc0cf9b2f602b00b9cc0e7a
+          test "$(git rev-parse HEAD^)" = 501d0c5a073d649b2cc7fc65bd8b514bb67e2aef
           diff -u <(printf '%s\n' .github/workflows/recorder-kvm-preinstall-idle.yml tests/recorder-kvm-idle-control.py | sort) <(git diff --name-only HEAD^ HEAD | sort)
           test "$(git hash-object tests/run-recorder-media-checks.sh)" = d258aa4fb65ce6b0144517829fd5b517f01acb97
           test "$(git hash-object tests/recorder-runtime-identity.py)" = e461abc11b09721b14cae28a4f8757c28eb62627
