@@ -1,4 +1,4 @@
-name: Recorder API35 pre-install KVM idle contrast with guest uptime bounds (diagnostic)
+name: Recorder API35 pre-install KVM idle contrast with guest uptime bounds (guard reconciled diagnostic)
 on:
   push:
     branches: ['diagnostic/recorder32-kvm-scoped-acl']
@@ -26,15 +26,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 501d0c5a073d649b2cc7fc65bd8b514bb67e2aef
-          diff -u <(printf '%s\n' .github/workflows/recorder-kvm-preinstall-idle.yml tests/recorder-kvm-idle-control.py | sort) <(git diff --name-only HEAD^ HEAD | sort)
+          test "$(git rev-parse HEAD^)" = 469b03eaec63cad3460f5a239fb2a2f545287ea7
+          diff -u <(printf '%s\n' .github/workflows/recorder-kvm-preinstall-idle.yml | sort) <(git diff --name-only HEAD^ HEAD | sort)
           test "$(git hash-object tests/run-recorder-media-checks.sh)" = d258aa4fb65ce6b0144517829fd5b517f01acb97
           test "$(git hash-object tests/recorder-runtime-identity.py)" = e461abc11b09721b14cae28a4f8757c28eb62627
           test "$(git hash-object tests/recorder-kvm-scoped-acl.py)" = 97ace2ec496ec93dcad7115caee7a81497fa33bc
           test "$(git hash-object tests/recorder-kvm-acl-observer.py)" = 2f7143bf38ad00f073d0d5b0f3487070a711f0ce
           test "$(git hash-object .github/workflows/recorder-media.yml)" = 3280ef1f40c4d1462ece5e522bc0393628ab4034
           test "$(git hash-object .github/workflows/recorder-kvm-scoped-diagnostic.yml)" = 68ea959847029d7354cd60b5b2614b6063a8cead
-          test "$(git hash-object tests/recorder-kvm-idle-control.py)" = 03ead1c5d2108c7724de1cb7bbe4fc6c61c8737d
+          test "$(git hash-object tests/recorder-kvm-idle-control.py)" = 88c4ea6b17e64fab16db0fcadb8ab5b3a0faffd6
           python3 tests/test-recorder-kvm-scoped-acl.py
           python3 tests/test-recorder-kvm-acl-observer.py
           python3 tests/test-recorder-kvm-access.py
