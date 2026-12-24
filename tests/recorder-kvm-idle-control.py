@@ -25,9 +25,9 @@ def parse_task_stat(value):
     # Linux proc_pid_stat: comm can contain spaces or closing parentheses.
     left=value.index('(');right=value.rindex(')')
     fields=value[right+2:].split()
-    if len(fields)<20:raise ValueError('truncated process stat')
+    if len(fields)<41:raise ValueError('truncated process stat without guest_time')
     return {'tid':int(value[:left].strip()),'comm':value[left+1:right],
-            'userTicks':int(fields[11]),'systemTicks':int(fields[12]),'startTicks':int(fields[19])}
+            'userTicks':int(fields[11]),'systemTicks':int(fields[12]),'startTicks':int(fields[19]),'guestTicks':int(fields[40])}
 
 def snapshot(proc=Path('/proc'),vm=None):
     # Reuse existing SDK-root and live KVM VM/vCPU FD attestation, which
@@ -38,10 +38,10 @@ def snapshot(proc=Path('/proc'),vm=None):
             return {'hostMonotonicNs':time.monotonic_ns(),'thread':None,
                     'matchCount':0,'clockTicksPerSec':os.sysconf('SC_CLK_TCK'),'vmAttested':False}
     p=proc/str(vm['pid']);matches=[];inventory=[]
-    process=parse_task_stat((p/'stat').read_text())
+    process=parse_task_stat((p/'stat').read_text());process['sampleMonotonicNs']=time.monotonic_ns()
     for t in (p/'task').iterdir():
         try:
-            r=parse_task_stat((t/'stat').read_text())
+            r=parse_task_stat((t/'stat').read_text());r['sampleMonotonicNs']=time.monotonic_ns()
             if r['tid']!=int(t.name):continue
             name=(t/'comm').read_text().strip()
             if name!=r['comm']:continue
@@ -83,6 +83,56 @@ def compare_host(a,b):
     return {'qualified':True,'userTicks':du,'systemTicks':ds,'elapsedNs':dt,
             'oneCpuFraction':(du+ds)/a['clockTicksPerSec']/(dt/1e9)}
 
+def vcpu_identity(row):
+    return tuple(row[key] for key in ('pid','tid','startTicks','processStartTicks'))
+
+def measured_guest_threads(a,b):
+    if not (a.get('vmAttested') and b.get('vmAttested') and a.get('vm')==b.get('vm')):
+        return None
+    earlier={vcpu_identity(x):x for x in a['threads']}
+    later={vcpu_identity(x):x for x in b['threads']}
+    found={}
+    for key in earlier.keys() & later.keys():
+        x,y=earlier[key],later[key]
+        du=y['userTicks']-x['userTicks'];ds=y['systemTicks']-x['systemTicks']
+        dg=y['guestTicks']-x['guestTicks']
+        if min(du,ds,dg)<0 or dg>du:return None
+        found[key]={'beforeNs':x['sampleMonotonicNs'],'afterNs':y['sampleMonotonicNs'],'userTicksIncludingGuest':du,'systemTicks':ds,
+                    'guestTicks':dg,'nonGuestUserTicks':du-dg}
+    return found
+
+def qualify_guest_witness(rows):
+    # Linux field 43 records task time executing guest vCPU and is included
+    # in field 14. Prove one unique guest executor during the CPU-loop phase,
+    # then require that same PID/TID/start identity throughout all three
+    # matched phases. A true idle phase is allowed to have zero guest ticks.
+    if len(rows)!=3 or [r['phase'] for r in rows]!=[p[0] for p in PHASES]:
+        return {'qualified':False,'reason':'incomplete contrast'}
+    measured=[measured_guest_threads(r['hostBefore'],r['hostAfter']) for r in rows]
+    if any(m is None for m in measured):return {'qualified':False,'reason':'VM or counters not stable'}
+    candidates=[k for k,v in measured[1].items() if v['guestTicks']>0]
+    if len(candidates)!=1:return {'qualified':False,'reason':'guest executor missing or ambiguous','count':len(candidates)}
+    key=candidates[0];results=[]
+    for r,m in zip(rows,measured):
+        if key not in m or any(k!=key and v['guestTicks']>0 for k,v in m.items()):
+            return {'qualified':False,'reason':'guest executor changed or competing guest executor observed'}
+        a,b=r['hostBefore'],r['hostAfter']
+        dt=b['hostMonotonicNs']-a['hostMonotonicNs'];hz=a['clockTicksPerSec'];v=m[key]
+        if dt<=0 or hz<=0 or b['clockTicksPerSec']!=hz:return {'qualified':False,'reason':'invalid timing'}
+        px,py=a.get('process'),b.get('process')
+        if not (px and py and px['startTicks']==py['startTicks'] and px['tid']==py['tid']):return {'qualified':False,'reason':'process counter identity unavailable'}
+        dg=py['guestTicks']-px['guestTicks']
+        # Account for the measured read skew between aggregate and thread snapshots, plus two USER_HZ ticks of quantization.
+        tolerance=2+hz*(abs(px['sampleMonotonicNs']-v['beforeNs'])+abs(py['sampleMonotonicNs']-v['afterNs']))/1e9
+        if dg<0 or abs(dg-v['guestTicks'])>tolerance:return {'qualified':False,'reason':'process guest time not explained by the single observed executor'}
+        scale=1e9/(hz*dt)
+        results.append({'phase':r['phase'],**v,'elapsedNs':dt,'guestFraction':v['guestTicks']*scale,
+                        'oneCpuFraction':(v['userTicksIncludingGuest']+v['systemTicks'])*scale,
+                        'nonGuestCpuFraction':(v['nonGuestUserTicks']+v['systemTicks'])*scale,
+                        'processGuestTicks':dg,'processThreadToleranceTicks':tolerance})
+    return {'qualified':True,'identity':dict(zip(('pid','tid','startTicks','processStartTicks'),key)),
+            'results':results,'source':'Linux proc_pid_stat(43) guest_time, not thread name or hotness'}
+
 def guest_snapshot():
     p=subprocess.run(['adb','shell','cat','/proc/stat'],check=True,capture_output=True,text=True,timeout=10)
     m=re.search(r'^cpu\s+(\d+(?:\s+\d+){7,})\s*$',p.stdout,re.M)
@@ -113,16 +163,18 @@ def run():
         host=compare_host(h0,h1)
         rows.append({'phase':name,'exit':p.returncode,'command':command,'guestBefore':g0,
                      'guestAfter':g1,'guestComparison':guest_compare(g0,g1),'hostBefore':h0,
-                     'hostAfter':h1,'hostComparison':host,'wholeEmulatorComparison':compare_process(h0,h1),'qualified':p.returncode in allowed and host['qualified']})
+                     'hostAfter':h1,'hostComparison':host,'wholeEmulatorComparison':compare_process(h0,h1),'commandQualified':p.returncode in allowed})
         (out/'kvm-idle-control-summary.json').write_text(json.dumps({'scope':'pre-install host shell and guest CPU contrast; not installed media acceptance','schema':1,'results':rows},indent=2)+'\n')
-    return 0 if all(x['qualified'] for x in rows) else 2
+    witness=qualify_guest_witness(rows)
+    (out/'kvm-idle-control-summary.json').write_text(json.dumps({'scope':'pre-install host shell and guest CPU contrast; not installed media acceptance','schema':2,'results':rows,'guestExecutionWitness':witness},indent=2)+'\n')
+    return 0 if witness['qualified'] and all(x['commandQualified'] and x['wholeEmulatorComparison']['qualified'] for x in rows) else 2
 
 def selftest():
     import tempfile
-    def line(tid,name,user,system,start):
-        f=['S']+['0']*40;f[11]=str(user);f[12]=str(system);f[19]=str(start)
+    def line(tid,name,user,system,start,guest=0):
+        f=['S']+['0']*40;f[11]=str(user);f[12]=str(system);f[19]=str(start);f[40]=str(guest)
         return f'{tid} ({name}) '+ ' '.join(f)
-    assert parse_task_stat(line(17,'CPU 0/KVM',7,8,9))=={'tid':17,'comm':VCPU_NAME,'userTicks':7,'systemTicks':8,'startTicks':9}
+    assert parse_task_stat(line(17,'CPU 0/KVM',7,8,9))=={'tid':17,'comm':VCPU_NAME,'userTicks':7,'systemTicks':8,'startTicks':9,'guestTicks':0}
     assert parse_task_stat(line(17,'test ) delimiter',4,5,6))['comm']=='test ) delimiter'
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp);p=root/'123';(p/'task'/'456').mkdir(parents=True)
@@ -142,6 +194,29 @@ def selftest():
         (t/'comm').write_text(VCPU_NAME+'\n');(t/'stat').write_text(line(456,VCPU_NAME,0,0,79))
         q=p/'task'/'457';q.mkdir();(q/'comm').write_text(VCPU_NAME+'\n');(q/'stat').write_text(line(457,VCPU_NAME,0,0,1))
         assert snapshot(root,vm)['thread'] is None
+    def synthetic(guest0,guest1,extra=0,restarted=False):
+        a={'vmAttested':True,'vm':{'pid':123,'vm_fds':1,'vcpu_fds':1},'clockTicksPerSec':100,
+           'hostMonotonicNs':0,'threads':[dict(pid=123,tid=456,startTicks=78,processStartTicks=67,guestTicks=guest0,userTicks=guest0+10,systemTicks=0,sampleMonotonicNs=0),
+                                         dict(pid=123,tid=457,startTicks=90,processStartTicks=67,guestTicks=0,userTicks=0,systemTicks=0,sampleMonotonicNs=0)],
+           'process':dict(tid=123,startTicks=67,guestTicks=guest0,userTicks=guest0+10,systemTicks=0,sampleMonotonicNs=0)}
+        import copy
+        b=copy.deepcopy(a);b['hostMonotonicNs']=20*10**9
+        b['threads'][0].update(guestTicks=guest1,userTicks=guest1+20,systemTicks=3,sampleMonotonicNs=20*10**9)
+        b['threads'][1].update(guestTicks=extra,userTicks=extra,sampleMonotonicNs=20*10**9)
+        b['process'].update(guestTicks=guest1+extra,userTicks=guest1+extra+20,systemTicks=3,sampleMonotonicNs=20*10**9)
+        if restarted:b['threads'][0]['startTicks']=79
+        return {'hostBefore':a,'hostAfter':b}
+    rows=[dict(phase=PHASES[i][0],**synthetic(*g)) for i,g in enumerate([(0,0),(0,1900),(1900,1900)])]
+    witness=qualify_guest_witness(rows)
+    assert witness['qualified'] and witness['identity']['tid']==456 and abs(witness['results'][1]['guestFraction']-0.95)<1e-9
+    assert witness['results'][0]['guestFraction']==0
+    for bad in (synthetic(0,0),synthetic(0,1900,1),synthetic(0,1900,restarted=True)):
+        assert not qualify_guest_witness([rows[0],dict(phase=PHASES[1][0],**bad),rows[2]])['qualified']
+    assert not qualify_guest_witness([rows[0],rows[1],dict(phase=PHASES[2][0],**synthetic(1900,1900,1))])['qualified']
+    invalid=synthetic(0,1900);invalid['hostAfter']['threads'][0]['userTicks']=100
+    assert not qualify_guest_witness([rows[0],dict(phase=PHASES[1][0],**invalid),rows[2]])['qualified']
+    hidden=synthetic(0,1900);hidden['hostAfter']['process']['guestTicks']+=30
+    assert not qualify_guest_witness([rows[0],dict(phase=PHASES[1][0],**hidden),rows[2]])['qualified']
     g=guest_compare({'ticks':[0]*8},{'ticks':[20,0,0,80,0,0,0,0]})
     assert g['idleCountersAdvanced'] and g['reportedBusyFraction']==0.2
     g=guest_compare({'ticks':[0]*8},{'ticks':[20,0,80,0,0,0,0,0]})
