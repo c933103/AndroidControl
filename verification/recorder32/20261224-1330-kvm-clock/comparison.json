@@ -1,0 +1,297 @@
+{
+  "scope": "Pre-install matched guest accounting; not installed recorder acceptance",
+  "kvm_run": 51590631824,
+  "kvm_head": "41a3a4d91a969f3f50078fbb342f61af41ba1d33",
+  "hvf_run": 51586098626,
+  "archives": {
+    "KVM": {
+      "sha256": "6e74bb2d10b76abbc1417bb485cea687f832e33197cde5a784a94a9c1ae1458a",
+      "members": 6,
+      "crc_ok": true,
+      "identity": {
+        "schema": 1,
+        "complete": true,
+        "scope": "synthetic emulator identity only",
+        "packages": {
+          "emulator": {
+            "revision": "37.3.10"
+          },
+          "systemImage": {
+            "revision": "9"
+          }
+        },
+        "guest": {
+          "ro.build.fingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+          "ro.build.version.incremental": "12960925",
+          "ro.build.version.sdk": "35",
+          "ro.product.cpu.abi": "x86_64"
+        },
+        "errors": [],
+        "guestOnlineCpus": 1,
+        "comparisonExpectedGuestCpus": 1,
+        "comparisonEmulator": {
+          "version": "37.3.10.0",
+          "buildId": "16970787"
+        },
+        "comparisonProbe": {
+          "status": "matched",
+          "timeoutSeconds": 10,
+          "returncode": 0,
+          "stdoutBytes": 655,
+          "stderrBytes": 0,
+          "durationNs": 38438458
+        },
+        "comparison": "official37.3.10-build16970787-kvm-1-core-resource-control"
+      },
+      "phases": [
+        {
+          "phase": "quiescent-before",
+          "exit": 0,
+          "guestClockComparison": {
+            "hostElapsedSecBounds": [
+              20.031472688,
+              20.183268249
+            ],
+            "guestUptimeElapsedSecBounds": [
+              20.080000000000013,
+              20.129999999999995
+            ],
+            "guestToHostClockRatioBounds": [
+              0.9948834724026866,
+              1.004918625481741
+            ],
+            "accountedCpuTicks": 2008,
+            "accountedTicksPerGuestSecBounds": [
+              99.7516145057129,
+              99.99999999999994
+            ],
+            "accountedCpuSec": 20.08,
+            "guestClockTicksPerSec": 100
+          }
+        },
+        {
+          "phase": "guest-shell-cpu",
+          "exit": 124,
+          "guestClockComparison": {
+            "hostElapsedSecBounds": [
+              20.078266813,
+              20.202888095
+            ],
+            "guestUptimeElapsedSecBounds": [
+              20.120000000000005,
+              20.159999999999997
+            ],
+            "guestToHostClockRatioBounds": [
+              0.9958972155560022,
+              1.0040707291999467
+            ],
+            "accountedCpuTicks": 2015,
+            "accountedTicksPerGuestSecBounds": [
+              99.95039682539684,
+              100.14910536779321
+            ],
+            "accountedCpuSec": 20.15,
+            "guestClockTicksPerSec": 100
+          }
+        },
+        {
+          "phase": "quiescent-after",
+          "exit": 0,
+          "guestClockComparison": {
+            "hostElapsedSecBounds": [
+              20.025018462,
+              20.162448791
+            ],
+            "guestUptimeElapsedSecBounds": [
+              20.060000000000002,
+              20.120000000000005
+            ],
+            "guestToHostClockRatioBounds": [
+              0.9949188319304881,
+              1.0047431435921144
+            ],
+            "accountedCpuTicks": 2009,
+            "accountedTicksPerGuestSecBounds": [
+              99.85089463220673,
+              100.14955134596211
+            ],
+            "accountedCpuSec": 20.09,
+            "guestClockTicksPerSec": 100
+          }
+        }
+      ],
+      "executionWitness": {
+        "qualified": true,
+        "identity": {
+          "pid": 2541,
+          "tid": 2604,
+          "startTicks": 81521,
+          "processStartTicks": 81440
+        },
+        "results": [
+          {
+            "phase": "quiescent-before",
+            "beforeNs": 899850336349,
+            "afterNs": 919871921401,
+            "userTicksIncludingGuest": 1985,
+            "systemTicks": 16,
+            "guestTicks": 1971,
+            "nonGuestUserTicks": 14,
+            "elapsedNs": 20022217977,
+            "guestFraction": 0.9844064240356063,
+            "oneCpuFraction": 0.9993897790437586,
+            "nonGuestCpuFraction": 0.014983355008152302,
+            "processGuestTicks": 1971,
+            "processThreadToleranceTicks": 2.3611798
+          },
+          {
+            "phase": "guest-shell-cpu",
+            "beforeNs": 920011447208,
+            "afterNs": 940081708654,
+            "userTicksIncludingGuest": 1988,
+            "systemTicks": 17,
+            "guestTicks": 1982,
+            "nonGuestUserTicks": 6,
+            "elapsedNs": 20071395363,
+            "guestFraction": 0.9874749433981344,
+            "oneCpuFraction": 0.9989340370904437,
+            "nonGuestCpuFraction": 0.01145909369230933,
+            "processGuestTicks": 1982,
+            "processThreadToleranceTicks": 2.3002707
+          },
+          {
+            "phase": "quiescent-after",
+            "beforeNs": 940208887408,
+            "afterNs": 960226826420,
+            "userTicksIncludingGuest": 1975,
+            "systemTicks": 25,
+            "guestTicks": 1968,
+            "nonGuestUserTicks": 7,
+            "elapsedNs": 20017750376,
+            "guestFraction": 0.9831274559000925,
+            "oneCpuFraction": 0.999113268191151,
+            "nonGuestCpuFraction": 0.015985812291058416,
+            "processGuestTicks": 1968,
+            "processThreadToleranceTicks": 2.2546369
+          }
+        ],
+        "source": "Linux proc_pid_stat(43) guest_time, not thread name or hotness"
+      }
+    },
+    "HVF": {
+      "sha256": "e3c121b8707d2bc98c54bcacb31e28ed1cdd1e11f6e1ac5bf933d64d5c753ab6",
+      "members": 6,
+      "crc_ok": true,
+      "identity": {
+        "schema": 1,
+        "complete": true,
+        "scope": "synthetic emulator identity only",
+        "packages": {
+          "emulator": {
+            "revision": "37.3.10"
+          },
+          "systemImage": {
+            "revision": "9"
+          }
+        },
+        "guest": {
+          "ro.build.fingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+          "ro.build.version.incremental": "12960925",
+          "ro.build.version.sdk": "35",
+          "ro.product.cpu.abi": "x86_64"
+        },
+        "errors": [],
+        "guestOnlineCpus": 1
+      },
+      "phases": [
+        {
+          "phase": "quiescent-before",
+          "exit": 0,
+          "guestClockComparison": {
+            "hostElapsedSecBounds": [
+              20.448366408,
+              20.721520517
+            ],
+            "guestUptimeElapsedSecBounds": [
+              20.56000000000006,
+              20.629999999999995
+            ],
+            "guestToHostClockRatioBounds": [
+              0.9922051802681455,
+              1.008882547797507
+            ],
+            "accountedCpuTicks": 1143,
+            "accountedTicksPerGuestSecBounds": [
+              55.404750363548246,
+              55.593385214007625
+            ],
+            "accountedCpuSec": 11.43,
+            "guestClockTicksPerSec": 100
+          }
+        },
+        {
+          "phase": "guest-shell-cpu",
+          "exit": 124,
+          "guestClockComparison": {
+            "hostElapsedSecBounds": [
+              20.567426017,
+              21.124664647
+            ],
+            "guestUptimeElapsedSecBounds": [
+              20.74000000000001,
+              20.860000000000014
+            ],
+            "guestToHostClockRatioBounds": [
+              0.9817907335606098,
+              1.0142251141566372
+            ],
+            "accountedCpuTicks": 987,
+            "accountedTicksPerGuestSecBounds": [
+              47.315436241610705,
+              47.58919961427192
+            ],
+            "accountedCpuSec": 9.87,
+            "guestClockTicksPerSec": 100
+          }
+        },
+        {
+          "phase": "quiescent-after",
+          "exit": 0,
+          "guestClockComparison": {
+            "hostElapsedSecBounds": [
+              20.577935105,
+              20.874083971
+            ],
+            "guestUptimeElapsedSecBounds": [
+              20.690000000000055,
+              20.769999999999982
+            ],
+            "guestToHostClockRatioBounds": [
+              0.9911812191971782,
+              1.0093335358489546
+            ],
+            "accountedCpuTicks": 1229,
+            "accountedTicksPerGuestSecBounds": [
+              59.17188252286957,
+              59.40067665538892
+            ],
+            "accountedCpuSec": 12.29,
+            "guestClockTicksPerSec": 100
+          }
+        }
+      ],
+      "executionWitness": null
+    }
+  },
+  "kvm_parts": [
+    {
+      "name": "kvm.zip.part-00",
+      "sha256": "caeb9b63d7bdfb4f89889088f8726250fda289133b14c27d310d534d49a4452c"
+    },
+    {
+      "name": "kvm.zip.part-01",
+      "sha256": "21b581cb62ecf45d82348f7233e764bbf82d0df059e2ad19870acbde3778611e"
+    }
+  ],
+  "interpretation": "Both guest monotonic uptime rates match host elapsed time. KVM accounts approximately 100 CPU ticks per guest second, with 98.3\u201398.7% direct KVM guest execution witness. HVF accounts only 47\u201359 ticks per guest second. HVF does not supply an equivalent direct guest execution witness, so the remaining distinction is actual execution versus guest accounting, not wall clock drift. No original recorder acceptance or product fix."
+}
