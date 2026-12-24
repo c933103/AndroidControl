@@ -1,0 +1,22 @@
+{
+  "stage": "host-only before emulator launch",
+  "head": "6eba74db41bc03156468281870c9bc342c07a3a8",
+  "timeUtc": "2026-12-24T16:34:23Z",
+  "platform": "macOS-26.7.3-x86_64-i386-64bit-Mach-O",
+  "machine": "x86_64",
+  "compiler": "Android (13691557, +pgo, -bolt, +lto, -mlgo, based on r522817d) clang version 18.0.4 (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262) / host Apple clang version 21.0.0 (clang-2100.1.1.101)",
+  "guestBinarySha256": "88a114f88daa4308bb3a593c96737fb9916a6099b353568db51a8a2dadaeb21c",
+  "hostBinarySha256": "36bb1989ea3ac4d913d0b7e1b6c78168700352cc2095deaf133a483131aab8c2",
+  "rows": [
+    {
+      "iterations": 150000000,
+      "checksum": 678899,
+      "stdout": "work 150000000 678899\nhost-time 0.733851000 0.606518000\n"
+    },
+    {
+      "iterations": 300000000,
+      "checksum": 325376,
+      "stdout": "work 300000000 325376\nhost-time 1.725159000 1.342495000\n"
+    }
+  ]
+}

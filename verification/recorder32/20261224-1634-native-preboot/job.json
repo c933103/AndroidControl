@@ -1,0 +1,29 @@
+{
+  "id": 159555743430,
+  "run_id": 51620765965,
+  "workflow_name": "Recorder HVF native work with independent preboot receipt (diagnostic)",
+  "head_branch": "diagnostic/recorder32-hvf-guest-trace-20261223",
+  "run_url": "https://api.github.com/repos/c933103/AndroidControl/actions/runs/51620765965",
+  "run_attempt": 1,
+  "node_id": "CR_kwDOUoxqPs8AAAAlJkNuxg",
+  "head_sha": "6eba74db41bc03156468281870c9bc342c07a3a8",
+  "url": "https://api.github.com/repos/c933103/AndroidControl/actions/jobs/159555743430",
+  "html_url": "https://github.com/c933103/AndroidControl/actions/runs/51620765965/job/159555743430",
+  "status": "completed",
+  "conclusion": "cancelled",
+  "created_at": "2026-12-24T16:03:44Z",
+  "started_at": "2026-12-24T16:03:44Z",
+  "completed_at": "2026-12-24T16:18:45Z",
+  "name": "pre-install-idle-contrast",
+  "steps": [
+
+  ],
+  "check_run_url": "https://api.github.com/repos/c933103/AndroidControl/check-runs/159555743430",
+  "labels": [
+    "macos-26-intel"
+  ],
+  "runner_id": 0,
+  "runner_name": "",
+  "runner_group_id": 0,
+  "runner_group_name": ""
+}
