@@ -1,0 +1,21 @@
+Job 159951226189
+2026-12-25T06:55:51.9255480Z Do you wish to create a custom hardware profile? [no] [command]/bin/sh -c \printf 'hw.cpu.ncore=2\n' >> /Users/runner/.android/avd/recorder-paired-first.avd/config.ini
+2026-12-25T06:55:57.0954830Z WARNING      | Running on a system with less than 6 logical cores. Setting number of virtual cores to 1
+2026-12-25T07:07:21.5620390Z Emulator booted.
+2026-12-25T07:07:22.7285100Z INFO         | Boot completed in 688778 ms
+2026-12-25T07:07:39.9735030Z ##[error]The process '/bin/sh' failed with exit code 1
+2026-12-25T07:08:31.0719580Z Do you wish to create a custom hardware profile? [no] [command]/bin/sh -c \printf 'hw.cpu.ncore=2\n' >> /Users/runner/.android/avd/recorder-paired-second.avd/config.ini
+2026-12-25T07:08:32.7425170Z WARNING      | Running on a system with less than 6 logical cores. Setting number of virtual cores to 1
+2026-12-25T07:30:17.2442660Z ##[error]Timeout waiting for emulator to boot.
+
+Job 159951226456
+2026-12-25T06:52:47.6229350Z Do you wish to create a custom hardware profile? [no] [command]/bin/sh -c \printf 'hw.cpu.ncore=2\n' >> /Users/runner/.android/avd/recorder-paired-first.avd/config.ini
+2026-12-25T06:52:50.1765950Z WARNING      | Running on a system with less than 6 logical cores. Setting number of virtual cores to 1
+2026-12-25T07:14:27.4194550Z ##[error]Timeout waiting for emulator to boot.
+2026-12-25T07:15:44.6082710Z Do you wish to create a custom hardware profile? [no] [command]/bin/sh -c \printf 'hw.cpu.ncore=2\n' >> /Users/runner/.android/avd/recorder-paired-second.avd/config.ini
+2026-12-25T07:15:46.5148740Z WARNING      | Running on a system with less than 6 logical cores. Setting number of virtual cores to 1
+2026-12-25T07:26:52.0477940Z Emulator booted.
+2026-12-25T07:26:52.4299290Z INFO         | Boot completed in 666744 ms
+2026-12-25T07:26:57.3749840Z ##[error]The process '/bin/sh' failed with exit code 1
+
+
