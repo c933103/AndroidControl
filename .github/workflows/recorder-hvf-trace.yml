@@ -88,6 +88,72 @@ jobs:
           set -euo pipefail
           mkdir -p paired-results/identity
           cp recorder-media-results/integration-source.txt recorder-media-results/integration-apks.json paired-results/identity/
+      - name: Prepare intact Bash scripts for the line-oriented emulator runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/recorder-first.sh" <<'RECORDER_FIRST'
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          expected=json.loads(Path('recorder-media-results/integration-apks.json').read_text())['apks']
+          for key,folder in [('app','manager/build/outputs/apk/debug'),('test','manager/build/outputs/apk/androidTest/debug')]:
+              files=list(Path(folder).glob('*.apk'))
+              assert len(files)==1
+              b=files[0].read_bytes()
+              assert len(b)==expected[key]['bytes'] and hashlib.sha256(b).hexdigest()==expected[key]['sha256']
+          PY
+          adb shell cat /sys/devices/system/cpu/online /sys/devices/system/cpu/present /sys/devices/system/cpu/possible > recorder-media-results/guest-cpu-topology.txt
+          test "$(adb shell cat /sys/devices/system/cpu/online | tr -d '\r')" = '${{ matrix.order == '2-1' && '0-1' || '0' }}'
+          # Numeric host-only samples, no other process arguments retained.
+          sample_host() {
+            while true; do
+              printf '%s\t' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+              sysctl -n vm.loadavg || true
+              for pid in $(pgrep -f '/qemu-system-x86_64' || true); do
+                ps -p "$pid" -o pid=,pcpu=,time=,rss= || true
+              done
+              sleep 2
+            done
+          }
+          sample_host > recorder-media-results/host-runtime-numeric.tsv 2>&1 &
+          sampler=$!
+          trap 'kill "$sampler" 2>/dev/null || true; wait "$sampler" 2>/dev/null || true' EXIT
+          bash tests/run-recorder-media-checks.sh ${{ matrix.application }} integration ${{ matrix.order == '1-2' && 1 || 2 }}
+          RECORDER_FIRST
+          bash -n "$RUNNER_TEMP/recorder-first.sh"
+          cat > "$RUNNER_TEMP/recorder-second.sh" <<'RECORDER_SECOND'
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          expected=json.loads(Path('recorder-media-results/integration-apks.json').read_text())['apks']
+          for key,folder in [('app','manager/build/outputs/apk/debug'),('test','manager/build/outputs/apk/androidTest/debug')]:
+              files=list(Path(folder).glob('*.apk'))
+              assert len(files)==1
+              b=files[0].read_bytes()
+              assert len(b)==expected[key]['bytes'] and hashlib.sha256(b).hexdigest()==expected[key]['sha256']
+          PY
+          adb shell cat /sys/devices/system/cpu/online /sys/devices/system/cpu/present /sys/devices/system/cpu/possible > recorder-media-results/guest-cpu-topology.txt
+          test "$(adb shell cat /sys/devices/system/cpu/online | tr -d '\r')" = '${{ matrix.order == '1-2' && '0-1' || '0' }}'
+          # Numeric host-only samples, no other process arguments retained.
+          sample_host() {
+            while true; do
+              printf '%s\t' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+              sysctl -n vm.loadavg || true
+              for pid in $(pgrep -f '/qemu-system-x86_64' || true); do
+                ps -p "$pid" -o pid=,pcpu=,time=,rss= || true
+              done
+              sleep 2
+            done
+          }
+          sample_host > recorder-media-results/host-runtime-numeric.tsv 2>&1 &
+          sampler=$!
+          trap 'kill "$sampler" 2>/dev/null || true; wait "$sampler" 2>/dev/null || true' EXIT
+          bash tests/run-recorder-media-checks.sh ${{ matrix.application }} integration ${{ matrix.order == '1-2' && 2 || 1 }}
+          RECORDER_SECOND
+          bash -n "$RUNNER_TEMP/recorder-second.sh"
       - name: First unchanged installed synthetic media gates
         id: first
         continue-on-error: true
@@ -113,35 +179,7 @@ jobs:
             -accel on -no-window -gpu swiftshader_indirect -no-snapshot -noaudio
             -no-boot-anim -camera-back none -camera-front none
             ${{ matrix.order == '2-1' && '-qemu -smp cores=2' || '' }}
-          script: |
-            set -euo pipefail
-            python3 - <<'PY'
-            import json,hashlib
-            from pathlib import Path
-            expected=json.loads(Path('recorder-media-results/integration-apks.json').read_text())['apks']
-            for key,folder in [('app','manager/build/outputs/apk/debug'),('test','manager/build/outputs/apk/androidTest/debug')]:
-                files=list(Path(folder).glob('*.apk'))
-                assert len(files)==1
-                b=files[0].read_bytes()
-                assert len(b)==expected[key]['bytes'] and hashlib.sha256(b).hexdigest()==expected[key]['sha256']
-            PY
-            adb shell cat /sys/devices/system/cpu/online /sys/devices/system/cpu/present /sys/devices/system/cpu/possible > recorder-media-results/guest-cpu-topology.txt
-            test "$(adb shell cat /sys/devices/system/cpu/online | tr -d '\r')" = '${{ matrix.order == '2-1' && '0-1' || '0' }}'
-            # Numeric host-only samples, no other process arguments retained.
-            sample_host() {
-              while true; do
-                printf '%s\t' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-                sysctl -n vm.loadavg || true
-                for pid in $(pgrep -f '/qemu-system-x86_64' || true); do
-                  ps -p "$pid" -o pid=,pcpu=,time=,rss= || true
-                done
-                sleep 2
-              done
-            }
-            sample_host > recorder-media-results/host-runtime-numeric.tsv 2>&1 &
-            sampler=$!
-            trap 'kill "$sampler" 2>/dev/null || true; wait "$sampler" 2>/dev/null || true' EXIT
-            bash tests/run-recorder-media-checks.sh ${{ matrix.application }} integration ${{ matrix.order == '1-2' && 1 || 2 }}
+          script: bash "$RUNNER_TEMP/recorder-first.sh"
       - name: Save first arm and prepare same-host second arm
         run: |
           set -euo pipefail
@@ -174,35 +212,7 @@ jobs:
             -accel on -no-window -gpu swiftshader_indirect -no-snapshot -noaudio
             -no-boot-anim -camera-back none -camera-front none
             ${{ matrix.order == '1-2' && '-qemu -smp cores=2' || '' }}
-          script: |
-            set -euo pipefail
-            python3 - <<'PY'
-            import json,hashlib
-            from pathlib import Path
-            expected=json.loads(Path('recorder-media-results/integration-apks.json').read_text())['apks']
-            for key,folder in [('app','manager/build/outputs/apk/debug'),('test','manager/build/outputs/apk/androidTest/debug')]:
-                files=list(Path(folder).glob('*.apk'))
-                assert len(files)==1
-                b=files[0].read_bytes()
-                assert len(b)==expected[key]['bytes'] and hashlib.sha256(b).hexdigest()==expected[key]['sha256']
-            PY
-            adb shell cat /sys/devices/system/cpu/online /sys/devices/system/cpu/present /sys/devices/system/cpu/possible > recorder-media-results/guest-cpu-topology.txt
-            test "$(adb shell cat /sys/devices/system/cpu/online | tr -d '\r')" = '${{ matrix.order == '1-2' && '0-1' || '0' }}'
-            # Numeric host-only samples, no other process arguments retained.
-            sample_host() {
-              while true; do
-                printf '%s\t' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-                sysctl -n vm.loadavg || true
-                for pid in $(pgrep -f '/qemu-system-x86_64' || true); do
-                  ps -p "$pid" -o pid=,pcpu=,time=,rss= || true
-                done
-                sleep 2
-              done
-            }
-            sample_host > recorder-media-results/host-runtime-numeric.tsv 2>&1 &
-            sampler=$!
-            trap 'kill "$sampler" 2>/dev/null || true; wait "$sampler" 2>/dev/null || true' EXIT
-            bash tests/run-recorder-media-checks.sh ${{ matrix.application }} integration ${{ matrix.order == '1-2' && 2 || 1 }}
+          script: bash "$RUNNER_TEMP/recorder-second.sh"
       - name: Save second arm and outcomes, preserve original failures
         if: always()
         shell: bash
