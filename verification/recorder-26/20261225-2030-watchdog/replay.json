@@ -1,0 +1,477 @@
+[
+  {
+    "capture": "16857984784-manager-api35",
+    "artifact_id": 16857984784,
+    "classification": "allocation_watchdog_fatal_before_application_configure",
+    "media_acceptance_assessed": false,
+    "matches": [
+      {
+        "kind": "allocation_watchdog_fatal_before_application_configure",
+        "component": "c2.android.aac.encoder",
+        "line": 7,
+        "within_configuration_initialization": true,
+        "queued_inputs": 0
+      }
+    ],
+    "capture_events": [
+      {
+        "line": 2,
+        "kind": "allocate",
+        "fields": [
+          "c2.android.aac.encoder"
+        ]
+      },
+      {
+        "line": 5,
+        "kind": "created",
+        "fields": [
+          "c2.android.aac.encoder"
+        ]
+      },
+      {
+        "line": 6,
+        "kind": "media_type_read",
+        "fields": []
+      },
+      {
+        "line": 7,
+        "kind": "watch_live",
+        "fields": [
+          "c2.android.aac.encoder",
+          "allocate"
+        ]
+      },
+      {
+        "line": 8,
+        "kind": "query_returned",
+        "fields": []
+      },
+      {
+        "line": 23,
+        "kind": "fatal",
+        "fields": [
+          "2",
+          "INITIALIZED"
+        ]
+      },
+      {
+        "line": 26,
+        "kind": "configure_released",
+        "fields": []
+      }
+    ],
+    "actual_report_passed": false,
+    "failure": "java.lang.IllegalStateException: configure() is valid only at Initialized state; currently at Released state"
+  },
+  {
+    "capture": "16859051076-control-api35",
+    "artifact_id": 16859051076,
+    "classification": "allocation_watchdog_fatal_before_application_configure",
+    "media_acceptance_assessed": false,
+    "matches": [
+      {
+        "kind": "allocation_watchdog_fatal_before_application_configure",
+        "component": "c2.android.aac.encoder",
+        "line": 7,
+        "within_configuration_initialization": true,
+        "queued_inputs": 0
+      }
+    ],
+    "capture_events": [
+      {
+        "line": 2,
+        "kind": "allocate",
+        "fields": [
+          "c2.android.aac.encoder"
+        ]
+      },
+      {
+        "line": 5,
+        "kind": "created",
+        "fields": [
+          "c2.android.aac.encoder"
+        ]
+      },
+      {
+        "line": 6,
+        "kind": "media_type_read",
+        "fields": []
+      },
+      {
+        "line": 7,
+        "kind": "watch_live",
+        "fields": [
+          "c2.android.aac.encoder",
+          "allocate"
+        ]
+      },
+      {
+        "line": 8,
+        "kind": "query_returned",
+        "fields": []
+      },
+      {
+        "line": 23,
+        "kind": "fatal",
+        "fields": [
+          "2",
+          "INITIALIZED"
+        ]
+      },
+      {
+        "line": 26,
+        "kind": "configure_released",
+        "fields": []
+      }
+    ],
+    "actual_report_passed": false,
+    "failure": "java.lang.IllegalStateException: configure() is valid only at Initialized state; currently at Released state"
+  },
+  {
+    "capture": "16860352575-manager-api33",
+    "artifact_id": 16860352575,
+    "classification": "media_not_observed",
+    "media_acceptance_assessed": false,
+    "reasons": [
+      "missing codec log or report"
+    ]
+  },
+  {
+    "capture": "17816276899-manager1",
+    "artifact_id": 17816276899,
+    "classification": "no_matching_watchdog_event_in_captured_log",
+    "media_acceptance_assessed": false,
+    "matches": [],
+    "capture_events": [
+      {
+        "line": 2,
+        "kind": "allocate",
+        "fields": [
+          "c2.android.aac.decoder"
+        ]
+      },
+      {
+        "line": 4,
+        "kind": "created",
+        "fields": [
+          "c2.android.aac.decoder"
+        ]
+      },
+      {
+        "line": 5,
+        "kind": "media_type_read",
+        "fields": []
+      },
+      {
+        "line": 6,
+        "kind": "query_returned",
+        "fields": []
+      },
+      {
+        "line": 80,
+        "kind": "query_returned",
+        "fields": []
+      },
+      {
+        "line": 85,
+        "kind": "allocate",
+        "fields": [
+          "c2.android.aac.decoder"
+        ]
+      },
+      {
+        "line": 87,
+        "kind": "created",
+        "fields": [
+          "c2.android.aac.decoder"
+        ]
+      },
+      {
+        "line": 88,
+        "kind": "media_type_read",
+        "fields": []
+      },
+      {
+        "line": 89,
+        "kind": "query_returned",
+        "fields": []
+      },
+      {
+        "line": 163,
+        "kind": "query_returned",
+        "fields": []
+      },
+      {
+        "line": 168,
+        "kind": "allocate",
+        "fields": [
+          "c2.android.opus.encoder"
+        ]
+      },
+      {
+        "line": 170,
+        "kind": "created",
+        "fields": [
+          "c2.android.opus.encoder"
+        ]
+      },
+      {
+        "line": 171,
+        "kind": "media_type_read",
+        "fields": []
+      },
+      {
+        "line": 172,
+        "kind": "query_returned",
+        "fields": []
+      },
+      {
+        "line": 214,
+        "kind": "query_returned",
+        "fields": []
+      },
+      {
+        "line": 219,
+        "kind": "allocate",
+        "fields": [
+          "c2.android.opus.decoder"
+        ]
+      },
+      {
+        "line": 221,
+        "kind": "created",
+        "fields": [
+          "c2.android.opus.decoder"
+        ]
+      },
+      {
+        "line": 222,
+        "kind": "media_type_read",
+        "fields": []
+      },
+      {
+        "line": 223,
+        "kind": "query_returned",
+        "fields": []
+      },
+      {
+        "line": 260,
+        "kind": "query_returned",
+        "fields": []
+      }
+    ],
+    "actual_report_passed": false,
+    "failure": "java.lang.IllegalStateException: Decoder timeout: c2.android.opus.decoder"
+  },
+  {
+    "capture": "17820799623-second",
+    "artifact_id": 17820799623,
+    "classification": "no_matching_watchdog_event_in_captured_log",
+    "media_acceptance_assessed": false,
+    "matches": [],
+    "capture_events": [
+      {
+        "line": 2,
+        "kind": "allocate",
+        "fields": [
+          "c2.android.aac.encoder"
+        ]
+      }
+    ],
+    "actual_report_passed": null,
+    "failure": null
+  },
+  {
+    "capture": "17822650163-first",
+    "artifact_id": 17822650163,
+    "classification": "no_matching_watchdog_event_in_captured_log",
+    "media_acceptance_assessed": false,
+    "matches": [],
+    "capture_events": [
+      {
+        "line": 2,
+        "kind": "allocate",
+        "fields": [
+          "c2.android.aac.encoder"
+        ]
+      },
+      {
+        "line": 5,
+        "kind": "created",
+        "fields": [
+          "c2.android.aac.encoder"
+        ]
+      },
+      {
+        "line": 6,
+        "kind": "media_type_read",
+        "fields": []
+      },
+      {
+        "line": 7,
+        "kind": "query_returned",
+        "fields": []
+      },
+      {
+        "line": 50,
+        "kind": "query_returned",
+        "fields": []
+      }
+    ],
+    "actual_report_passed": null,
+    "failure": null
+  },
+  {
+    "capture": "17822352925-second",
+    "artifact_id": 17822352925,
+    "classification": "allocation_watchdog_null_component_then_created",
+    "media_acceptance_assessed": false,
+    "matches": [
+      {
+        "kind": "allocation_watchdog_null_component_then_created",
+        "component": "c2.android.aac.encoder",
+        "line": 5,
+        "fatal_callback_observed": false
+      }
+    ],
+    "capture_events": [
+      {
+        "line": 2,
+        "kind": "allocate",
+        "fields": [
+          "c2.android.aac.encoder"
+        ]
+      },
+      {
+        "line": 5,
+        "kind": "watch_null",
+        "fields": [
+          "allocate"
+        ]
+      },
+      {
+        "line": 6,
+        "kind": "created",
+        "fields": [
+          "c2.android.aac.encoder"
+        ]
+      },
+      {
+        "line": 7,
+        "kind": "media_type_read",
+        "fields": []
+      },
+      {
+        "line": 8,
+        "kind": "query_returned",
+        "fields": []
+      },
+      {
+        "line": 51,
+        "kind": "query_returned",
+        "fields": []
+      }
+    ],
+    "actual_report_passed": false,
+    "failure": "java.lang.IllegalStateException: Encoder timeout: c2.android.aac.encoder"
+  },
+  {
+    "capture": "17815996341-control",
+    "artifact_id": 17815996341,
+    "classification": "start_watchdog_fatal",
+    "media_acceptance_assessed": false,
+    "matches": [
+      {
+        "kind": "start_watchdog_fatal",
+        "component": "c2.android.aac.decoder",
+        "line": 135
+      }
+    ],
+    "capture_events": [
+      {
+        "line": 2,
+        "kind": "allocate",
+        "fields": [
+          "c2.android.aac.encoder"
+        ]
+      },
+      {
+        "line": 5,
+        "kind": "created",
+        "fields": [
+          "c2.android.aac.encoder"
+        ]
+      },
+      {
+        "line": 6,
+        "kind": "media_type_read",
+        "fields": []
+      },
+      {
+        "line": 7,
+        "kind": "query_returned",
+        "fields": []
+      },
+      {
+        "line": 50,
+        "kind": "query_returned",
+        "fields": []
+      },
+      {
+        "line": 56,
+        "kind": "allocate",
+        "fields": [
+          "c2.android.aac.decoder"
+        ]
+      },
+      {
+        "line": 58,
+        "kind": "created",
+        "fields": [
+          "c2.android.aac.decoder"
+        ]
+      },
+      {
+        "line": 59,
+        "kind": "media_type_read",
+        "fields": []
+      },
+      {
+        "line": 60,
+        "kind": "query_returned",
+        "fields": []
+      },
+      {
+        "line": 134,
+        "kind": "query_returned",
+        "fields": []
+      },
+      {
+        "line": 135,
+        "kind": "watch_live",
+        "fields": [
+          "c2.android.aac.decoder",
+          "start"
+        ]
+      },
+      {
+        "line": 139,
+        "kind": "fatal",
+        "fields": [
+          "5",
+          "STARTING"
+        ]
+      },
+      {
+        "line": 140,
+        "kind": "fatal",
+        "fields": [
+          "0",
+          "UNINITIALIZED"
+        ]
+      }
+    ],
+    "actual_report_passed": false,
+    "failure": "android.media.MediaCodec$CodecException: "
+  }
+]

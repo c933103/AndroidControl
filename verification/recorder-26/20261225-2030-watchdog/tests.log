@@ -1,0 +1,17 @@
+test_absent_media (test_watchdog_classify.Tests.test_absent_media) ... ok
+test_fatal_start (test_watchdog_classify.Tests.test_fatal_start) ... ok
+test_later_allocation_cannot_bind (test_watchdog_classify.Tests.test_later_allocation_cannot_bind) ... ok
+test_missing_created (test_watchdog_classify.Tests.test_missing_created) ... ok
+test_missing_fatal (test_watchdog_classify.Tests.test_missing_fatal) ... ok
+test_missing_release (test_watchdog_classify.Tests.test_missing_release) ... ok
+test_no_component_then_created (test_watchdog_classify.Tests.test_no_component_then_created) ... ok
+test_no_pass_from_label (test_watchdog_classify.Tests.test_no_pass_from_label) ... ok
+test_null_with_ambiguous_prior_allocations (test_watchdog_classify.Tests.test_null_with_ambiguous_prior_allocations) ... ok
+test_queued_work_not_preconfigure (test_watchdog_classify.Tests.test_queued_work_not_preconfigure) ... ok
+test_real_shape_live (test_watchdog_classify.Tests.test_real_shape_live) ... ok
+test_wrong_named_component (test_watchdog_classify.Tests.test_wrong_named_component) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.001s
+
+OK

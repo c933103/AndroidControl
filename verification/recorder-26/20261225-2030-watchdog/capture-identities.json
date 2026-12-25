@@ -1,0 +1,85 @@
+{
+  "16857984784-manager-api35": {
+    "artifact_id": 16857984784,
+    "members_sha256": {
+      "app-codec.txt": "1402a3ebc025fa8e97137ea60fd562fd41bd0903e20693ab1f506b2680009d7c",
+      "report.json": "63dcc68408cb7b233fcde92c4e4d6bd6ace17e3b352761123fb2c5fba7b04775",
+      "acceleration.json": "cf7396a04c1edbdf79132c1e2b7f62a50fa5f916157e1d22772c0041bdeaa7ce"
+    },
+    "archive_sha256": "848b964627dd7521febcdc3aa6de3f9f84a8f10e6724e4575a7ce0137874c718",
+    "archive_size_bytes": 3627
+  },
+  "16859051076-control-api35": {
+    "artifact_id": 16859051076,
+    "members_sha256": {
+      "app-codec.txt": "43ac280191b3357b4e3f9ee38ebf74abd4395c5c91b463b82ac2f680757f55b1",
+      "report.json": "b29a1d7714f56aff43ae13a2994614595e035ffd420df8a91037d7a6bb7cad7e",
+      "acceleration.json": "cf7396a04c1edbdf79132c1e2b7f62a50fa5f916157e1d22772c0041bdeaa7ce"
+    },
+    "archive_sha256": "0d1c359af71802a160c4d16942003b53afc0557d35594d9921b398934c232b35",
+    "archive_size_bytes": 3623
+  },
+  "16860352575-manager-api33": {
+    "artifact_id": 16860352575,
+    "members_sha256": {
+      "acceleration.json": "0e2e81d8b5288717d80a5320354ebf7daf66928d121947dc38499a34d1aa6781"
+    },
+    "archive_sha256": "07dc736ad545182561a4df740ba4d41d0e05d6c34098953fbbc197ad0e998335",
+    "archive_size_bytes": 312
+  },
+  "17816276899-manager1": {
+    "artifact_id": 17816276899,
+    "members_sha256": {
+      "app-codec.txt": "d663c0d728534fe6243291f79019af4d7aa2d68118ed8735b218d59e1721bb11",
+      "report.json": "8a92672e829cefb32d8f17bf35a2c8687603281fe04bf5c0c9657ce7b261e088",
+      "acceleration.json": "384c8ba505b3b3a3f66d144a7209834f38e01a8d18e89d5a39e3c678ed8fc775",
+      "runtime-identity.json": "0fe45007b4c829103c20e8b7a94f80efdefebadd3bb36d33a01f035224a91258"
+    },
+    "archive_sha256": "eb326c3bf3e606eb3fa773adbcdace414d8cb6f8414c72d7f08b66564dedb4c9",
+    "archive_size_bytes": 18406
+  },
+  "17820799623-second": {
+    "artifact_id": 17820799623,
+    "members_sha256": {
+      "app-codec.txt": "ed8d5fb5195bad78daae3ab67fd4475b81069cec91925fd1fe19ccbbeb64d7db",
+      "report.json": "68233416513d6470617dd4a1b61e3517ba7b39726c2e1046f65c6c458019234c",
+      "acceleration.json": "384c8ba505b3b3a3f66d144a7209834f38e01a8d18e89d5a39e3c678ed8fc775",
+      "runtime-identity.json": "0fe45007b4c829103c20e8b7a94f80efdefebadd3bb36d33a01f035224a91258"
+    },
+    "archive_sha256": "02a0671dcf679b98ddcea339e54b9f4f5eb2759cf7f049783722f7984d5f3036",
+    "archive_size_bytes": 28371
+  },
+  "17822650163-first": {
+    "artifact_id": 17822650163,
+    "members_sha256": {
+      "app-codec.txt": "496fc9408242ebf03b32aec6619fb373b992b07fb41931a79e76d569452eb24a",
+      "report.json": "4ad9bd6a8d6765f17720bc6206a0cec9552993a5d09d058365c65fe6a44ed77b",
+      "acceleration.json": "384c8ba505b3b3a3f66d144a7209834f38e01a8d18e89d5a39e3c678ed8fc775",
+      "runtime-identity.json": "0fe45007b4c829103c20e8b7a94f80efdefebadd3bb36d33a01f035224a91258"
+    },
+    "archive_sha256": "f62d0992b6c5963078b34aa04d09a1f6988ecc5a4398a90f53a28d27274edf5a",
+    "archive_size_bytes": 27382
+  },
+  "17822352925-second": {
+    "artifact_id": 17822352925,
+    "members_sha256": {
+      "app-codec.txt": "f8fc8a6607dbb282eb71f8d5c80132951472f2ad9a021f99587653fe914776c6",
+      "report.json": "eb139340d19b8ebd7667d279bb0fe8b26eb8e114f71dd575ce519dfc7e1927d0",
+      "acceleration.json": "384c8ba505b3b3a3f66d144a7209834f38e01a8d18e89d5a39e3c678ed8fc775",
+      "runtime-identity.json": "0fe45007b4c829103c20e8b7a94f80efdefebadd3bb36d33a01f035224a91258"
+    },
+    "archive_sha256": "793aab37af6d5456b7fa444f126b5a76b8aed73026ceaf0df962f75fc84970e9",
+    "archive_size_bytes": 11567
+  },
+  "17815996341-control": {
+    "artifact_id": 17815996341,
+    "members_sha256": {
+      "app-codec.txt": "b2e80781b3e2415f17a4148c3c52856b61dff62e2fda74f8d3daccef4c8e8d27",
+      "report.json": "fe0364b57c121ba56aec720c1f8eb62a59fd0bd2b412244f804f3da30c7ced37",
+      "acceleration.json": "384c8ba505b3b3a3f66d144a7209834f38e01a8d18e89d5a39e3c678ed8fc775",
+      "runtime-identity.json": "0fe45007b4c829103c20e8b7a94f80efdefebadd3bb36d33a01f035224a91258"
+    },
+    "archive_sha256": "e2cbf0dc2f3c1ec6df0118b42e24d9f4c1c0cd2905e5b4344996763681d37137",
+    "archive_size_bytes": 10832
+  }
+}
