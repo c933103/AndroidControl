@@ -67,10 +67,15 @@ jobs:
               ('while (!outputEnded) {', 'while (!outputEnded) {\n                var queuedData = false', 2),
               ('progress.recordInput(count)', 'progress.recordInput(count)\n                        queuedData = count > 0', 1),
               ('progress.queuedBytes += size', 'progress.queuedBytes += size\n                                    queuedData = size > 0', 1),
-              ('dequeueOutputBuffer(info, 10000)', 'dequeueOutputBuffer(info, if (queuedData) 0L else 10000L)', 2)]:
+              ('encoder.dequeueOutputBuffer(info, 10000)', 'if (queuedData) encoder.dequeueOutputBuffer(info, 0L) else encoder.dequeueOutputBuffer(info, 10000)', 1),
+              ('decoder.dequeueOutputBuffer(info, 10000)', 'if (queuedData) decoder.dequeueOutputBuffer(info, 0L) else decoder.dequeueOutputBuffer(info, 10000)', 1)]:
               assert s.count(anchor) == count
               s = s.replace(anchor, replacement)
           assert 'TIMEOUT_MS = 15000L' in s
+          for codec in ('encoder', 'decoder'):
+              assert s.count(f'if (queuedData) {codec}.dequeueOutputBuffer(info, 0L) else {codec}.dequeueOutputBuffer(info, 10000)') == 1
+              assert s.count(f'{codec}.dequeueOutputBuffer(') == 2
+          print("Diagnostic only: one poll after positive input, original 10ms wait otherwise, deadlines unchanged")
           p.write_text(s)
           PY
           test "$(git diff --name-only)" = "$target"
