@@ -22,9 +22,10 @@ def read_uptime(s):
         raise ValueError('invalid guest uptime')
     # Kernel /proc/uptime first field is boot elapsed time; centisecond resolution.
     return int(decimal.Decimal(parts[0])*1_000_000_000)
-def identity_valid(r,api,version):
+def identity_valid(r,api,version,expected_cpus=1):
+    if expected_cpus not in (1,2):return False
     img,inc,fp=EXPECTED[api]
-    return (r.get('complete') is True and r.get('guestOnlineCpus')==1
+    return (r.get('complete') is True and r.get('guestOnlineCpus')==expected_cpus
             and r.get('packages',{}).get('emulator',{}).get('revision')=='37.3.10'
             and r.get('packages',{}).get('systemImage',{}).get('revision')==img
             and r.get('guest',{}).get('ro.build.version.incremental')==inc
@@ -125,7 +126,11 @@ def selftest():
         r={'complete':True,'guestOnlineCpus':1,'packages':{'emulator':{'revision':'37.3.10'},'systemImage':{'revision':i}},'guest':{'ro.build.version.incremental':j,'ro.build.fingerprint':k,'ro.build.version.sdk':a,'ro.product.cpu.abi':'x86_64'}}
         assert identity_valid(r,a,ver)
         assert not identity_valid(r,a,ver.replace('16970787','16970788'))
+        assert not identity_valid(r,a,ver,expected_cpus=2)
         r['guestOnlineCpus']=2;assert not identity_valid(r,a,ver)
+        assert identity_valid(r,a,ver,expected_cpus=2)
+        assert not identity_valid(r,a,ver.replace('16970787','16970788'),expected_cpus=2)
+        assert not identity_valid(r,a,ver,expected_cpus=3)
     raw=Path('tests/run-recorder-media-checks.sh').read_bytes()
     generated=trace_runner(raw)
     assert generated.count(TRACED)==2 and generated.replace(TRACED,ORIGINAL)==raw

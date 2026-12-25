@@ -1,4 +1,4 @@
-name: Recorder API35 native timer wake/clock contrast (HVF diagnostic)
+name: Recorder API35 two-core native timer wake/clock contrast (HVF diagnostic)
 'on':
   push:
     branches:
@@ -28,10 +28,10 @@ jobs:
       shell: bash
       run: 'set -euo pipefail
 
-        test "$(git rev-parse HEAD^)" = 20a3a68abc5858b62808735ae53982fcfead94be
+        test "$(git rev-parse HEAD^)" = df044b08f4e6b24bc6a783d9549e0c2345a58187
 
-        diff -u <(printf ''%s\n'' .github/workflows/recorder-hvf-trace.yml tests/recorder-native-timer.c tests/recorder-timer-contrast.py
-        | sort) <(git diff --name-only HEAD^ HEAD | sort)
+        diff -u <(printf ''%s\n'' .github/workflows/recorder-hvf-trace.yml tests/recorder-codec-clock-contrast.py
+        tests/recorder-hvf-trace.py | sort) <(git diff --name-only HEAD^ HEAD | sort)
 
         test "$(git hash-object tests/run-recorder-media-checks.sh)" = d258aa4fb65ce6b0144517829fd5b517f01acb97
 
@@ -59,7 +59,16 @@ jobs:
         python3 tests/recorder-codec-clock-contrast.py --self-test
 
 
-        test "$(git hash-object tests/recorder-codec-clock-contrast.py)" = 6f15a2592bfa7edba1ac077a18211a4dbf6d839d
+        test "$(git hash-object tests/recorder-codec-clock-contrast.py)" = b0285c00660b08e8200dc49a09a6cfa3406b16d5
+
+
+        test "$(git hash-object tests/recorder-native-timer.c)" = 8a9d548bd28060cc9204f3e22bfc6d0885ad7c57
+
+        test "$(git hash-object tests/recorder-timer-contrast.py)" = ba5edaf9c1885c0ece3f48ea63b555fba88ae67b
+
+        test "$(git hash-object tests/recorder-hvf-trace.py)" = 9ca5f94bbbb0f604ca5e8b0144dcdc100c775ec9
+
+        python3 tests/recorder-hvf-trace.py --self-test
 
         '
     - name: Accept existing Android SDK licenses
@@ -141,7 +150,7 @@ jobs:
         api-level: 35
         target: google_apis
         arch: x86_64
-        cores: 1
+        cores: 2
         disable-linux-hw-accel: true
         disable-animations: false
         disable-spellchecker: false
@@ -154,7 +163,9 @@ jobs:
           '
         emulator-options: -accel on -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back
           none -camera-front none
-        script: 'date -u +%FT%TZ > recorder-media-results/guest-script-start.txt
+        script: 'test "$(adb shell cat /sys/devices/system/cpu/online | tr -d ''\r'')" = 0-1
+
+          date -u +%FT%TZ > recorder-media-results/guest-script-start.txt
 
           python3 tests/recorder-timer-contrast.py run
 

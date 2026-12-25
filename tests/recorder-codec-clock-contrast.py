@@ -147,15 +147,15 @@ def timer_identity():
 def run():
     scope()
     root=Path(os.environ['ANDROID_HOME']); hvf=module('recorder-hvf-trace'); ident=module('recorder-runtime-identity')
-    obs=ident.collect(root,'35',min_cpus=1)
+    obs=ident.collect(root,'35',min_cpus=2)
     version=subprocess.run([str(root/'emulator/emulator'),'-no-window','-version'],capture_output=True,text=True,timeout=10,check=True).stdout
-    if not hvf.identity_valid(obs,'35',version):raise ValueError('exact HVF guest mismatch')
+    if not hvf.identity_valid(obs,'35',version,expected_cpus=2):raise ValueError('exact HVF guest mismatch')
     OUT.mkdir(exist_ok=True);write(OUT/'codec-clock-identity.json',obs)
     write(OUT/'codec-clock-timer-identity.json',timer_identity())
     raw=Path('tests/run-recorder-media-checks.sh').read_bytes();g=splice(raw)
     with tempfile.TemporaryDirectory() as tmp:
         f=Path(tmp)/'runner.sh';f.write_bytes(g)
-        rc=subprocess.run(['bash',str(f),'manager','integration','1']).returncode
+        rc=subprocess.run(['bash',str(f),'manager','integration','2']).returncode
     receipt=OUT/'codec-clock-contrast.json'
     if not receipt.exists():
         write(receipt,{'runnerExit':rc,'status':'clock-wrapper-not-entered','qualifiedActiveSamples':0})
@@ -176,6 +176,7 @@ def selftest():
         return '\n'.join(f'{10+i*step:.2f} 1.00|cpu {int(i*step*rate)} 0 0 0 0 0 0 0|{10+i*step:.2f} 1.00' for i in range(count))
     assert parse_clock(raw(13),3.25)['aggregateTicksPerGuestSec']==100
     assert parse_clock(raw(13,rate=50),3.25)['aggregateTicksPerGuestSec']==50
+    assert parse_clock(raw(13,rate=200),3.25)['aggregateTicksPerGuestSec']==200
     for bad in (raw(12),raw(13,step=.1),raw(13).replace('cpu 75 ','cpu -1 '),raw(13).replace('10.00 1.00|cpu 0 0 0 0 0 0 0 0|10.00','10.00 1.00|cpu 0 0 0 0 0 0 0 0|10.10')):
         try:parse_clock(bad,3.25)
         except ValueError:pass
