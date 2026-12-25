@@ -1,4 +1,4 @@
-name: Recorder API35 two-core native timer wake/clock contrast (HVF diagnostic)
+name: Recorder API35 explicit QEMU two-vCPU timer contrast (HVF diagnostic only)
 'on':
   push:
     branches:
@@ -28,10 +28,10 @@ jobs:
       shell: bash
       run: 'set -euo pipefail
 
-        test "$(git rev-parse HEAD^)" = df044b08f4e6b24bc6a783d9549e0c2345a58187
+        test "$(git rev-parse HEAD^)" = 6f0936e86bb6e0c7641d6c37c65f0d193dd8ab75
 
-        diff -u <(printf ''%s\n'' .github/workflows/recorder-hvf-trace.yml tests/recorder-codec-clock-contrast.py
-        tests/recorder-hvf-trace.py | sort) <(git diff --name-only HEAD^ HEAD | sort)
+        diff -u <(printf ''%s\n'' .github/workflows/recorder-hvf-trace.yml | sort) <(git diff --name-only HEAD^
+        HEAD | sort)
 
         test "$(git hash-object tests/run-recorder-media-checks.sh)" = d258aa4fb65ce6b0144517829fd5b517f01acb97
 
@@ -160,10 +160,15 @@ jobs:
 
           python3 tests/check-recorder-acceleration.py 35
 
+          sysctl hw.logicalcpu hw.logicalcpu_max hw.physicalcpu hw.physicalcpu_max > recorder-media-results/host-topology.txt
+
           '
         emulator-options: -accel on -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back
-          none -camera-front none
-        script: 'test "$(adb shell cat /sys/devices/system/cpu/online | tr -d ''\r'')" = 0-1
+          none -camera-front none -qemu -smp cores=2
+        script: 'adb shell cat /sys/devices/system/cpu/online /sys/devices/system/cpu/present /sys/devices/system/cpu/possible
+          > recorder-media-results/guest-cpu-topology.txt
+
+          test "$(adb shell cat /sys/devices/system/cpu/online | tr -d ''\r'')" = 0-1
 
           date -u +%FT%TZ > recorder-media-results/guest-script-start.txt
 
