@@ -1,0 +1,235 @@
+name: Within-host exact integrated recorder HVF graphics-backend contrast
+'on':
+  push:
+    branches: [diagnostic/recorder32-hvf-guest-trace-20261223]
+    paths: [.github/workflows/recorder-hvf-renderer-contrast.yml]
+permissions:
+  contents: read
+jobs:
+  integrated:
+    if: github.repository == 'c933103/AndroidControl' && github.ref == 'refs/heads/diagnostic/recorder32-hvf-guest-trace-20261223'
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        application: [manager, control]
+        order: ['legacy-direct', 'direct-legacy']
+    steps:
+      - name: Require disposable hosted runner
+        if: runner.environment != 'github-hosted'
+        run: exit 2
+      - uses: actions/checkout@v4
+        with:
+          ref: 6f5d142ecfe6601a9f8f587c696be4cef63143f7
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact integrated source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 6f5d142ecfe6601a9f8f587c696be4cef63143f7
+          test "$(git rev-parse 'HEAD^{tree}')" = 137ebe8cb132b517a16fb2cc66001ee88a41e453
+          test -z "$(git status --porcelain --untracked-files=no)"
+          test "$(git hash-object tests/run-recorder-media-checks.sh)" = 8888841513400959c98a63a84ccb01b49ee7058b
+          test "$(git hash-object manager/build.gradle)" = 4a80038676bc2bb5d131c322b3bb9e8e2ed7b54e
+          mkdir -p recorder-media-results
+          git rev-parse HEAD 'HEAD^{tree}' > recorder-media-results/integration-source.txt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check bounded crash filter
+        run: |
+          python3 tests/test-recorder-host-resources.py
+          python3 tests/test-recorder-command-timing.py
+          python3 tests/test-recorder-instrument-args.py
+          python3 tests/test-recorder-crash-filter.py
+          python3 tests/test-recorder-exit-info.py
+          python3 tests/test-recorder-acceleration.py
+          python3 tests/test-recorder-runtime-identity.py
+          python3 tests/test-recorder-kvm-access.py
+          python3 tests/test-recorder-anr-request.py
+      - name: Accept existing project Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Build unchanged debug signing configuration
+        run: ./gradlew --no-daemon -Pkotlin.compiler.execution.strategy=in-process -PrecorderMediaTests=true -PrecorderMediaControl=${{ matrix.application == 'control' }} :manager:assembleDebug :manager:assembleDebugAndroidTest
+      - name: Check target-only ANR thread selector
+        run: |
+          gradle_lib=$(find "$HOME/.gradle/wrapper/dists" -type d -path '*/gradle-8.14/lib' -print -quit)
+          python3 tests/recorder-anr-fixture/check.py --gradle-lib "$gradle_lib"
+          python3 tests/recorder-readiness-fixture/check.py --gradle-lib "$gradle_lib"
+          python3 tests/recorder-application-control-fixture/check.py --gradle-lib "$gradle_lib"
+      - name: Verify build JVMs exited and retain numeric host resources
+        run: python3 tests/recorder-host-resources.py
+      - name: Record exact APK pair and build identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, subprocess
+          from pathlib import Path
+          def git(*args):
+              return subprocess.check_output(['git', *args], text=True).strip()
+          receipt = {'commit': git('rev-parse','HEAD'), 'tree': git('rev-parse','HEAD^{tree}'),
+                     'application': '${{ matrix.application }}', 'requested_cores': [1], 'requested_gpu_modes': ['swiftshader_indirect','swiftshader'], 'order': '${{ matrix.order }}',
+                     'apks': {}}
+          for key, folder in [('app','manager/build/outputs/apk/debug'),('test','manager/build/outputs/apk/androidTest/debug')]:
+              files = list(Path(folder).glob('*.apk'))
+              assert len(files) == 1, files
+              raw = files[0].read_bytes()
+              receipt['apks'][key] = {'name': files[0].name, 'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}
+          Path('recorder-media-results/integration-apks.json').write_text(json.dumps(receipt, indent=2)+'\n')
+          PY
+      - name: Preserve one-build inputs for both arms
+        run: |
+          set -euo pipefail
+          mkdir -p paired-results/identity
+          cp recorder-media-results/integration-source.txt recorder-media-results/integration-apks.json paired-results/identity/
+      - name: Prepare intact Bash scripts for the line-oriented emulator runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/recorder-first.sh" <<'RECORDER_FIRST'
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          expected=json.loads(Path('recorder-media-results/integration-apks.json').read_text())['apks']
+          for key,folder in [('app','manager/build/outputs/apk/debug'),('test','manager/build/outputs/apk/androidTest/debug')]:
+              files=list(Path(folder).glob('*.apk'))
+              assert len(files)==1
+              b=files[0].read_bytes()
+              assert len(b)==expected[key]['bytes'] and hashlib.sha256(b).hexdigest()==expected[key]['sha256']
+          PY
+          adb shell cat /sys/devices/system/cpu/online /sys/devices/system/cpu/present /sys/devices/system/cpu/possible > recorder-media-results/guest-cpu-topology.txt
+          test "$(adb shell cat /sys/devices/system/cpu/online | tr -d '\r')" = '0'
+          printf '%s\n' '${{ matrix.order == 'legacy-direct' && 'swiftshader_indirect' || 'swiftshader' }}' > recorder-media-results/requested-gpu.txt
+          adb shell getprop ro.hardware.egl > recorder-media-results/guest-egl.txt
+          adb shell getprop ro.hardware.vulkan > recorder-media-results/guest-vulkan.txt
+          # Numeric host-only samples, no other process arguments retained.
+          sample_host() {
+            while true; do
+              printf '%s\t' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+              sysctl -n vm.loadavg || true
+              for pid in $(pgrep -f '/qemu-system-x86_64' || true); do
+                ps -p "$pid" -o pid=,pcpu=,time=,rss= || true
+              done
+              sleep 2
+            done
+          }
+          sample_host > recorder-media-results/host-runtime-numeric.tsv 2>&1 &
+          sampler=$!
+          trap 'kill "$sampler" 2>/dev/null || true; wait "$sampler" 2>/dev/null || true' EXIT
+          bash tests/run-recorder-media-checks.sh ${{ matrix.application }} integration 1
+          RECORDER_FIRST
+          bash -n "$RUNNER_TEMP/recorder-first.sh"
+          cat > "$RUNNER_TEMP/recorder-second.sh" <<'RECORDER_SECOND'
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          expected=json.loads(Path('recorder-media-results/integration-apks.json').read_text())['apks']
+          for key,folder in [('app','manager/build/outputs/apk/debug'),('test','manager/build/outputs/apk/androidTest/debug')]:
+              files=list(Path(folder).glob('*.apk'))
+              assert len(files)==1
+              b=files[0].read_bytes()
+              assert len(b)==expected[key]['bytes'] and hashlib.sha256(b).hexdigest()==expected[key]['sha256']
+          PY
+          adb shell cat /sys/devices/system/cpu/online /sys/devices/system/cpu/present /sys/devices/system/cpu/possible > recorder-media-results/guest-cpu-topology.txt
+          test "$(adb shell cat /sys/devices/system/cpu/online | tr -d '\r')" = '0'
+          printf '%s\n' '${{ matrix.order == 'legacy-direct' && 'swiftshader' || 'swiftshader_indirect' }}' > recorder-media-results/requested-gpu.txt
+          adb shell getprop ro.hardware.egl > recorder-media-results/guest-egl.txt
+          adb shell getprop ro.hardware.vulkan > recorder-media-results/guest-vulkan.txt
+          # Numeric host-only samples, no other process arguments retained.
+          sample_host() {
+            while true; do
+              printf '%s\t' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+              sysctl -n vm.loadavg || true
+              for pid in $(pgrep -f '/qemu-system-x86_64' || true); do
+                ps -p "$pid" -o pid=,pcpu=,time=,rss= || true
+              done
+              sleep 2
+            done
+          }
+          sample_host > recorder-media-results/host-runtime-numeric.tsv 2>&1 &
+          sampler=$!
+          trap 'kill "$sampler" 2>/dev/null || true; wait "$sampler" 2>/dev/null || true' EXIT
+          bash tests/run-recorder-media-checks.sh ${{ matrix.application }} integration 1
+          RECORDER_SECOND
+          bash -n "$RUNNER_TEMP/recorder-second.sh"
+      - name: First unchanged installed synthetic media gates
+        id: first
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        timeout-minutes: 35
+        with:
+          emulator-build: '16970787'
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          avd-name: recorder-paired-first
+          force-avd-creation: true
+          cores: 1
+          disable-linux-hw-accel: true
+          disable-animations: false
+          disable-spellchecker: false
+          enable-hw-keyboard: false
+          emulator-boot-timeout: 1200
+          pre-emulator-launch-script: |
+            python3 tests/check-recorder-acceleration.py 35
+            sysctl hw.logicalcpu hw.logicalcpu_max hw.physicalcpu hw.physicalcpu_max > recorder-media-results/host-topology.txt
+          emulator-options: >-
+            -accel on -no-window -gpu ${{ matrix.order == 'legacy-direct' && 'swiftshader_indirect' || 'swiftshader' }} -no-snapshot -noaudio
+            -no-boot-anim -camera-back none -camera-front none
+          script: bash "$RUNNER_TEMP/recorder-first.sh"
+      - name: Save first arm and prepare same-host second arm
+        run: |
+          set -euo pipefail
+          mv recorder-media-results paired-results/first
+          mkdir recorder-media-results
+          cp paired-results/identity/* recorder-media-results/
+          python3 tests/recorder-host-resources.py
+      - name: Second unchanged installed synthetic media gates
+        id: second
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        timeout-minutes: 35
+        with:
+          emulator-build: '16970787'
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          avd-name: recorder-paired-second
+          force-avd-creation: true
+          cores: 1
+          disable-linux-hw-accel: true
+          disable-animations: false
+          disable-spellchecker: false
+          enable-hw-keyboard: false
+          emulator-boot-timeout: 1200
+          pre-emulator-launch-script: |
+            python3 tests/check-recorder-acceleration.py 35
+            sysctl hw.logicalcpu hw.logicalcpu_max hw.physicalcpu hw.physicalcpu_max > recorder-media-results/host-topology.txt
+          emulator-options: >-
+            -accel on -no-window -gpu ${{ matrix.order == 'legacy-direct' && 'swiftshader' || 'swiftshader_indirect' }} -no-snapshot -noaudio
+            -no-boot-anim -camera-back none -camera-front none
+          script: bash "$RUNNER_TEMP/recorder-second.sh"
+      - name: Save second arm and outcomes, preserve original failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p paired-results
+          if test -d recorder-media-results; then mv recorder-media-results paired-results/second; fi
+          printf 'first\t%s\nsecond\t%s\n' '${{ steps.first.outcome }}' '${{ steps.second.outcome }}' > paired-results/action-outcomes.tsv
+          test '${{ steps.first.outcome }}' = success
+          test '${{ steps.second.outcome }}' = success
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recorder-hvf-gpu-api35-${{ matrix.application }}-${{ matrix.order }}-${{ github.sha }}
+          path: paired-results
+          if-no-files-found: warn
