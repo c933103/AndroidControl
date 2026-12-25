@@ -1,0 +1,160 @@
+### software-host
+2026-12-25T07:43:00.5965470Z [36;1madb shell dumpsys SurfaceFlinger | grep -E "^GLES:|^Vulkan:" > recorder-media-results/surfaceflinger-renderer.txt || true[0m
+2026-12-25T07:43:00.6008910Z [36;1madb shell dumpsys SurfaceFlinger | grep -E "^GLES:|^Vulkan:" > recorder-media-results/surfaceflinger-renderer.txt || true[0m
+2026-12-25T07:43:01.4107460Z emulator options: -accel on -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none -qemu -smp cores=2
+2026-12-25T07:45:19.8169380Z [command]/bin/sh -c \/Users/runner/Library/Android/sdk/emulator/emulator -port 5554 -avd recorder-paired-first -accel on -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none -qemu -smp cores=2 &
+2026-12-25T07:45:19.8704420Z INFO         | Graphics backend: gfxstream
+2026-12-25T07:45:20.5569910Z INFO         | Guest GLES Driver: Auto (ext controls)
+2026-12-25T07:45:21.7888580Z INFO         | Initializing gfxstream backend
+2026-12-25T07:45:22.2155600Z INFO         | Selecting Vulkan device: SwiftShader Device (Subzero), Version: 1.3.0
+2026-12-25T07:45:22.3496920Z INFO         | Graphics Adapter Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))
+2026-12-25T07:45:22.3542350Z INFO         |   androidboot.boot_devices=pci0000:00/0000:00:03.0 pci0000:00/0000:00:06.0
+2026-12-25T07:45:22.3543360Z INFO         |   androidboot.dalvik.vm.heapsize=576m
+2026-12-25T07:45:22.3544440Z INFO         |   androidboot.debug.hwui.renderer=skiagl
+2026-12-25T07:45:22.3545080Z INFO         |   androidboot.debug.sf.nobootanimation=1
+2026-12-25T07:45:22.3545670Z INFO         |   androidboot.hardware=ranchu
+2026-12-25T07:45:22.3546240Z INFO         |   androidboot.hardware.gltransport=pipe
+2026-12-25T07:45:22.3546830Z INFO         |   androidboot.hardware.vulkan=ranchu
+2026-12-25T07:45:22.3547370Z INFO         |   androidboot.logcat=*:V
+2026-12-25T07:45:22.3547890Z INFO         |   androidboot.opengles.version=196609
+2026-12-25T07:45:22.3548430Z INFO         |   androidboot.qemu=1
+2026-12-25T07:45:22.3563010Z INFO         |   androidboot.qemu.avd_name=recorder-paired-first
+2026-12-25T07:45:22.3564200Z INFO         |   androidboot.qemu.camera_hq_edge_processing=0
+2026-12-25T07:45:22.3565340Z INFO         |   androidboot.qemu.camera_protocol_ver=1
+2026-12-25T07:45:22.3566150Z INFO         |   androidboot.qemu.cpuvulkan.version=4206592
+2026-12-25T07:45:22.3567310Z INFO         |   androidboot.qemu.gltransport.drawFlushInterval=800
+2026-12-25T07:45:22.3568280Z INFO         |   androidboot.qemu.gltransport.name=pipe
+2026-12-25T07:45:22.3569230Z INFO         |   androidboot.qemu.hwcodec.avcdec=2
+2026-12-25T07:45:22.3570300Z INFO         |   androidboot.qemu.hwcodec.hevcdec=2
+2026-12-25T07:45:22.3571070Z INFO         |   androidboot.qemu.hwcodec.vpxdec=2
+2026-12-25T07:45:22.3572100Z INFO         |   androidboot.qemu.settings.system.screen_off_timeout=2147483647
+2026-12-25T07:45:22.3572950Z INFO         |   androidboot.qemu.skin=320x640
+2026-12-25T07:45:22.3573500Z INFO         |   androidboot.qemu.virtiowifi=1
+2026-12-25T07:45:22.3574190Z INFO         |   androidboot.qemu.vsync=60
+2026-12-25T07:45:22.3575160Z INFO         |   androidboot.serialno=EMULATOR37X3X10X0
+2026-12-25T07:45:22.3576420Z INFO         |   androidboot.vbmeta.digest=b3271ba499104f4631ae3723913d5c12574e01715fce5b82d60beed097ead264
+2026-12-25T07:45:22.3577370Z INFO         |   androidboot.vbmeta.hash_alg=sha256
+2026-12-25T07:45:22.3578220Z INFO         |   androidboot.vbmeta.size=6720
+2026-12-25T07:45:22.3578880Z INFO         |   androidboot.veritymode=enforcing
+2026-12-25T07:52:49.1258870Z Emulator booted.
+2026-12-25T07:52:52.5107870Z INFO         | Boot completed in 451997 ms
+2026-12-25T07:54:37.8246930Z emulator options: -accel on -no-window -gpu host -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none -qemu -smp cores=2
+2026-12-25T07:55:13.0665480Z [command]/bin/sh -c \/Users/runner/Library/Android/sdk/emulator/emulator -port 5554 -avd recorder-paired-second -accel on -no-window -gpu host -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none -qemu -smp cores=2 &
+2026-12-25T07:55:13.1447890Z INFO         | Graphics backend: gfxstream
+2026-12-25T07:55:13.6461920Z INFO         | Guest GLES Driver: Auto (ext controls)
+2026-12-25T07:55:13.6466590Z WARNING      | API level '35' requires GLES 3.1, please consider using 'software' rendering mode or GuestAngle for better compatibility and stability. Hardware rendering for OpenGL is deprecated on macOS.
+2026-12-25T07:55:14.4084960Z INFO         | Initializing gfxstream backend
+2026-12-25T07:55:14.7794250Z INFO         | Selecting Vulkan device: SwiftShader Device (Subzero), Version: 1.3.0
+2026-12-25T07:55:14.9343300Z INFO         | Graphics Adapter Android Emulator OpenGL ES Translator (Apple Software Renderer)
+2026-12-25T07:55:14.9416490Z INFO         |   androidboot.boot_devices=pci0000:00/0000:00:03.0 pci0000:00/0000:00:06.0
+2026-12-25T07:55:14.9417490Z INFO         |   androidboot.dalvik.vm.heapsize=576m
+2026-12-25T07:55:14.9418270Z INFO         |   androidboot.debug.hwui.renderer=skiagl
+2026-12-25T07:55:14.9419010Z INFO         |   androidboot.debug.sf.nobootanimation=1
+2026-12-25T07:55:14.9419760Z INFO         |   androidboot.hardware=ranchu
+2026-12-25T07:55:14.9420490Z INFO         |   androidboot.hardware.gltransport=pipe
+2026-12-25T07:55:14.9421250Z INFO         |   androidboot.hardware.vulkan=ranchu
+2026-12-25T07:55:14.9421960Z INFO         |   androidboot.logcat=*:V
+2026-12-25T07:55:14.9422780Z INFO         |   androidboot.opengles.version=131072
+2026-12-25T07:55:14.9423470Z INFO         |   androidboot.qemu=1
+2026-12-25T07:55:14.9439980Z INFO         |   androidboot.qemu.avd_name=recorder-paired-second
+2026-12-25T07:55:14.9440920Z INFO         |   androidboot.qemu.camera_hq_edge_processing=0
+2026-12-25T07:55:14.9442380Z INFO         |   androidboot.qemu.camera_protocol_ver=1
+2026-12-25T07:55:14.9443550Z INFO         |   androidboot.qemu.cpuvulkan.version=4206592
+2026-12-25T07:55:14.9444570Z INFO         |   androidboot.qemu.gltransport.drawFlushInterval=800
+2026-12-25T07:55:14.9445440Z INFO         |   androidboot.qemu.gltransport.name=pipe
+2026-12-25T07:55:14.9446200Z INFO         |   androidboot.qemu.hwcodec.avcdec=2
+2026-12-25T07:55:14.9446930Z INFO         |   androidboot.qemu.hwcodec.hevcdec=2
+2026-12-25T07:55:14.9447770Z INFO         |   androidboot.qemu.hwcodec.vpxdec=2
+2026-12-25T07:55:14.9448830Z INFO         |   androidboot.qemu.settings.system.screen_off_timeout=2147483647
+2026-12-25T07:55:14.9449770Z INFO         |   androidboot.qemu.skin=320x640
+2026-12-25T07:55:14.9450450Z INFO         |   androidboot.qemu.virtiowifi=1
+2026-12-25T07:55:14.9451210Z INFO         |   androidboot.qemu.vsync=60
+2026-12-25T07:55:14.9452000Z INFO         |   androidboot.serialno=EMULATOR37X3X10X0
+2026-12-25T07:55:14.9453120Z INFO         |   androidboot.vbmeta.digest=b3271ba499104f4631ae3723913d5c12574e01715fce5b82d60beed097ead264
+2026-12-25T07:55:14.9454450Z INFO         |   androidboot.vbmeta.hash_alg=sha256
+2026-12-25T07:55:14.9455150Z INFO         |   androidboot.vbmeta.size=6720
+2026-12-25T07:55:14.9455820Z INFO         |   androidboot.veritymode=enforcing
+2026-12-25T08:16:31.7435540Z ##[error]Timeout waiting for emulator to boot.
+2026-12-25T08:16:36.4039020Z [36;1mprintf 'first\t%s\nsecond\t%s\n' 'success' 'failure' > paired-results/action-outcomes.tsv[0m
+2026-12-25T08:16:38.0548520Z SHA256 digest of uploaded artifact zip is 5b3fc9eb297c43d9907107f7816f4c5da3d60307771abf4e5a386801e76c583a
+2026-12-25T08:16:38.4218320Z Artifact recorder-hvf-host-gpu-api35-2cpu-control-software-host-45c3b3757b137de6d5ea5359dab0b5ca33d212de.zip successfully finalized. Artifact ID 17836251871
+### host-software
+2026-12-25T07:40:47.1186680Z [36;1madb shell dumpsys SurfaceFlinger | grep -E "^GLES:|^Vulkan:" > recorder-media-results/surfaceflinger-renderer.txt || true[0m
+2026-12-25T07:40:47.1240700Z [36;1madb shell dumpsys SurfaceFlinger | grep -E "^GLES:|^Vulkan:" > recorder-media-results/surfaceflinger-renderer.txt || true[0m
+2026-12-25T07:40:47.5340250Z emulator options: -accel on -no-window -gpu host -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none -qemu -smp cores=2
+2026-12-25T07:42:34.4551930Z [command]/bin/sh -c \/Users/runner/Library/Android/sdk/emulator/emulator -port 5554 -avd recorder-paired-first -accel on -no-window -gpu host -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none -qemu -smp cores=2 &
+2026-12-25T07:42:34.5208330Z INFO         | Graphics backend: gfxstream
+2026-12-25T07:42:35.4306750Z INFO         | Guest GLES Driver: Auto (ext controls)
+2026-12-25T07:42:35.4338560Z WARNING      | API level '35' requires GLES 3.1, please consider using 'software' rendering mode or GuestAngle for better compatibility and stability. Hardware rendering for OpenGL is deprecated on macOS.
+2026-12-25T07:42:36.3105800Z INFO         | Initializing gfxstream backend
+2026-12-25T07:42:36.8210020Z INFO         | Selecting Vulkan device: SwiftShader Device (Subzero), Version: 1.3.0
+2026-12-25T07:42:36.9579850Z INFO         | Graphics Adapter Android Emulator OpenGL ES Translator (Apple Software Renderer)
+2026-12-25T07:42:36.9722980Z INFO         |   androidboot.boot_devices=pci0000:00/0000:00:03.0 pci0000:00/0000:00:06.0
+2026-12-25T07:42:36.9730420Z INFO         |   androidboot.dalvik.vm.heapsize=576m
+2026-12-25T07:42:36.9735780Z INFO         |   androidboot.debug.hwui.renderer=skiagl
+2026-12-25T07:42:36.9739040Z INFO         |   androidboot.debug.sf.nobootanimation=1
+2026-12-25T07:42:36.9743070Z INFO         |   androidboot.hardware=ranchu
+2026-12-25T07:42:36.9744630Z INFO         |   androidboot.hardware.gltransport=pipe
+2026-12-25T07:42:36.9745660Z INFO         |   androidboot.hardware.vulkan=ranchu
+2026-12-25T07:42:36.9746370Z INFO         |   androidboot.logcat=*:V
+2026-12-25T07:42:36.9747030Z INFO         |   androidboot.opengles.version=131072
+2026-12-25T07:42:36.9748270Z INFO         |   androidboot.qemu=1
+2026-12-25T07:42:36.9764610Z INFO         |   androidboot.qemu.avd_name=recorder-paired-first
+2026-12-25T07:42:36.9765490Z INFO         |   androidboot.qemu.camera_hq_edge_processing=0
+2026-12-25T07:42:36.9766340Z INFO         |   androidboot.qemu.camera_protocol_ver=1
+2026-12-25T07:42:36.9767620Z INFO         |   androidboot.qemu.cpuvulkan.version=4206592
+2026-12-25T07:42:36.9768540Z INFO         |   androidboot.qemu.gltransport.drawFlushInterval=800
+2026-12-25T07:42:36.9769420Z INFO         |   androidboot.qemu.gltransport.name=pipe
+2026-12-25T07:42:36.9770190Z INFO         |   androidboot.qemu.hwcodec.avcdec=2
+2026-12-25T07:42:36.9770920Z INFO         |   androidboot.qemu.hwcodec.hevcdec=2
+2026-12-25T07:42:36.9771650Z INFO         |   androidboot.qemu.hwcodec.vpxdec=2
+2026-12-25T07:42:36.9772590Z INFO         |   androidboot.qemu.settings.system.screen_off_timeout=2147483647
+2026-12-25T07:42:36.9773540Z INFO         |   androidboot.qemu.skin=320x640
+2026-12-25T07:42:36.9774280Z INFO         |   androidboot.qemu.virtiowifi=1
+2026-12-25T07:42:36.9774960Z INFO         |   androidboot.qemu.vsync=60
+2026-12-25T07:42:36.9775750Z INFO         |   androidboot.serialno=EMULATOR37X3X10X0
+2026-12-25T07:42:36.9776990Z INFO         |   androidboot.vbmeta.digest=b3271ba499104f4631ae3723913d5c12574e01715fce5b82d60beed097ead264
+2026-12-25T07:42:36.9778190Z INFO         |   androidboot.vbmeta.hash_alg=sha256
+2026-12-25T07:42:36.9778940Z INFO         |   androidboot.vbmeta.size=6720
+2026-12-25T07:42:36.9779660Z INFO         |   androidboot.veritymode=enforcing
+2026-12-25T08:03:47.2450470Z ##[error]Timeout waiting for emulator to boot.
+2026-12-25T08:03:52.5099220Z emulator options: -accel on -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none -qemu -smp cores=2
+2026-12-25T08:04:30.5932220Z [command]/bin/sh -c \/Users/runner/Library/Android/sdk/emulator/emulator -port 5554 -avd recorder-paired-second -accel on -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none -qemu -smp cores=2 &
+2026-12-25T08:04:30.6455170Z INFO         | Graphics backend: gfxstream
+2026-12-25T08:04:31.0705300Z INFO         | Guest GLES Driver: Auto (ext controls)
+2026-12-25T08:04:31.7799750Z INFO         | Initializing gfxstream backend
+2026-12-25T08:04:32.1275140Z INFO         | Selecting Vulkan device: SwiftShader Device (Subzero), Version: 1.3.0
+2026-12-25T08:04:32.2578370Z INFO         | Graphics Adapter Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))
+2026-12-25T08:04:32.2666100Z INFO         |   androidboot.boot_devices=pci0000:00/0000:00:03.0 pci0000:00/0000:00:06.0
+2026-12-25T08:04:32.2669250Z INFO         |   androidboot.dalvik.vm.heapsize=576m
+2026-12-25T08:04:32.2672100Z INFO         |   androidboot.debug.hwui.renderer=skiagl
+2026-12-25T08:04:32.2675420Z INFO         |   androidboot.debug.sf.nobootanimation=1
+2026-12-25T08:04:32.2678120Z INFO         |   androidboot.hardware=ranchu
+2026-12-25T08:04:32.2691320Z INFO         |   androidboot.hardware.gltransport=pipe
+2026-12-25T08:04:32.2697500Z INFO         |   androidboot.hardware.vulkan=ranchu
+2026-12-25T08:04:32.2700900Z INFO         |   androidboot.logcat=*:V
+2026-12-25T08:04:32.2709760Z INFO         |   androidboot.opengles.version=196609
+2026-12-25T08:04:32.2713560Z INFO         |   androidboot.qemu=1
+2026-12-25T08:04:32.2740080Z INFO         |   androidboot.qemu.avd_name=recorder-paired-second
+2026-12-25T08:04:32.2742310Z INFO         |   androidboot.qemu.camera_hq_edge_processing=0
+2026-12-25T08:04:32.2743320Z INFO         |   androidboot.qemu.camera_protocol_ver=1
+2026-12-25T08:04:32.2745620Z INFO         |   androidboot.qemu.cpuvulkan.version=4206592
+2026-12-25T08:04:32.2751670Z INFO         |   androidboot.qemu.gltransport.drawFlushInterval=800
+2026-12-25T08:04:32.2754750Z INFO         |   androidboot.qemu.gltransport.name=pipe
+2026-12-25T08:04:32.2756050Z INFO         |   androidboot.qemu.hwcodec.avcdec=2
+2026-12-25T08:04:32.2757160Z INFO         |   androidboot.qemu.hwcodec.hevcdec=2
+2026-12-25T08:04:32.2758150Z INFO         |   androidboot.qemu.hwcodec.vpxdec=2
+2026-12-25T08:04:32.2759690Z INFO         |   androidboot.qemu.settings.system.screen_off_timeout=2147483647
+2026-12-25T08:04:32.2761300Z INFO         |   androidboot.qemu.skin=320x640
+2026-12-25T08:04:32.2763440Z INFO         |   androidboot.qemu.virtiowifi=1
+2026-12-25T08:04:32.2764300Z INFO         |   androidboot.qemu.vsync=60
+2026-12-25T08:04:32.2765030Z INFO         |   androidboot.serialno=EMULATOR37X3X10X0
+2026-12-25T08:04:32.2767810Z INFO         |   androidboot.vbmeta.digest=b3271ba499104f4631ae3723913d5c12574e01715fce5b82d60beed097ead264
+2026-12-25T08:04:32.2769420Z INFO         |   androidboot.vbmeta.hash_alg=sha256
+2026-12-25T08:04:32.2771130Z INFO         |   androidboot.vbmeta.size=6720
+2026-12-25T08:04:32.2772180Z INFO         |   androidboot.veritymode=enforcing
+2026-12-25T08:11:05.5062770Z Emulator booted.
+2026-12-25T08:11:05.5665420Z INFO         | Boot completed in 394602 ms
+2026-12-25T08:13:11.5820890Z [36;1mprintf 'first\t%s\nsecond\t%s\n' 'failure' 'success' > paired-results/action-outcomes.tsv[0m
+2026-12-25T08:13:13.4094760Z SHA256 digest of uploaded artifact zip is e09ff91d911269c872bd181ceb19a495f25629d5e772d240feb817201194c2fd
+2026-12-25T08:13:13.7743740Z Artifact recorder-hvf-host-gpu-api35-2cpu-control-host-software-45c3b3757b137de6d5ea5359dab0b5ca33d212de.zip successfully finalized. Artifact ID 17835038884
