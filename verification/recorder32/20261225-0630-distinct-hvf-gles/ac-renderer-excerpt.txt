@@ -1,0 +1,25 @@
+Job 159926797397
+2026-12-25T05:50:40.1389350Z INFO         | emuglConfig_init: vulkan_mode_selected:swiftshader gles_mode_selected:swangle
+2026-12-25T05:50:42.0668660Z INFO         | Selecting Vulkan device: SwiftShader Device (Subzero), Version: 1.3.0
+2026-12-25T05:50:42.2403770Z INFO         | Graphics Adapter Vendor Google (Google Inc. (Google))
+2026-12-25T05:50:42.2405820Z INFO         | Graphics Adapter Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))
+2026-12-25T06:01:04.3275160Z Emulator booted.
+2026-12-25T06:01:05.9072600Z INFO         | Boot completed in 625719 ms
+2026-12-25T06:03:05.1441180Z adb: failed to install manager/build/outputs/apk/debug/androidcontrol-v13.6.0.r1353.6f5d142e-debug.apk: Failure [INSTALL_FAILED_VERIFICATION_FAILURE: Integrity verification timed out for file:///data/app/vmdl1853016035.tmp]
+2026-12-25T06:03:58.7371260Z INFO         | emuglConfig_init: vulkan_mode_selected:swiftshader gles_mode_selected:host
+2026-12-25T06:04:00.2984630Z INFO         | Selecting Vulkan device: SwiftShader Device (Subzero), Version: 1.3.0
+2026-12-25T06:04:00.4627480Z INFO         | Graphics Adapter Vendor Google (Apple Inc.)
+2026-12-25T06:04:00.4629120Z INFO         | Graphics Adapter Android Emulator OpenGL ES Translator (Apple Software Renderer)
+2026-12-25T06:25:24.3316290Z ##[error]Timeout waiting for emulator to boot.
+Job 159926797857
+2026-12-25T05:53:50.9248030Z INFO         | emuglConfig_init: vulkan_mode_selected:swiftshader gles_mode_selected:host
+2026-12-25T05:53:54.9776830Z INFO         | Selecting Vulkan device: SwiftShader Device (Subzero), Version: 1.3.0
+2026-12-25T05:53:55.2483090Z INFO         | Graphics Adapter Vendor Google (Apple Inc.)
+2026-12-25T05:53:55.2485750Z INFO         | Graphics Adapter Android Emulator OpenGL ES Translator (Apple Software Renderer)
+2026-12-25T06:15:17.4644440Z ##[error]Timeout waiting for emulator to boot.
+2026-12-25T06:16:14.3311450Z INFO         | emuglConfig_init: vulkan_mode_selected:swiftshader gles_mode_selected:swangle
+2026-12-25T06:16:16.1678960Z INFO         | Selecting Vulkan device: SwiftShader Device (Subzero), Version: 1.3.0
+2026-12-25T06:16:16.2892660Z INFO         | Graphics Adapter Vendor Google (Google Inc. (Google))
+2026-12-25T06:16:16.2895980Z INFO         | Graphics Adapter Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))
+2026-12-25T06:27:04.9208730Z Emulator booted.
+2026-12-25T06:27:05.3267740Z INFO         | Boot completed in 651107 ms
