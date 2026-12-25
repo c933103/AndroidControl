@@ -86,7 +86,7 @@ def scope():
     assert os.environ.get('GITHUB_EVENT_NAME')=='push' and os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted'
     assert os.environ.get('GITHUB_REF')=='refs/heads/diagnostic/recorder32-kvm-scoped-acl' and os.environ.get('RUNNER_OS')=='Linux'
     acl=module('recorder-kvm-scoped-acl')
-    assert acl.scoped(os.environ) and os.environ.get('RECORDER_KVM_ACL_CPU')=='1' and os.environ.get('RECORDER_KVM_ACL_APPLICATION')=='manager'
+    assert acl.scoped(os.environ) and os.environ.get('RECORDER_KVM_ACL_CPU')=='2' and os.environ.get('RECORDER_KVM_ACL_APPLICATION')=='manager'
 def during(cmd):
     scope()
     expected=['python3','tests/recorder-command.py','org.androidcontrol.app','integration','org.androidcontrol.app.test/org.androidcontrol.app.regression.RecorderMediaInstrumentation']
@@ -149,14 +149,14 @@ def timer_identity():
 def run():
     scope()
     root=Path(os.environ['ANDROID_HOME']); ident=module('recorder-runtime-identity')
-    obs=ident.verify_comparison(ident.collect(root,'35',min_cpus=1),root,'35',profile='37.3.10-kvm1')
-    if not obs['complete'] or obs.get('guestOnlineCpus')!=1:raise ValueError('exact KVM guest mismatch')
+    obs=ident.verify_comparison(ident.collect(root,'35',min_cpus=2),root,'35',profile='37.3.10-kvm2')
+    if not obs['complete'] or obs.get('guestOnlineCpus')!=2:raise ValueError('exact KVM guest mismatch')
     OUT.mkdir(exist_ok=True);write(OUT/'codec-clock-identity.json',obs)
     write(OUT/'codec-clock-timer-identity.json',timer_identity())
     raw=Path('tests/run-recorder-media-checks.sh').read_bytes();g=splice(raw)
     with tempfile.TemporaryDirectory() as tmp:
         f=Path(tmp)/'runner.sh';f.write_bytes(g)
-        rc=subprocess.run(['bash',str(f),'manager','integration','1','kvm-control']).returncode
+        rc=subprocess.run(['bash',str(f),'manager','integration','2','kvm-control']).returncode
     receipt=OUT/'codec-clock-contrast.json'
     if not receipt.exists():
         write(receipt,{'runnerExit':rc,'status':'clock-wrapper-not-entered','qualifiedActiveSamples':0})
@@ -177,6 +177,7 @@ def selftest():
         return '\n'.join(f'{10+i*step:.2f} 1.00|cpu {int(i*step*rate)} 0 0 0 0 0 0 0|{10+i*step:.2f} 1.00' for i in range(count))
     assert parse_clock(raw(13),3.25)['aggregateTicksPerGuestSec']==100
     assert parse_clock(raw(13,rate=50),3.25)['aggregateTicksPerGuestSec']==50
+    assert parse_clock(raw(13,rate=200),3.25)['aggregateTicksPerGuestSec']==200
     for bad in (raw(12),raw(13,step=.1),raw(13).replace('cpu 75 ','cpu -1 '),raw(13).replace('10.00 1.00|cpu 0 0 0 0 0 0 0 0|10.00','10.00 1.00|cpu 0 0 0 0 0 0 0 0|10.10')):
         try:parse_clock(bad,3.25)
         except ValueError:pass
