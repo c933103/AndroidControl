@@ -186,6 +186,7 @@ jobs:
           emulator-options: >-
             -accel on -no-window -gpu ${{ matrix.order == 'host-software' && 'host' || 'swiftshader' }} -no-snapshot -noaudio
             -no-boot-anim -camera-back none -camera-front none
+            -qemu -smp cores=2
           script: bash "$RUNNER_TEMP/recorder-first.sh"
       - name: Save first arm and prepare same-host second arm
         run: |
@@ -218,6 +219,7 @@ jobs:
           emulator-options: >-
             -accel on -no-window -gpu ${{ matrix.order == 'host-software' && 'swiftshader' || 'host' }} -no-snapshot -noaudio
             -no-boot-anim -camera-back none -camera-front none
+            -qemu -smp cores=2
           script: bash "$RUNNER_TEMP/recorder-second.sh"
       - name: Save second arm and outcomes, preserve original failures
         if: always()
