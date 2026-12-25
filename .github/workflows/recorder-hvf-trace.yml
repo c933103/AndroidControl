@@ -1,185 +1,116 @@
-name: Recorder API35 explicit QEMU two-vCPU timer contrast (HVF diagnostic only)
+name: Exact integrated recorder API35 HVF topology contrast
 'on':
   push:
-    branches:
-    - diagnostic/recorder32-hvf-guest-trace-20261223
-    paths:
-    - .github/workflows/recorder-hvf-trace.yml
-    - tests/recorder-native-timer.c
-    - tests/recorder-timer-contrast.py
+    branches: [diagnostic/recorder32-hvf-guest-trace-20261223]
+    paths: [.github/workflows/recorder-hvf-trace.yml]
 permissions:
   contents: read
-  actions: read
 jobs:
-  hvf-clock:
-    if: github.repository == 'c933103/AndroidControl' && github.event_name == 'push' && github.ref == 'refs/heads/diagnostic/recorder32-hvf-guest-trace-20261223'
+  integrated:
+    if: github.repository == 'c933103/AndroidControl' && github.ref == 'refs/heads/diagnostic/recorder32-hvf-guest-trace-20261223'
     runs-on: macos-26-intel
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        application: [manager, control]
+        cores: [1, 2]
     steps:
-    - name: Require existing disposable GitHub-hosted runner
-      if: runner.environment != 'github-hosted'
-      run: exit 2
-    - uses: actions/checkout@v4
-      with:
-        submodules: recursive
-        fetch-depth: 2
-        persist-credentials: false
-    - name: Verify exact diagnostic parent and untouched installed media gate
-      shell: bash
-      run: 'set -euo pipefail
-
-        test "$(git rev-parse HEAD^)" = 6f0936e86bb6e0c7641d6c37c65f0d193dd8ab75
-
-        diff -u <(printf ''%s\n'' .github/workflows/recorder-hvf-trace.yml | sort) <(git diff --name-only HEAD^
-        HEAD | sort)
-
-        test "$(git hash-object tests/run-recorder-media-checks.sh)" = d258aa4fb65ce6b0144517829fd5b517f01acb97
-
-        test "$(git hash-object tests/recorder-runtime-identity.py)" = e461abc11b09721b14cae28a4f8757c28eb62627
-
-        test "$(git hash-object tests/recorder-guest-progress.py)" = 237e08947f40de7270128c2835638f91dae376ad
-
-        test "$(git hash-object tests/recorder-native-progress.py)" = 8f95b5f3cccc87eea0e228923475463370256553
-
-        test "$(git hash-object tests/recorder-native-work.c)" = 07cefba4b3ed9968cbd1b3c3d44972061f2576dd
-
-        python3 tests/recorder-guest-progress.py --self-test
-
-        python3 tests/recorder-native-progress.py --self-test
-
-        python3 tests/recorder-hvf-idle-control.py --self-test
-
-        python3 tests/test-recorder-host-pressure.py
-
-        python3 tests/test-recorder-hvf-pressure.py
-
-        python3 tests/test-recorder-hvf-stack.py
-
-
-        python3 tests/recorder-codec-clock-contrast.py --self-test
-
-
-        test "$(git hash-object tests/recorder-codec-clock-contrast.py)" = b0285c00660b08e8200dc49a09a6cfa3406b16d5
-
-
-        test "$(git hash-object tests/recorder-native-timer.c)" = 8a9d548bd28060cc9204f3e22bfc6d0885ad7c57
-
-        test "$(git hash-object tests/recorder-timer-contrast.py)" = ba5edaf9c1885c0ece3f48ea63b555fba88ae67b
-
-        test "$(git hash-object tests/recorder-hvf-trace.py)" = 9ca5f94bbbb0f604ca5e8b0144dcdc100c775ec9
-
-        python3 tests/recorder-hvf-trace.py --self-test
-
-        '
-    - name: Accept existing Android SDK licenses
-      run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-    - name: Compile existing native HVF witness
-      shell: bash
-      run: 'probe="$RUNNER_TEMP/recorder-hvf-thread-probe"
-
-        clang -std=c11 -Wall -Wextra -Werror tests/recorder-hvf-thread-probe.c -o "$probe"
-
-        "$probe" --self-test
-
-        echo "RECORDER_HVF_PROBE=$probe" >> "$GITHUB_ENV"
-
-        '
-    - uses: actions/download-artifact@v4
-      with:
-        name: recorder-single-guest-bf12f8ff547bc06c6ab50cae9fc749c56b7ceb87
-        path: shared-native
-        run-id: '51644823738'
-        github-token: ${{ github.token }}
-    - name: Verify exact previous APK pair and archived receipt
-      shell: bash
-      run: "set -euo pipefail\npython3 - <<'PYCODE'\nimport hashlib,json,shutil\nfrom pathlib import Path\np=Path('shared-native');r=json.loads((p/'receipt.json').read_text())\n\
-        assert r==json.loads(\"{\\\"head\\\": \\\"bf12f8ff547bc06c6ab50cae9fc749c56b7ceb87\\\", \\\"run_id\\\":\
-        \ \\\"51644823738\\\", \\\"source_blob\\\": \\\"07cefba4b3ed9968cbd1b3c3d44972061f2576dd\\\", \\\"guest_sha256\\\
-        \": \\\"b4aec36a3993a53791316dfd5477fe9dbcad7b0665ae0f2e926607d20dea0947\\\", \\\"guest_size\\\": 7640,\
-        \ \\\"compiler\\\": \\\"Android (13691557, +pgo, +bolt, +lto, +mlgo, based on r522817d) clang version 18.0.4\
-        \ (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262)\\\"\
-        , \\\"apks\\\": {\\\"app\\\": {\\\"sha256\\\": \\\"2d424ad732d9c1a43162dea0dc662e5a18fe1189bc30e448e6aff907514b71b7\\\
-        \", \\\"bytes\\\": 14887510}, \\\"test\\\": {\\\"sha256\\\": \\\"7e9e9485536351fa8d954a0c26b21e2bbceb1696eb67d90122ff78264de450a0\\\
-        \", \\\"bytes\\\": 145203}}}\")\nassert hashlib.sha256((p/'guest').read_bytes()).hexdigest()==r['guest_sha256']\n\
-        for label,folder in [('app','manager/build/outputs/apk/debug'),('test','manager/build/outputs/apk/androidTest/debug')]:\n\
-        \ src=p/(label+'.apk');assert hashlib.sha256(src.read_bytes()).hexdigest()==r['apks'][label]['sha256'] and\
-        \ src.stat().st_size==r['apks'][label]['bytes']\n dst=Path(folder);dst.mkdir(parents=True,exist_ok=True);assert\
-        \ not list(dst.glob('*.apk'))\n shutil.copyfile(src,dst/(label+'.apk'))\nPYCODE\nmkdir -p recorder-media-results\n\
-        cp shared-native/receipt.json recorder-media-results/shared-guest-receipt.json\n"
-    - uses: actions/download-artifact@v4
-      with:
-        name: recorder-kvm-native-timer-73bf956fe924910700efdf77da7b856866ad5d7c
-        path: shared-clock-timer
-        run-id: '51684313388'
-        github-token: ${{ github.token }}
-    - name: Verify and copy identical KVM-built native timer witness
-      shell: bash
-      run: 'set -euo pipefail
-
-        python3 - <<''PYCODE''
-
-        from pathlib import Path
-
-        import json,hashlib,shutil
-
-        p=Path(''shared-clock-timer/timer-witness'')
-
-        r=json.loads((p/''receipt.json'').read_text())
-
-        assert r==json.loads(''{"head": "73bf956fe924910700efdf77da7b856866ad5d7c", "run": "51684313388", "sourceBlob":
-        "8a9d548bd28060cc9204f3e22bfc6d0885ad7c57", "sha256": "2b6d6fa1c916466d50f4e675a421680990209f5fdeb36a1600141f0d7a1e037f",
-        "bytes": 9632, "compiler": "Android (13691557, +pgo, +bolt, +lto, +mlgo, based on r522817d) clang version
-        18.0.4 (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262)"}'')
-
-        b=(p/''guest'').read_bytes()
-
-        assert len(b)==r[''bytes''] and hashlib.sha256(b).hexdigest()==r[''sha256'']
-
-        dst=Path(''recorder-media-results/timer-witness'');dst.mkdir(parents=True,exist_ok=True)
-
-        for n in (''guest'',''receipt.json'',''compiler.txt''):shutil.copyfile(p/n,dst/n)
-
-        PYCODE
-
-        '
-    - name: Identical pre/post native timer witness and unchanged installed media
-      timeout-minutes: 35
-      uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
-      with:
-        emulator-build: '16970787'
-        api-level: 35
-        target: google_apis
-        arch: x86_64
-        cores: 2
-        disable-linux-hw-accel: true
-        disable-animations: false
-        disable-spellchecker: false
-        enable-hw-keyboard: false
-        emulator-boot-timeout: 1200
-        pre-emulator-launch-script: 'date -u +%FT%TZ > recorder-media-results/pre-emulator-stage.txt
-
-          python3 tests/check-recorder-acceleration.py 35
-
-          sysctl hw.logicalcpu hw.logicalcpu_max hw.physicalcpu hw.physicalcpu_max > recorder-media-results/host-topology.txt
-
-          '
-        emulator-options: -accel on -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back
-          none -camera-front none -qemu -smp cores=2
-        script: 'adb shell cat /sys/devices/system/cpu/online /sys/devices/system/cpu/present /sys/devices/system/cpu/possible
-          > recorder-media-results/guest-cpu-topology.txt
-
-          test "$(adb shell cat /sys/devices/system/cpu/online | tr -d ''\r'')" = 0-1
-
-          date -u +%FT%TZ > recorder-media-results/guest-script-start.txt
-
-          python3 tests/recorder-timer-contrast.py run
-
-          '
-      env:
-        RECORDER_DIAGNOSTIC_HOST_PRESSURE: '1'
-    - uses: actions/upload-artifact@v4
-      if: always()
-      with:
-        name: recorder-hvf-native-timer-${{ github.sha }}
-        path: recorder-media-results
-        if-no-files-found: warn
+      - name: Require disposable hosted runner
+        if: runner.environment != 'github-hosted'
+        run: exit 2
+      - uses: actions/checkout@v4
+        with:
+          ref: 6f5d142ecfe6601a9f8f587c696be4cef63143f7
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact integrated source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 6f5d142ecfe6601a9f8f587c696be4cef63143f7
+          test "$(git rev-parse 'HEAD^{tree}')" = 137ebe8cb132b517a16fb2cc66001ee88a41e453
+          test -z "$(git status --porcelain --untracked-files=no)"
+          test "$(git hash-object tests/run-recorder-media-checks.sh)" = 8888841513400959c98a63a84ccb01b49ee7058b
+          test "$(git hash-object manager/build.gradle)" = 4a80038676bc2bb5d131c322b3bb9e8e2ed7b54e
+          mkdir -p recorder-media-results
+          git rev-parse HEAD 'HEAD^{tree}' > recorder-media-results/integration-source.txt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check bounded crash filter
+        run: |
+          python3 tests/test-recorder-host-resources.py
+          python3 tests/test-recorder-command-timing.py
+          python3 tests/test-recorder-instrument-args.py
+          python3 tests/test-recorder-crash-filter.py
+          python3 tests/test-recorder-exit-info.py
+          python3 tests/test-recorder-acceleration.py
+          python3 tests/test-recorder-runtime-identity.py
+          python3 tests/test-recorder-kvm-access.py
+          python3 tests/test-recorder-anr-request.py
+      - name: Accept existing project Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Build unchanged debug signing configuration
+        run: ./gradlew --no-daemon -Pkotlin.compiler.execution.strategy=in-process -PrecorderMediaTests=true -PrecorderMediaControl=${{ matrix.application == 'control' }} :manager:assembleDebug :manager:assembleDebugAndroidTest
+      - name: Check target-only ANR thread selector
+        run: |
+          gradle_lib=$(find "$HOME/.gradle/wrapper/dists" -type d -path '*/gradle-8.14/lib' -print -quit)
+          python3 tests/recorder-anr-fixture/check.py --gradle-lib "$gradle_lib"
+          python3 tests/recorder-readiness-fixture/check.py --gradle-lib "$gradle_lib"
+          python3 tests/recorder-application-control-fixture/check.py --gradle-lib "$gradle_lib"
+      - name: Verify build JVMs exited and retain numeric host resources
+        run: python3 tests/recorder-host-resources.py
+      - name: Record exact APK pair and build identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, subprocess
+          from pathlib import Path
+          def git(*args):
+              return subprocess.check_output(['git', *args], text=True).strip()
+          receipt = {'commit': git('rev-parse','HEAD'), 'tree': git('rev-parse','HEAD^{tree}'),
+                     'application': '${{ matrix.application }}', 'requested_cores': ${{ matrix.cores }},
+                     'apks': {}}
+          for key, folder in [('app','manager/build/outputs/apk/debug'),('test','manager/build/outputs/apk/androidTest/debug')]:
+              files = list(Path(folder).glob('*.apk'))
+              assert len(files) == 1, files
+              raw = files[0].read_bytes()
+              receipt['apks'][key] = {'name': files[0].name, 'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}
+          Path('recorder-media-results/integration-apks.json').write_text(json.dumps(receipt, indent=2)+'\n')
+          PY
+      - name: Run unchanged installed synthetic media gates
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        timeout-minutes: 35
+        with:
+          emulator-build: '16970787'
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          cores: ${{ matrix.cores }}
+          disable-linux-hw-accel: true
+          disable-animations: false
+          disable-spellchecker: false
+          enable-hw-keyboard: false
+          emulator-boot-timeout: 1200
+          pre-emulator-launch-script: |
+            python3 tests/check-recorder-acceleration.py 35
+            sysctl hw.logicalcpu hw.logicalcpu_max hw.physicalcpu hw.physicalcpu_max > recorder-media-results/host-topology.txt
+          emulator-options: >-
+            -accel on -no-window -gpu swiftshader_indirect -no-snapshot -noaudio
+            -no-boot-anim -camera-back none -camera-front none
+            ${{ matrix.cores == 2 && '-qemu -smp cores=2' || '' }}
+          script: |
+            adb shell cat /sys/devices/system/cpu/online /sys/devices/system/cpu/present /sys/devices/system/cpu/possible > recorder-media-results/guest-cpu-topology.txt
+            test "$(adb shell cat /sys/devices/system/cpu/online | tr -d '\r')" = '${{ matrix.cores == 2 && '0-1' || '0' }}'
+            bash tests/run-recorder-media-checks.sh ${{ matrix.application }} integration ${{ matrix.cores }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recorder-integrated-api35-${{ matrix.application }}-${{ matrix.cores }}-${{ github.sha }}
+          path: recorder-media-results
+          if-no-files-found: warn
