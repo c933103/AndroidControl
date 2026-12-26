@@ -1,0 +1,1047 @@
+[
+  {
+    "app_threads": [
+      {
+        "name": "roidcontrol.app",
+        "pid": 4355,
+        "tid": 4355,
+        "utid": 1217
+      },
+      {
+        "name": "Signal Catcher",
+        "pid": 4355,
+        "tid": 4356,
+        "utid": 1218
+      },
+      {
+        "name": "perfetto_hprof_",
+        "pid": 4355,
+        "tid": 4357,
+        "utid": 1219
+      },
+      {
+        "name": "ADB-JDWP Connec",
+        "pid": 4355,
+        "tid": 4358,
+        "utid": 1220
+      },
+      {
+        "name": "Jit thread pool",
+        "pid": 4355,
+        "tid": 4359,
+        "utid": 1221
+      },
+      {
+        "name": "HeapTaskDaemon",
+        "pid": 4355,
+        "tid": 4360,
+        "utid": 1222
+      },
+      {
+        "name": "ReferenceQueueD",
+        "pid": 4355,
+        "tid": 4361,
+        "utid": 1223
+      },
+      {
+        "name": "FinalizerDaemon",
+        "pid": 4355,
+        "tid": 4362,
+        "utid": 1224
+      },
+      {
+        "name": "FinalizerWatchd",
+        "pid": 4355,
+        "tid": 4363,
+        "utid": 1225
+      },
+      {
+        "name": "binder:4355_1",
+        "pid": 4355,
+        "tid": 4364,
+        "utid": 1226
+      },
+      {
+        "name": "binder:4355_2",
+        "pid": 4355,
+        "tid": 4365,
+        "utid": 1227
+      },
+      {
+        "name": "binder:4355_3",
+        "pid": 4355,
+        "tid": 4367,
+        "utid": 1229
+      },
+      {
+        "name": "Profile Saver",
+        "pid": 4355,
+        "tid": 4404,
+        "utid": 1266
+      },
+      {
+        "name": "Instrumentation",
+        "pid": 4355,
+        "tid": 4454,
+        "utid": 1316
+      },
+      {
+        "name": "SharedPreferenc",
+        "pid": 4355,
+        "tid": 4455,
+        "utid": 1317
+      },
+      {
+        "name": "MediaCodec_loop",
+        "pid": 4355,
+        "tid": 4479,
+        "utid": 1341
+      },
+      {
+        "name": "CCodecWatchdog",
+        "pid": 4355,
+        "tid": 4480,
+        "utid": 1342
+      },
+      {
+        "name": "MediaCodec_loop",
+        "pid": 4355,
+        "tid": 4481,
+        "utid": 1343
+      },
+      {
+        "name": "MediaCodec_loop",
+        "pid": 4355,
+        "tid": 4482,
+        "utid": 1344
+      },
+      {
+        "name": "HwBinder:4355_1",
+        "pid": 4355,
+        "tid": 4483,
+        "utid": 1345
+      },
+      {
+        "name": "CCodecWatchdog",
+        "pid": 4355,
+        "tid": 4491,
+        "utid": 1353
+      }
+    ],
+    "cpu": 1,
+    "originalCases": 0,
+    "originalExit": 1,
+    "replayCases": 0,
+    "replayExit": 1,
+    "replayFailure": "java.lang.IllegalStateException: configure() is valid only at Initialized state; currently at Released state\n\n\tat android.media.MediaCodec.native_configure(Native Method)\n\tat android.media.MediaCodec.configure(MediaCodec.java:2417)\n\tat android.media.MediaCodec.configure(MediaCodec.java:2320)\n\tat org.androidcontrol.app.regression.RecorderMediaChecks.encode(RecorderMediaChecks.kt:198)\n\tat org.androidcontrol.app.regression.RecorderMediaChecks.run(RecorderMediaChecks.kt:94)\n\tat org.androidcontrol.app.regression.RecorderMediaInstrumentation.onStart(RecorderMediaInstrumentation.kt:53)\n\tat android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2594)\n",
+    "trace_bounds_ns": {
+      "end_ts": 1306304514000,
+      "start_ts": 1255013721000
+    },
+    "trace_losses": [],
+    "windows": [
+      {
+        "binder": [
+          {
+            "client_ns": 5129653000,
+            "client_thread": "MediaCodec_loop",
+            "max_ns": 602664000,
+            "n": 47,
+            "server_ns": 245065000,
+            "server_process": "media.swcodec"
+          },
+          {
+            "client_ns": 502746000,
+            "client_thread": "MediaCodec_loop",
+            "max_ns": 502746000,
+            "n": 1,
+            "server_ns": 233162000,
+            "server_process": "/system/bin/mediaserver"
+          },
+          {
+            "client_ns": 410838000,
+            "client_thread": "MediaCodec_loop",
+            "max_ns": 73613000,
+            "n": 10,
+            "server_ns": 2720000,
+            "server_process": "/system/system_ext/bin/hwservicemanager"
+          },
+          {
+            "client_ns": 389860000,
+            "client_thread": "MediaCodec_loop",
+            "max_ns": 75205000,
+            "n": 13,
+            "server_ns": 4334000,
+            "server_process": "/vendor/bin/hw/android.hardware.media.c2@1.0-service-goldfish"
+          },
+          {
+            "client_ns": 107181000,
+            "client_thread": "Instrumentation",
+            "max_ns": 44092000,
+            "n": 9,
+            "server_ns": 11326000,
+            "server_process": "/system/bin/mediaserver"
+          },
+          {
+            "client_ns": 68259000,
+            "client_thread": "Instrumentation",
+            "max_ns": 55355000,
+            "n": 2,
+            "server_ns": 444000,
+            "server_process": "/system/bin/servicemanager"
+          }
+        ],
+        "end": 1294106000000,
+        "stage": "encoder-create-request",
+        "start": 1286978000000,
+        "states": [
+          {
+            "ns": 291735000,
+            "process": "media.swcodec",
+            "state": "R",
+            "thread": "oid.aac.encoder",
+            "tid": 4484
+          },
+          {
+            "ns": 928000,
+            "process": "media.swcodec",
+            "state": "Running",
+            "thread": "oid.aac.encoder",
+            "tid": 4484
+          },
+          {
+            "ns": 5668444000,
+            "process": "media.swcodec",
+            "state": "S",
+            "thread": "oid.aac.encoder",
+            "tid": 4484
+          },
+          {
+            "ns": 3444021000,
+            "process": "org.androidcontrol.app",
+            "state": "R",
+            "thread": "MediaCodec_loop",
+            "tid": 4479
+          },
+          {
+            "ns": 409749000,
+            "process": "org.androidcontrol.app",
+            "state": "R+",
+            "thread": "MediaCodec_loop",
+            "tid": 4479
+          },
+          {
+            "ns": 95486000,
+            "process": "org.androidcontrol.app",
+            "state": "Running",
+            "thread": "MediaCodec_loop",
+            "tid": 4479
+          },
+          {
+            "ns": 3126972000,
+            "process": "org.androidcontrol.app",
+            "state": "S",
+            "thread": "MediaCodec_loop",
+            "tid": 4479
+          },
+          {
+            "ns": 2334000,
+            "process": "org.androidcontrol.app",
+            "state": "R",
+            "thread": "MediaCodec_loop",
+            "tid": 4481
+          },
+          {
+            "ns": 245000,
+            "process": "org.androidcontrol.app",
+            "state": "Running",
+            "thread": "MediaCodec_loop",
+            "tid": 4481
+          },
+          {
+            "ns": 6081532000,
+            "process": "org.androidcontrol.app",
+            "state": "S",
+            "thread": "MediaCodec_loop",
+            "tid": 4481
+          },
+          {
+            "ns": 2266000,
+            "process": "org.androidcontrol.app",
+            "state": "R",
+            "thread": "MediaCodec_loop",
+            "tid": 4482
+          },
+          {
+            "ns": 276000,
+            "process": "org.androidcontrol.app",
+            "state": "Running",
+            "thread": "MediaCodec_loop",
+            "tid": 4482
+          },
+          {
+            "ns": 6081256000,
+            "process": "org.androidcontrol.app",
+            "state": "S",
+            "thread": "MediaCodec_loop",
+            "tid": 4482
+          }
+        ]
+      },
+      {
+        "binder": [
+          {
+            "client_ns": 283866000,
+            "client_thread": "Instrumentation",
+            "max_ns": 135451000,
+            "n": 4,
+            "server_ns": 1647000,
+            "server_process": "system_server"
+          },
+          {
+            "client_ns": 92569000,
+            "client_thread": "Instrumentation",
+            "max_ns": 92569000,
+            "n": 1,
+            "server_ns": 380000,
+            "server_process": "/system/bin/servicemanager"
+          }
+        ],
+        "end": 1295648000000,
+        "stage": "encoder-configure-request",
+        "start": 1294286000000,
+        "states": [
+          {
+            "ns": 43965000,
+            "process": "media.swcodec",
+            "state": "R",
+            "thread": "oid.aac.encoder",
+            "tid": 4484
+          },
+          {
+            "ns": 517000,
+            "process": "media.swcodec",
+            "state": "Running",
+            "thread": "oid.aac.encoder",
+            "tid": 4484
+          },
+          {
+            "ns": 32504000,
+            "process": "org.androidcontrol.app",
+            "state": "R",
+            "thread": "MediaCodec_loop",
+            "tid": 4479
+          },
+          {
+            "ns": 198000,
+            "process": "org.androidcontrol.app",
+            "state": "R+",
+            "thread": "MediaCodec_loop",
+            "tid": 4479
+          },
+          {
+            "ns": 1268000,
+            "process": "org.androidcontrol.app",
+            "state": "Running",
+            "thread": "MediaCodec_loop",
+            "tid": 4479
+          },
+          {
+            "ns": 1328030000,
+            "process": "org.androidcontrol.app",
+            "state": "S",
+            "thread": "MediaCodec_loop",
+            "tid": 4479
+          },
+          {
+            "ns": 1362000000,
+            "process": "org.androidcontrol.app",
+            "state": "S",
+            "thread": "MediaCodec_loop",
+            "tid": 4481
+          },
+          {
+            "ns": 1362000000,
+            "process": "org.androidcontrol.app",
+            "state": "S",
+            "thread": "MediaCodec_loop",
+            "tid": 4482
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "app_threads": [
+      {
+        "name": "roidcontrol.app",
+        "pid": 5461,
+        "tid": 5461,
+        "utid": 1969
+      },
+      {
+        "name": "Signal Catcher",
+        "pid": 5461,
+        "tid": 5462,
+        "utid": 1970
+      },
+      {
+        "name": "perfetto_hprof_",
+        "pid": 5461,
+        "tid": 5463,
+        "utid": 1971
+      },
+      {
+        "name": "ADB-JDWP Connec",
+        "pid": 5461,
+        "tid": 5464,
+        "utid": 1972
+      },
+      {
+        "name": "Jit thread pool",
+        "pid": 5461,
+        "tid": 5465,
+        "utid": 1973
+      },
+      {
+        "name": "HeapTaskDaemon",
+        "pid": 5461,
+        "tid": 5466,
+        "utid": 1974
+      },
+      {
+        "name": "ReferenceQueueD",
+        "pid": 5461,
+        "tid": 5467,
+        "utid": 1975
+      },
+      {
+        "name": "FinalizerDaemon",
+        "pid": 5461,
+        "tid": 5468,
+        "utid": 1976
+      },
+      {
+        "name": "FinalizerWatchd",
+        "pid": 5461,
+        "tid": 5469,
+        "utid": 1977
+      },
+      {
+        "name": "binder:5461_1",
+        "pid": 5461,
+        "tid": 5470,
+        "utid": 1978
+      },
+      {
+        "name": "binder:5461_2",
+        "pid": 5461,
+        "tid": 5471,
+        "utid": 1979
+      },
+      {
+        "name": "binder:5461_3",
+        "pid": 5461,
+        "tid": 5472,
+        "utid": 1980
+      },
+      {
+        "name": "Profile Saver",
+        "pid": 5461,
+        "tid": 5476,
+        "utid": 1984
+      },
+      {
+        "name": "Instrumentation",
+        "pid": 5461,
+        "tid": 5478,
+        "utid": 1986
+      },
+      {
+        "name": "SharedPreferenc",
+        "pid": 5461,
+        "tid": 5479,
+        "utid": 1987
+      },
+      {
+        "name": "MediaCodec_loop",
+        "pid": 5461,
+        "tid": 5480,
+        "utid": 1988
+      },
+      {
+        "name": "CCodecWatchdog",
+        "pid": 5461,
+        "tid": 5481,
+        "utid": 1989
+      },
+      {
+        "name": "MediaCodec_loop",
+        "pid": 5461,
+        "tid": 5482,
+        "utid": 1990
+      },
+      {
+        "name": "MediaCodec_loop",
+        "pid": 5461,
+        "tid": 5483,
+        "utid": 1991
+      },
+      {
+        "name": "HwBinder:5461_1",
+        "pid": 5461,
+        "tid": 5484,
+        "utid": 1992
+      },
+      {
+        "name": "MediaCodec_loop",
+        "pid": 5461,
+        "tid": 5486,
+        "utid": 1994
+      },
+      {
+        "name": "SyntheticAudioW",
+        "pid": 5461,
+        "tid": 5487,
+        "utid": 1995
+      },
+      {
+        "name": "SyntheticAudioR",
+        "pid": 5461,
+        "tid": 5488,
+        "utid": 1996
+      },
+      {
+        "name": "MPEG4Writer",
+        "pid": 5461,
+        "tid": 5489,
+        "utid": 1997
+      },
+      {
+        "name": "MP4WtrCtrlHlpLo",
+        "pid": 5461,
+        "tid": 5490,
+        "utid": 1998
+      },
+      {
+        "name": "MP4WtrAudTrkThr",
+        "pid": 5461,
+        "tid": 5491,
+        "utid": 1999
+      },
+      {
+        "name": "MediaCodec_loop",
+        "pid": 5461,
+        "tid": 5492,
+        "utid": 2000
+      },
+      {
+        "name": "MediaCodec_loop",
+        "pid": 5461,
+        "tid": 5494,
+        "utid": 2002
+      },
+      {
+        "name": "binder:5461_4",
+        "pid": 5461,
+        "tid": 5495,
+        "utid": 2003
+      },
+      {
+        "name": "SyntheticAudioW",
+        "pid": 5461,
+        "tid": 5496,
+        "utid": 2004
+      },
+      {
+        "name": "SyntheticAudioR",
+        "pid": 5461,
+        "tid": 5497,
+        "utid": 2005
+      },
+      {
+        "name": "MPEG4Writer",
+        "pid": 5461,
+        "tid": 5498,
+        "utid": 2006
+      },
+      {
+        "name": "MP4WtrCtrlHlpLo",
+        "pid": 5461,
+        "tid": 5499,
+        "utid": 2007
+      },
+      {
+        "name": "MP4WtrAudTrkThr",
+        "pid": 5461,
+        "tid": 5500,
+        "utid": 2008
+      },
+      {
+        "name": "MediaCodec_loop",
+        "pid": 5461,
+        "tid": 5501,
+        "utid": 2009
+      },
+      {
+        "name": "MediaCodec_loop",
+        "pid": 5461,
+        "tid": 5504,
+        "utid": 2012
+      },
+      {
+        "name": "binder:5461_5",
+        "pid": 5461,
+        "tid": 5505,
+        "utid": 2013
+      },
+      {
+        "name": "SyntheticAudioW",
+        "pid": 5461,
+        "tid": 5506,
+        "utid": 2014
+      },
+      {
+        "name": "SyntheticAudioR",
+        "pid": 5461,
+        "tid": 5507,
+        "utid": 2015
+      },
+      {
+        "name": "MPEG4Writer",
+        "pid": 5461,
+        "tid": 5508,
+        "utid": 2016
+      },
+      {
+        "name": "MP4WtrCtrlHlpLo",
+        "pid": 5461,
+        "tid": 5509,
+        "utid": 2017
+      },
+      {
+        "name": "MP4WtrAudTrkThr",
+        "pid": 5461,
+        "tid": 5510,
+        "utid": 2018
+      },
+      {
+        "name": "SyntheticAudioW",
+        "pid": 5461,
+        "tid": 5511,
+        "utid": 2019
+      },
+      {
+        "name": "SyntheticAudioR",
+        "pid": 5461,
+        "tid": 5512,
+        "utid": 2020
+      },
+      {
+        "name": "MPEG4Writer",
+        "pid": 5461,
+        "tid": 5513,
+        "utid": 2021
+      },
+      {
+        "name": "MP4WtrCtrlHlpLo",
+        "pid": 5461,
+        "tid": 5514,
+        "utid": 2022
+      },
+      {
+        "name": "MP4WtrAudTrkThr",
+        "pid": 5461,
+        "tid": 5515,
+        "utid": 2023
+      },
+      {
+        "name": "SyntheticAudioW",
+        "pid": 5461,
+        "tid": 5516,
+        "utid": 2024
+      },
+      {
+        "name": "SyntheticAudioR",
+        "pid": 5461,
+        "tid": 5517,
+        "utid": 2025
+      },
+      {
+        "name": "MediaCodec_loop",
+        "pid": 5461,
+        "tid": 5518,
+        "utid": 2026
+      },
+      {
+        "name": "MediaCodec_loop",
+        "pid": 5461,
+        "tid": 5535,
+        "utid": 2043
+      },
+      {
+        "name": "SyntheticAudioW",
+        "pid": 5461,
+        "tid": 5536,
+        "utid": 2044
+      },
+      {
+        "name": "SyntheticAudioR",
+        "pid": 5461,
+        "tid": 5537,
+        "utid": 2045
+      },
+      {
+        "name": "OggWriter",
+        "pid": 5461,
+        "tid": 5538,
+        "utid": 2046
+      },
+      {
+        "name": "MediaCodec_loop",
+        "pid": 5461,
+        "tid": 5539,
+        "utid": 2047
+      },
+      {
+        "name": "MediaCodec_loop",
+        "pid": 5461,
+        "tid": 5561,
+        "utid": 2069
+      },
+      {
+        "name": "binder:5461_6",
+        "pid": 5461,
+        "tid": 5562,
+        "utid": 2070
+      },
+      {
+        "name": "SyntheticAudioW",
+        "pid": 5461,
+        "tid": 5566,
+        "utid": 2074
+      },
+      {
+        "name": "SyntheticAudioR",
+        "pid": 5461,
+        "tid": 5567,
+        "utid": 2075
+      },
+      {
+        "name": "OggWriter",
+        "pid": 5461,
+        "tid": 5568,
+        "utid": 2076
+      },
+      {
+        "name": "MediaCodec_loop",
+        "pid": 5461,
+        "tid": 5573,
+        "utid": 2081
+      },
+      {
+        "name": "MediaCodec_loop",
+        "pid": 5461,
+        "tid": 5590,
+        "utid": 2098
+      },
+      {
+        "name": "SyntheticAudioW",
+        "pid": 5461,
+        "tid": 5592,
+        "utid": 2100
+      },
+      {
+        "name": "SyntheticAudioR",
+        "pid": 5461,
+        "tid": 5593,
+        "utid": 2101
+      },
+      {
+        "name": "binder:5461_7",
+        "pid": 5461,
+        "tid": 5594,
+        "utid": 2102
+      },
+      {
+        "name": "OggWriter",
+        "pid": 5461,
+        "tid": 5595,
+        "utid": 2103
+      },
+      {
+        "name": "SyntheticAudioW",
+        "pid": 5461,
+        "tid": 5597,
+        "utid": 2105
+      },
+      {
+        "name": "SyntheticAudioR",
+        "pid": 5461,
+        "tid": 5598,
+        "utid": 2106
+      },
+      {
+        "name": "OggWriter",
+        "pid": 5461,
+        "tid": 5599,
+        "utid": 2107
+      },
+      {
+        "name": "SyntheticAudioW",
+        "pid": 5461,
+        "tid": 5600,
+        "utid": 2108
+      },
+      {
+        "name": "SyntheticAudioR",
+        "pid": 5461,
+        "tid": 5601,
+        "utid": 2109
+      }
+    ],
+    "cpu": 2,
+    "originalCases": 11,
+    "originalExit": 0,
+    "replayCases": 11,
+    "replayExit": 0,
+    "replayFailure": null,
+    "trace_bounds_ns": {
+      "end_ts": 946012163000,
+      "start_ts": 919340838000
+    },
+    "trace_losses": [],
+    "windows": [
+      {
+        "binder": [
+          {
+            "client_ns": 326231000,
+            "client_thread": "MediaCodec_loop",
+            "max_ns": 83148000,
+            "n": 47,
+            "server_ns": 17163000,
+            "server_process": "media.swcodec"
+          },
+          {
+            "client_ns": 246378000,
+            "client_thread": "Instrumentation",
+            "max_ns": 56416000,
+            "n": 9,
+            "server_ns": 1308000,
+            "server_process": "/system/bin/mediaserver"
+          },
+          {
+            "client_ns": 222413000,
+            "client_thread": "MediaCodec_loop",
+            "max_ns": 50769000,
+            "n": 13,
+            "server_ns": 2650000,
+            "server_process": "/vendor/bin/hw/android.hardware.media.c2@1.0-service-goldfish"
+          },
+          {
+            "client_ns": 108896000,
+            "client_thread": "MediaCodec_loop",
+            "max_ns": 21276000,
+            "n": 10,
+            "server_ns": 1574000,
+            "server_process": "/system/system_ext/bin/hwservicemanager"
+          },
+          {
+            "client_ns": 9677000,
+            "client_thread": "MediaCodec_loop",
+            "max_ns": 9677000,
+            "n": 1,
+            "server_ns": 4822000,
+            "server_process": "/system/bin/mediaserver"
+          },
+          {
+            "client_ns": 2562000,
+            "client_thread": "Instrumentation",
+            "max_ns": 1531000,
+            "n": 2,
+            "server_ns": 333000,
+            "server_process": "/system/bin/servicemanager"
+          }
+        ],
+        "end": 926053000000,
+        "stage": "encoder-create-request",
+        "start": 925053000000,
+        "states": [
+          {
+            "ns": 19912000,
+            "process": "media.swcodec",
+            "state": "R",
+            "thread": "oid.aac.encoder",
+            "tid": 5485
+          },
+          {
+            "ns": 277000,
+            "process": "media.swcodec",
+            "state": "Running",
+            "thread": "oid.aac.encoder",
+            "tid": 5485
+          },
+          {
+            "ns": 294199000,
+            "process": "media.swcodec",
+            "state": "S",
+            "thread": "oid.aac.encoder",
+            "tid": 5485
+          },
+          {
+            "ns": 426433000,
+            "process": "org.androidcontrol.app",
+            "state": "R",
+            "thread": "MediaCodec_loop",
+            "tid": 5480
+          },
+          {
+            "ns": 24359000,
+            "process": "org.androidcontrol.app",
+            "state": "R+",
+            "thread": "MediaCodec_loop",
+            "tid": 5480
+          },
+          {
+            "ns": 47566000,
+            "process": "org.androidcontrol.app",
+            "state": "Running",
+            "thread": "MediaCodec_loop",
+            "tid": 5480
+          },
+          {
+            "ns": 490811000,
+            "process": "org.androidcontrol.app",
+            "state": "S",
+            "thread": "MediaCodec_loop",
+            "tid": 5480
+          },
+          {
+            "ns": 26509000,
+            "process": "org.androidcontrol.app",
+            "state": "R",
+            "thread": "MediaCodec_loop",
+            "tid": 5482
+          },
+          {
+            "ns": 134000,
+            "process": "org.androidcontrol.app",
+            "state": "Running",
+            "thread": "MediaCodec_loop",
+            "tid": 5482
+          },
+          {
+            "ns": 433673000,
+            "process": "org.androidcontrol.app",
+            "state": "S",
+            "thread": "MediaCodec_loop",
+            "tid": 5482
+          },
+          {
+            "ns": 26451000,
+            "process": "org.androidcontrol.app",
+            "state": "R",
+            "thread": "MediaCodec_loop",
+            "tid": 5483
+          },
+          {
+            "ns": 201000,
+            "process": "org.androidcontrol.app",
+            "state": "Running",
+            "thread": "MediaCodec_loop",
+            "tid": 5483
+          },
+          {
+            "ns": 433472000,
+            "process": "org.androidcontrol.app",
+            "state": "S",
+            "thread": "MediaCodec_loop",
+            "tid": 5483
+          }
+        ]
+      },
+      {
+        "binder": [
+          {
+            "client_ns": 3347000,
+            "client_thread": "MediaCodec_loop",
+            "max_ns": 1035000,
+            "n": 5,
+            "server_ns": 670000,
+            "server_process": "media.swcodec"
+          },
+          {
+            "client_ns": 3339000,
+            "client_thread": "Instrumentation",
+            "max_ns": 3339000,
+            "n": 1,
+            "server_ns": 128000,
+            "server_process": "/system/bin/servicemanager"
+          },
+          {
+            "client_ns": 2711000,
+            "client_thread": "Instrumentation",
+            "max_ns": 715000,
+            "n": 4,
+            "server_ns": 867000,
+            "server_process": "system_server"
+          }
+        ],
+        "end": 926107000000,
+        "stage": "encoder-configure-request",
+        "start": 926079000000,
+        "states": [
+          {
+            "ns": 28000000,
+            "process": "media.swcodec",
+            "state": "S",
+            "thread": "oid.aac.encoder",
+            "tid": 5485
+          },
+          {
+            "ns": 942000,
+            "process": "org.androidcontrol.app",
+            "state": "R",
+            "thread": "MediaCodec_loop",
+            "tid": 5480
+          },
+          {
+            "ns": 1804000,
+            "process": "org.androidcontrol.app",
+            "state": "R+",
+            "thread": "MediaCodec_loop",
+            "tid": 5480
+          },
+          {
+            "ns": 7699000,
+            "process": "org.androidcontrol.app",
+            "state": "Running",
+            "thread": "MediaCodec_loop",
+            "tid": 5480
+          },
+          {
+            "ns": 17555000,
+            "process": "org.androidcontrol.app",
+            "state": "S",
+            "thread": "MediaCodec_loop",
+            "tid": 5480
+          },
+          {
+            "ns": 28000000,
+            "process": "org.androidcontrol.app",
+            "state": "S",
+            "thread": "MediaCodec_loop",
+            "tid": 5482
+          },
+          {
+            "ns": 28000000,
+            "process": "org.androidcontrol.app",
+            "state": "S",
+            "thread": "MediaCodec_loop",
+            "tid": 5483
+          }
+        ]
+      }
+    ]
+  }
+]
