@@ -1,0 +1,410 @@
+[
+  {
+    "artifact": "17846103759",
+    "sha256": "b0abdb24227444d646ec807ba135e273a52487f589bb303f5c13c97f478b93ca",
+    "cpus": 1,
+    "apk_pair": {
+      "app": {
+        "path": "manager/build/outputs/apk/debug/androidcontrol-v13.6.0.r1353.6f5d142e-debug.apk",
+        "bytes": 14887734,
+        "sha256": "0fdba1e115cc99a5dff5c52b5d55eff6b1e9dfb1cee2ce052e074c26eadd1166"
+      },
+      "test": {
+        "path": "manager/build/outputs/apk/androidTest/debug/manager-debug-androidTest.apk",
+        "bytes": 143883,
+        "sha256": "830543ed2497746f83e8f3f7b535ce537c669dce8375fbca1119a9e47706ab10"
+      }
+    },
+    "original_exit": 1,
+    "all": {
+      "samples": 37,
+      "host_seconds": 362.582643,
+      "guest_uptime_seconds": 362.4,
+      "cpu": {
+        "cpu": {
+          "ticks": 20030,
+          "ticks_per_host_s": 55.24257817272295,
+          "system": 17255,
+          "softirq": 83,
+          "idle": 0,
+          "steal": 0
+        },
+        "cpu0": {
+          "ticks": 20030,
+          "ticks_per_host_s": 55.24257817272295,
+          "system": 17255,
+          "softirq": 83,
+          "idle": 0,
+          "steal": 0
+        }
+      },
+      "cpu1_softirq_share": null
+    },
+    "pre_original": {
+      "samples": 24,
+      "host_seconds": 231.714512,
+      "guest_uptime_seconds": 231.58000000000004,
+      "cpu": {
+        "cpu": {
+          "ticks": 13654,
+          "ticks_per_host_s": 58.92595971718853,
+          "system": 11894,
+          "softirq": 52,
+          "idle": 0,
+          "steal": 0
+        },
+        "cpu0": {
+          "ticks": 13654,
+          "ticks_per_host_s": 58.92595971718853,
+          "system": 11894,
+          "softirq": 52,
+          "idle": 0,
+          "steal": 0
+        }
+      },
+      "cpu1_softirq_share": null
+    },
+    "within_original": {
+      "samples": 13,
+      "host_seconds": 120.72553,
+      "guest_uptime_seconds": 119.69000000000005,
+      "cpu": {
+        "cpu": {
+          "ticks": 5831,
+          "ticks_per_host_s": 48.299643000117705,
+          "system": 4897,
+          "softirq": 28,
+          "idle": 0,
+          "steal": 0
+        },
+        "cpu0": {
+          "ticks": 5831,
+          "ticks_per_host_s": 48.299643000117705,
+          "system": 4897,
+          "softirq": 28,
+          "idle": 0,
+          "steal": 0
+        }
+      },
+      "cpu1_softirq_share": null
+    }
+  },
+  {
+    "artifact": "17846103759",
+    "sha256": "b0abdb24227444d646ec807ba135e273a52487f589bb303f5c13c97f478b93ca",
+    "cpus": 2,
+    "apk_pair": {
+      "app": {
+        "path": "manager/build/outputs/apk/debug/androidcontrol-v13.6.0.r1353.6f5d142e-debug.apk",
+        "bytes": 14887734,
+        "sha256": "0fdba1e115cc99a5dff5c52b5d55eff6b1e9dfb1cee2ce052e074c26eadd1166"
+      },
+      "test": {
+        "path": "manager/build/outputs/apk/androidTest/debug/manager-debug-androidTest.apk",
+        "bytes": 143883,
+        "sha256": "830543ed2497746f83e8f3f7b535ce537c669dce8375fbca1119a9e47706ab10"
+      }
+    },
+    "original_exit": 0,
+    "all": {
+      "samples": 45,
+      "host_seconds": 443.179968,
+      "guest_uptime_seconds": 443.55000000000007,
+      "cpu": {
+        "cpu": {
+          "ticks": 54622,
+          "ticks_per_host_s": 123.25015556659818,
+          "system": 42004,
+          "softirq": 5639,
+          "idle": 6,
+          "steal": 0
+        },
+        "cpu0": {
+          "ticks": 27386,
+          "ticks_per_host_s": 61.79430925903222,
+          "system": 23098,
+          "softirq": 824,
+          "idle": 2,
+          "steal": 0
+        },
+        "cpu1": {
+          "ticks": 27238,
+          "ticks_per_host_s": 61.46035914691885,
+          "system": 18906,
+          "softirq": 4816,
+          "idle": 4,
+          "steal": 0
+        }
+      },
+      "cpu1_softirq_share": 0.8539007092198582
+    },
+    "pre_original": {
+      "samples": 24,
+      "host_seconds": 231.555126,
+      "guest_uptime_seconds": 231.71000000000004,
+      "cpu": {
+        "cpu": {
+          "ticks": 29573,
+          "ticks_per_host_s": 127.7147282846159,
+          "system": 22895,
+          "softirq": 3010,
+          "idle": 5,
+          "steal": 0
+        },
+        "cpu0": {
+          "ticks": 14799,
+          "ticks_per_host_s": 63.91134696797859,
+          "system": 12654,
+          "softirq": 316,
+          "idle": 0,
+          "steal": 0
+        },
+        "cpu1": {
+          "ticks": 14773,
+          "ticks_per_host_s": 63.79906269058367,
+          "system": 10240,
+          "softirq": 2694,
+          "idle": 4,
+          "steal": 0
+        }
+      },
+      "cpu1_softirq_share": 0.8950166112956811
+    },
+    "within_original": {
+      "samples": 21,
+      "host_seconds": 201.619906,
+      "guest_uptime_seconds": 201.68000000000006,
+      "cpu": {
+        "cpu": {
+          "ticks": 23823,
+          "ticks_per_host_s": 118.15797592922199,
+          "system": 18144,
+          "softirq": 2495,
+          "idle": 1,
+          "steal": 0
+        },
+        "cpu0": {
+          "ticks": 11971,
+          "ticks_per_host_s": 59.374097714339776,
+          "system": 9913,
+          "softirq": 483,
+          "idle": 2,
+          "steal": 0
+        },
+        "cpu1": {
+          "ticks": 11855,
+          "ticks_per_host_s": 58.79875769806182,
+          "system": 8231,
+          "softirq": 2013,
+          "idle": 0,
+          "steal": 0
+        }
+      },
+      "cpu1_softirq_share": 0.8064903846153846
+    }
+  },
+  {
+    "artifact": "17846437360",
+    "sha256": "2b12a85683ced946008d6bd8a78617759169c17df8ea94d637b9e3bb219c91c0",
+    "cpus": 1,
+    "apk_pair": {
+      "app": {
+        "path": "manager/build/outputs/apk/debug/androidcontrol-v13.6.0.r1353.6f5d142e-debug.apk",
+        "bytes": 14887734,
+        "sha256": "c635cd03c825233cc5087fd79c6cf99b5f07ead285cf90af80b2faf820dfc75b"
+      },
+      "test": {
+        "path": "manager/build/outputs/apk/androidTest/debug/manager-debug-androidTest.apk",
+        "bytes": 143883,
+        "sha256": "6345a841087fdf3cc5427ee53cc08a6dab6fd1092da7802be50c7063ddff7b93"
+      }
+    },
+    "original_exit": 1,
+    "all": {
+      "samples": 38,
+      "host_seconds": 373.269482,
+      "guest_uptime_seconds": 373.24,
+      "cpu": {
+        "cpu": {
+          "ticks": 19100,
+          "ticks_per_host_s": 51.169465817727904,
+          "system": 15476,
+          "softirq": 171,
+          "idle": 0,
+          "steal": 0
+        },
+        "cpu0": {
+          "ticks": 19100,
+          "ticks_per_host_s": 51.169465817727904,
+          "system": 15476,
+          "softirq": 171,
+          "idle": 0,
+          "steal": 0
+        }
+      },
+      "cpu1_softirq_share": null
+    },
+    "pre_original": {
+      "samples": 24,
+      "host_seconds": 232.407355,
+      "guest_uptime_seconds": 232.35000000000002,
+      "cpu": {
+        "cpu": {
+          "ticks": 12309,
+          "ticks_per_host_s": 52.963039831506194,
+          "system": 10721,
+          "softirq": 138,
+          "idle": 0,
+          "steal": 0
+        },
+        "cpu0": {
+          "ticks": 12309,
+          "ticks_per_host_s": 52.963039831506194,
+          "system": 10721,
+          "softirq": 138,
+          "idle": 0,
+          "steal": 0
+        }
+      },
+      "cpu1_softirq_share": null
+    },
+    "within_original": {
+      "samples": 14,
+      "host_seconds": 130.862021,
+      "guest_uptime_seconds": 130.79999999999995,
+      "cpu": {
+        "cpu": {
+          "ticks": 6290,
+          "ticks_per_host_s": 48.065893770660935,
+          "system": 4373,
+          "softirq": 29,
+          "idle": 0,
+          "steal": 0
+        },
+        "cpu0": {
+          "ticks": 6290,
+          "ticks_per_host_s": 48.065893770660935,
+          "system": 4373,
+          "softirq": 29,
+          "idle": 0,
+          "steal": 0
+        }
+      },
+      "cpu1_softirq_share": null
+    }
+  },
+  {
+    "artifact": "17846437360",
+    "sha256": "2b12a85683ced946008d6bd8a78617759169c17df8ea94d637b9e3bb219c91c0",
+    "cpus": 2,
+    "apk_pair": {
+      "app": {
+        "path": "manager/build/outputs/apk/debug/androidcontrol-v13.6.0.r1353.6f5d142e-debug.apk",
+        "bytes": 14887734,
+        "sha256": "c635cd03c825233cc5087fd79c6cf99b5f07ead285cf90af80b2faf820dfc75b"
+      },
+      "test": {
+        "path": "manager/build/outputs/apk/androidTest/debug/manager-debug-androidTest.apk",
+        "bytes": 143883,
+        "sha256": "6345a841087fdf3cc5427ee53cc08a6dab6fd1092da7802be50c7063ddff7b93"
+      }
+    },
+    "original_exit": 0,
+    "all": {
+      "samples": 37,
+      "host_seconds": 362.708873,
+      "guest_uptime_seconds": 362.62000000000006,
+      "cpu": {
+        "cpu": {
+          "ticks": 45104,
+          "ticks_per_host_s": 124.35317511518392,
+          "system": 35144,
+          "softirq": 4389,
+          "idle": 3,
+          "steal": 0
+        },
+        "cpu0": {
+          "ticks": 22603,
+          "ticks_per_host_s": 62.3171961938742,
+          "system": 19669,
+          "softirq": 346,
+          "idle": 1,
+          "steal": 0
+        },
+        "cpu1": {
+          "ticks": 22504,
+          "ticks_per_host_s": 62.04425001756161,
+          "system": 15475,
+          "softirq": 4044,
+          "idle": 2,
+          "steal": 0
+        }
+      },
+      "cpu1_softirq_share": 0.9211845102505695
+    },
+    "pre_original": {
+      "samples": 24,
+      "host_seconds": 232.040728,
+      "guest_uptime_seconds": 231.98999999999995,
+      "cpu": {
+        "cpu": {
+          "ticks": 29634,
+          "ticks_per_host_s": 127.7103388505142,
+          "system": 22790,
+          "softirq": 3065,
+          "idle": 2,
+          "steal": 0
+        },
+        "cpu0": {
+          "ticks": 14837,
+          "ticks_per_host_s": 63.9413611906958,
+          "system": 12925,
+          "softirq": 200,
+          "idle": 1,
+          "steal": 0
+        },
+        "cpu1": {
+          "ticks": 14800,
+          "ticks_per_host_s": 63.781906424634215,
+          "system": 9864,
+          "softirq": 2866,
+          "idle": 2,
+          "steal": 0
+        }
+      },
+      "cpu1_softirq_share": 0.9347684279191129
+    },
+    "within_original": {
+      "samples": 13,
+      "host_seconds": 120.646099,
+      "guest_uptime_seconds": 120.60000000000002,
+      "cpu": {
+        "cpu": {
+          "ticks": 13964,
+          "ticks_per_host_s": 115.74348541513969,
+          "system": 11191,
+          "softirq": 1161,
+          "idle": 1,
+          "steal": 0
+        },
+        "cpu0": {
+          "ticks": 7014,
+          "ticks_per_host_s": 58.13698128772485,
+          "system": 6083,
+          "softirq": 140,
+          "idle": 0,
+          "steal": 0
+        },
+        "cpu1": {
+          "ticks": 6951,
+          "ticks_per_host_s": 57.61479283304469,
+          "system": 5108,
+          "softirq": 1022,
+          "idle": 0,
+          "steal": 0
+        }
+      },
+      "cpu1_softirq_share": 0.8795180722891566
+    }
+  }
+]
