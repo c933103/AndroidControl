@@ -1,4 +1,4 @@
-name: Same host and identical APK HVF paired scheduler contrast
+name: HVF paired encoder caller scheduler diagnostic
 'on':
   push:
     branches: [diagnostic/recorder32-hvf-guest-trace-20261223]
@@ -38,6 +38,118 @@ jobs:
           test "$(git hash-object manager/src/androidTest/java/org/androidcontrol/app/regression/RecorderMediaChecks.kt)" = 3cf4e08f205cae09733bc597baf1dd7fb3e76f40
           test "$(git hash-object manager/build.gradle)" = 4a80038676bc2bb5d131c322b3bb9e8e2ed7b54e
           git diff --exit-code
+      - name: Apply bounded test-only encoder scheduler instrumentation
+        shell: bash
+        run: |
+          set -euo pipefail
+          testfile=manager/src/androidTest/java/org/androidcontrol/app/regression/RecorderMediaChecks.kt
+          cat > "$RUNNER_TEMP/encoder-scheduler.patch" <<'PATCH'
+          --- a/manager/src/androidTest/java/org/androidcontrol/app/regression/RecorderMediaChecks.kt
+          +++ b/manager/src/androidTest/java/org/androidcontrol/app/regression/RecorderMediaChecks.kt
+          @@ -88,7 +88,7 @@
+                   evidenceFile = File(directory, "report.json")
+                   checkpoint("run-start")
+                   val cases = JSONArray()
+          -        report.put("cases", cases)
+          +        report.put("cases", cases).put("encoderObservations", JSONArray())
+                   try {
+                       for (codec in listOf(ScrcpyAudioCodec.AAC, ScrcpyAudioCodec.OPUS)) {
+                           val encoded = encode(codec)
+          @@ -164,6 +164,30 @@
+                   val packets = mutableListOf<Packet>()
+                   val progress = RecorderEncodeProgress()
+                   var primaryFailure: Throwable? = null
+          +        val callerTid = android.os.Process.myTid()
+          +        var callerStart: LongArray? = null
+          +        var loopStartNs = -1L
+          +        var capturedScheduler = false
+          +        // Only two bounded reads of this synthetic caller thread. Do not
+          +        // sample every buffer operation or alter the media watchdog.
+          +        fun captureScheduler() {
+          +            if (capturedScheduler) return
+          +            capturedScheduler = true
+          +            if (loopStartNs < 0) return
+          +            runCatching {
+          +                val callerEnd = callerSchedstat(callerTid)
+          +                val endNs = SystemClock.elapsedRealtimeNanos()
+          +                progress.scheduler(callerStart, callerEnd, callerTid, endNs - loopStartNs)
+          +            }
+          +        }
+          +        fun retainEncoderResult(outcome: String) {
+          +            captureScheduler()
+          +            progress.snapshot { snapshot ->
+          +                val entry = JSONObject(snapshot).put("codec", identity).put("outcome", outcome)
+          +                evidence.getJSONArray("encoderObservations").put(entry)
+          +                if (outcome == "failure") evidence.put("encoderFailure", entry)
+          +            }
+          +        }
+                   try {
+                       val format = MediaFormat.createAudioFormat(codec.mimeType, RATE, CHANNELS).apply {
+                           setInteger(MediaFormat.KEY_BIT_RATE, codec.defaultBitRate)
+          @@ -178,6 +202,8 @@
+                       var supplied = 0
+                       var inputEnded = false
+                       var outputEnded = false
+          +            loopStartNs = SystemClock.elapsedRealtimeNanos()
+          +            callerStart = callerSchedstat(callerTid)
+                       val deadline = SystemClock.elapsedRealtime() + TIMEOUT_MS
+                       val info = MediaCodec.BufferInfo()
+                       while (!outputEnded) {
+          @@ -240,19 +266,19 @@
+                               }
+                           }
+                       }
+          +            captureScheduler()
+                       check(packets.firstOrNull()?.config == true) { "Encoder did not emit initial CSD: $name" }
+                       check(packets.filter { !it.config }.all { it.pts >= 0 })
+                       val packetDigest = MessageDigest.getInstance("SHA-256")
+                       packets.forEach { packetDigest.update(it.bytes) }
+                       val payloadHash = packetDigest.digest().joinToString("") { "%02x".format(it) }
+          +            retainEncoderResult("success")
+                       checkpoint("encoder-output", "$identity packets=${packets.size} payloadSha256=$payloadHash")
+                       return Encoded(name, packets)
+                   } catch (failure: Throwable) {
+                       primaryFailure = failure
+          -            progress.onFailure { snapshot ->
+          -                evidence.put("encoderFailure", JSONObject(snapshot).put("codec", identity))
+          -                checkpoint("encoder-failure-progress", identity)
+          -            }
+          +            retainEncoderResult("failure")
+          +            runCatching { checkpoint("encoder-failure-progress", identity) }
+                       throw failure
+                   } finally {
+                       finishRecorderEncoder(primaryFailure) {
+          @@ -735,9 +761,20 @@
+                   }
+                   if (eos) outputEos = true
+               }
+          -    fun onFailure(publish: (Map<String, Any>) -> Unit) {
+          +    private var callerScheduler: Map<String, Any> = mapOf("status" to "not-started")
+          +    fun scheduler(start: LongArray?, end: LongArray?, tid: Int, windowWallNs: Long) {
+          +        callerScheduler = if (start == null || end == null || start.size != 3 || end.size != 3 ||
+          +            windowWallNs < 0 || start.indices.any { start[it] < 0 || end[it] < start[it] }) {
+          +            mapOf("status" to "unavailable", "callerTid" to tid)
+          +        } else mapOf("status" to "observed", "callerTid" to tid,
+          +            "cpuNs" to end[0] - start[0], "runqueueWaitNs" to end[1] - start[1],
+          +            "timeslices" to end[2] - start[2], "windowWallNs" to windowWallNs)
+          +    }
+          +    fun onFailure(publish: (Map<String, Any>) -> Unit) = snapshot(publish)
+          +    fun snapshot(publish: (Map<String, Any>) -> Unit) {
+                   runCatching {
+                       publish(mapOf(
+          +                "callerScheduler" to callerScheduler,
+                           "queuedInputs" to queuedInputs, "queuedFrames" to queuedFrames, "inputEos" to inputEos,
+                           "outputBuffers" to outputBuffers, "configPackets" to configPackets, "mediaPackets" to mediaPackets,
+                           "encodedBytes" to encodedBytes, "outputEos" to outputEos,
+          PATCH
+          git apply --check "$RUNNER_TEMP/encoder-scheduler.patch"
+          git apply "$RUNNER_TEMP/encoder-scheduler.patch"
+          test "$(git hash-object "$testfile")" = 157a6589751a1689c1ad67bdb63f5a7cc5d0d2f4
+          test "$(git diff --name-only)" = "$testfile"
+          mkdir -p pair
+          printf '%s\n' 'diagnostic-only; original watchdog and 11 checks unchanged' 'base test blob 3cf4e08f205cae09733bc597baf1dd7fb3e76f40' 'diagnostic test blob 157a6589751a1689c1ad67bdb63f5a7cc5d0d2f4 ' > pair/diagnostic-source.txt
+          test "$(git hash-object tests/run-recorder-media-checks.sh)" = 8888841513400959c98a63a84ccb01b49ee7058b
+          test "$(git hash-object manager/build.gradle)" = 4a80038676bc2bb5d131c322b3bb9e8e2ed7b54e
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -152,7 +264,7 @@ jobs:
           for e in json.loads(Path('pair/apk-identity.json').read_text()).values():
               b=Path(e['path']).read_bytes();assert len(b)==e['bytes'] and hashlib.sha256(b).hexdigest()==e['sha256']
           PY
-          cp pair/apk-identity.json pair/integration-source.txt recorder-media-results/
+          cp pair/apk-identity.json pair/integration-source.txt pair/diagnostic-source.txt recorder-media-results/
           expected=0; [[ "$cores" = 2 ]] && expected=0-1
           adb shell cat /sys/devices/system/cpu/online /sys/devices/system/cpu/present /sys/devices/system/cpu/possible > recorder-media-results/guest-cpu-topology.txt
           for key in online present possible;do test "$(adb shell cat "/sys/devices/system/cpu/$key" | tr -d '\r')" = "$expected";done
@@ -171,7 +283,7 @@ jobs:
           exit "$status"
           RUN
           bash -n "$RUNNER_TEMP/pair-test.sh"
-      - name: Run first actual CPU topology with original installed checks
+      - name: Run first actual CPU topology with diagnostic test APK
         id: arm1
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -205,7 +317,7 @@ jobs:
           mv recorder-media-results pair/cpu-${{ matrix.first }}
           mkdir recorder-media-results
           printf '%s\n' '${{ steps.arm1.outcome }}' > pair/cpu-${{ matrix.first }}/action-outcome.txt
-      - name: Run second actual CPU topology with same APK and original checks
+      - name: Run second actual CPU topology with same diagnostic APK
         id: arm2
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -231,7 +343,7 @@ jobs:
             -no-boot-anim -camera-back none -camera-front none
             -qemu -smp cores=${{ matrix.second }}
           script: bash "$RUNNER_TEMP/pair-test.sh" ${{ matrix.second }}
-      - name: Retain second arm and require real original success for both
+      - name: Retain both diagnostic results and require actual check success
         if: always()
         shell: bash
         run: |
@@ -241,9 +353,19 @@ jobs:
           test '${{ steps.arm1.outcome }}' = success
           test '${{ steps.arm2.outcome }}' = success
           for n in 1 2; do test "$(cat pair/cpu-$n/original-exit.txt)" = 0; done
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          for n in (1, 2):
+              report=json.loads(Path(f'pair/cpu-{n}/report.json').read_text())
+              observations=report.get('encoderObservations', [])
+              assert len(observations)==2 and all(row['outcome']=='success' for row in observations)
+              assert {row['codec'].split()[-1] for row in observations}=={'audio/mp4a-latm','audio/opus'}
+              assert all(row['callerScheduler']['status'] in ('observed','unavailable') for row in observations)
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: recorder-matched-apk-first-${{ matrix.first }}-${{ github.sha }}
+          name: recorder-encoder-scheduler-first-${{ matrix.first }}-${{ github.sha }}
           path: pair/
           if-no-files-found: error

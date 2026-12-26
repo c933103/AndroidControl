@@ -1,0 +1,97 @@
+--- a/manager/src/androidTest/java/org/androidcontrol/app/regression/RecorderMediaChecks.kt
++++ b/manager/src/androidTest/java/org/androidcontrol/app/regression/RecorderMediaChecks.kt
+@@ -88,7 +88,7 @@
+         evidenceFile = File(directory, "report.json")
+         checkpoint("run-start")
+         val cases = JSONArray()
+-        report.put("cases", cases)
++        report.put("cases", cases).put("encoderObservations", JSONArray())
+         try {
+             for (codec in listOf(ScrcpyAudioCodec.AAC, ScrcpyAudioCodec.OPUS)) {
+                 val encoded = encode(codec)
+@@ -164,6 +164,30 @@
+         val packets = mutableListOf<Packet>()
+         val progress = RecorderEncodeProgress()
+         var primaryFailure: Throwable? = null
++        val callerTid = android.os.Process.myTid()
++        var callerStart: LongArray? = null
++        var loopStartNs = -1L
++        var capturedScheduler = false
++        // Only two bounded reads of this synthetic caller thread. Do not
++        // sample every buffer operation or alter the media watchdog.
++        fun captureScheduler() {
++            if (capturedScheduler) return
++            capturedScheduler = true
++            if (loopStartNs < 0) return
++            runCatching {
++                val callerEnd = callerSchedstat(callerTid)
++                val endNs = SystemClock.elapsedRealtimeNanos()
++                progress.scheduler(callerStart, callerEnd, callerTid, endNs - loopStartNs)
++            }
++        }
++        fun retainEncoderResult(outcome: String) {
++            captureScheduler()
++            progress.snapshot { snapshot ->
++                val entry = JSONObject(snapshot).put("codec", identity).put("outcome", outcome)
++                evidence.getJSONArray("encoderObservations").put(entry)
++                if (outcome == "failure") evidence.put("encoderFailure", entry)
++            }
++        }
+         try {
+             val format = MediaFormat.createAudioFormat(codec.mimeType, RATE, CHANNELS).apply {
+                 setInteger(MediaFormat.KEY_BIT_RATE, codec.defaultBitRate)
+@@ -178,6 +202,8 @@
+             var supplied = 0
+             var inputEnded = false
+             var outputEnded = false
++            loopStartNs = SystemClock.elapsedRealtimeNanos()
++            callerStart = callerSchedstat(callerTid)
+             val deadline = SystemClock.elapsedRealtime() + TIMEOUT_MS
+             val info = MediaCodec.BufferInfo()
+             while (!outputEnded) {
+@@ -240,19 +266,19 @@
+                     }
+                 }
+             }
++            captureScheduler()
+             check(packets.firstOrNull()?.config == true) { "Encoder did not emit initial CSD: $name" }
+             check(packets.filter { !it.config }.all { it.pts >= 0 })
+             val packetDigest = MessageDigest.getInstance("SHA-256")
+             packets.forEach { packetDigest.update(it.bytes) }
+             val payloadHash = packetDigest.digest().joinToString("") { "%02x".format(it) }
++            retainEncoderResult("success")
+             checkpoint("encoder-output", "$identity packets=${packets.size} payloadSha256=$payloadHash")
+             return Encoded(name, packets)
+         } catch (failure: Throwable) {
+             primaryFailure = failure
+-            progress.onFailure { snapshot ->
+-                evidence.put("encoderFailure", JSONObject(snapshot).put("codec", identity))
+-                checkpoint("encoder-failure-progress", identity)
+-            }
++            retainEncoderResult("failure")
++            runCatching { checkpoint("encoder-failure-progress", identity) }
+             throw failure
+         } finally {
+             finishRecorderEncoder(primaryFailure) {
+@@ -735,9 +761,20 @@
+         }
+         if (eos) outputEos = true
+     }
+-    fun onFailure(publish: (Map<String, Any>) -> Unit) {
++    private var callerScheduler: Map<String, Any> = mapOf("status" to "not-started")
++    fun scheduler(start: LongArray?, end: LongArray?, tid: Int, windowWallNs: Long) {
++        callerScheduler = if (start == null || end == null || start.size != 3 || end.size != 3 ||
++            windowWallNs < 0 || start.indices.any { start[it] < 0 || end[it] < start[it] }) {
++            mapOf("status" to "unavailable", "callerTid" to tid)
++        } else mapOf("status" to "observed", "callerTid" to tid,
++            "cpuNs" to end[0] - start[0], "runqueueWaitNs" to end[1] - start[1],
++            "timeslices" to end[2] - start[2], "windowWallNs" to windowWallNs)
++    }
++    fun onFailure(publish: (Map<String, Any>) -> Unit) = snapshot(publish)
++    fun snapshot(publish: (Map<String, Any>) -> Unit) {
+         runCatching {
+             publish(mapOf(
++                "callerScheduler" to callerScheduler,
+                 "queuedInputs" to queuedInputs, "queuedFrames" to queuedFrames, "inputEos" to inputEos,
+                 "outputBuffers" to outputBuffers, "configPackets" to configPackets, "mediaPackets" to mediaPackets,
+                 "encodedBytes" to encodedBytes, "outputEos" to outputEos,
