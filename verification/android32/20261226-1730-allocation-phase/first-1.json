@@ -1,0 +1,108 @@
+{
+  "logBoundBytes": 4194304,
+  "nativeMarkers": 22,
+  "nonce": "6c75b8c7d00c49c28cbfe1b0b58eeed2",
+  "pid": 3962,
+  "schema": 1,
+  "scope": "synthetic decoder allocation stages; not a scheduler trace",
+  "timeoutMultiplier": {
+    "status": "not-recorded"
+  },
+  "windows": [
+    {
+      "callerScheduler": {
+        "callerTid": 4009,
+        "cpuNs": 36777000,
+        "runqueueWaitNs": 165040000,
+        "status": "observed",
+        "timeslices": 21,
+        "windowWallNs": 4976819000
+      },
+      "case": "aac-roundtrip-1",
+      "codec": "c2.android.aac.decoder",
+      "configureReturned": true,
+      "createReturned": true,
+      "createWallNs": 3161201000,
+      "matches": 0,
+      "queuedInputs": 46,
+      "startReturned": true,
+      "status": "allocation-marker-missing-or-ambiguous"
+    },
+    {
+      "allocateMs": 903183,
+      "allocateToCreatedMs": 948,
+      "allocationTid": 4432,
+      "callerScheduler": {
+        "callerTid": 4009,
+        "cpuNs": 77443000,
+        "runqueueWaitNs": 351082000,
+        "status": "observed",
+        "timeslices": 26,
+        "windowWallNs": 3270966000
+      },
+      "case": "aac-roundtrip-2",
+      "codec": "c2.android.aac.decoder",
+      "configureReturned": true,
+      "createReturned": true,
+      "createWallNs": 2495080000,
+      "created": 904131,
+      "mediaTypeToFirstQueryMs": 1163,
+      "media_type": 904133,
+      "query": 905296,
+      "queuedInputs": 46,
+      "startReturned": true,
+      "status": "observed"
+    },
+    {
+      "allocateMs": 943865,
+      "allocateToCreatedMs": 473,
+      "allocationTid": 4718,
+      "callerScheduler": {
+        "callerTid": 4009,
+        "cpuNs": 121097000,
+        "runqueueWaitNs": 554502000,
+        "status": "observed",
+        "timeslices": 29,
+        "windowWallNs": 3199835000
+      },
+      "case": "opus-roundtrip-1",
+      "codec": "c2.android.opus.decoder",
+      "configureReturned": true,
+      "createReturned": true,
+      "createWallNs": 1199276000,
+      "created": 944338,
+      "mediaTypeToFirstQueryMs": 14,
+      "media_type": 944339,
+      "query": 944353,
+      "queuedInputs": 51,
+      "startReturned": true,
+      "status": "observed"
+    },
+    {
+      "allocateMs": 966268,
+      "allocateToCreatedMs": 1502,
+      "allocationTid": 4876,
+      "callerScheduler": {
+        "callerTid": 4009,
+        "cpuNs": 71904000,
+        "runqueueWaitNs": 465684000,
+        "status": "observed",
+        "timeslices": 26,
+        "windowWallNs": 4697190000
+      },
+      "case": "failure",
+      "codec": "c2.android.opus.decoder",
+      "configureReturned": false,
+      "createReturned": true,
+      "createWallNs": 4590157000,
+      "created": 967770,
+      "mediaTypeToFirstQueryMs": 2019,
+      "media_type": 968055,
+      "query": 970074,
+      "queuedInputs": 0,
+      "startReturned": false,
+      "status": "observed",
+      "watchdog": 969592
+    }
+  ]
+}

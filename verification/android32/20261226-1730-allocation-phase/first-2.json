@@ -1,0 +1,39 @@
+{
+  "logBoundBytes": 4194304,
+  "nativeMarkers": 11,
+  "nonce": "19f893b4d7ee41b98de7ed10b654a56e",
+  "pid": 5163,
+  "schema": 1,
+  "scope": "synthetic decoder allocation stages; not a scheduler trace",
+  "timeoutMultiplier": {
+    "status": "not-recorded"
+  },
+  "windows": [
+    {
+      "allocateMs": 1002291,
+      "allocateToCreatedMs": 1190,
+      "allocationTid": 5632,
+      "callerScheduler": {
+        "callerTid": 5360,
+        "cpuNs": 19012000,
+        "runqueueWaitNs": 422615000,
+        "status": "observed",
+        "timeslices": 17,
+        "windowWallNs": 9370995000
+      },
+      "case": "failure",
+      "codec": "c2.android.aac.decoder",
+      "configureReturned": false,
+      "createReturned": true,
+      "createWallNs": 9166427000,
+      "created": 1003481,
+      "mediaTypeToFirstQueryMs": 6823,
+      "media_type": 1003778,
+      "query": 1010601,
+      "queuedInputs": 0,
+      "startReturned": false,
+      "status": "observed",
+      "watchdog": 1005605
+    }
+  ]
+}
