@@ -1,0 +1,13 @@
+PASS no unrelated pid or package
+PASS capture timestamp preserved not free header
+PASS multiple matching snapshots remain separate
+PASS unparseable timestamp omitted
+PASS incomplete dump explicitly marked
+PASS mismatched end explicitly incomplete
+PASS target pid reused by different package isolated
+PASS conflicting command lines reject block
+PASS exact instrumentation thread retained
+PASS caps target snapshots and exposes overflow
+PASS never exports arbitrary header or non-target stack
+PASS size fence
+PASS empty snapshots can retain capture timestamp

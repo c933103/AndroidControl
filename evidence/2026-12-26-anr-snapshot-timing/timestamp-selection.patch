@@ -1,0 +1,84 @@
+--- a/manager/src/androidTest/java/org/androidcontrol/app/regression/RecorderAnrThreads.kt
++++ b/manager/src/androidTest/java/org/androidcontrol/app/regression/RecorderAnrThreads.kt
+@@ -37,4 +37,52 @@
+         }
+         return result
+     }
++
++    /** Timestamp belongs to a dump, not the later process-death record.
++     * Accept only a bounded ISO-shaped time field; never retain other headers.
++     */
++    data class Snapshot(val capturedAt: String?, val complete: Boolean, val threads: List<String>)
++    data class Selection(val snapshots: List<Snapshot>, val overflow: Boolean)
++    private val header = Regex("""----- pid ([1-9][0-9]{0,9}) at (.{1,80}) -----""")
++    private val captureTime = Regex("""[0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,9})?(?: ?(?:[+-][0-9]{2}:?[0-9]{2}|Z))?""")
++    private const val MAX_SNAPSHOTS = 4
++    fun selectSnapshots(trace: String, pid: Int): Selection {
++        require(pid > 0 && trace.toByteArray(Charsets.UTF_8).size <= MAX_BYTES)
++        val snapshots = mutableListOf<Snapshot>()
++        var overflow = false
++        var block: MutableList<String>? = null
++        var capturedAt: String? = null
++        var packageSeen = false
++        var conflictingPackage = false
++        fun closeBlock(complete: Boolean) {
++            val previous = block
++            if (previous != null && packageSeen && !conflictingPackage) {
++                if (snapshots.size < MAX_SNAPSHOTS) {
++                    // select() keeps its original exact process/thread allowlist.
++                    snapshots.add(Snapshot(capturedAt, complete, select(previous.joinToString("\n"), pid)))
++                } else overflow = true
++            }
++            block = null; capturedAt = null; packageSeen = false; conflictingPackage = false
++        }
++        for (line in trace.lineSequence()) {
++            if (line.startsWith("----- pid ")) {
++                closeBlock(false)
++                val parsed = header.matchEntire(line)
++                if (parsed != null && parsed.groupValues[1].toIntOrNull() == pid) {
++                    capturedAt = parsed.groupValues[2].takeIf { captureTime.matches(it) }
++                    block = mutableListOf(line)
++                }
++            } else if (line.startsWith("----- end ")) {
++                closeBlock(line == "----- end $pid -----")
++            } else if (block != null) {
++                if (line.startsWith("Cmd line: ")) {
++                    if (line == "Cmd line: $PACKAGE" && !packageSeen) packageSeen = true
++                    else conflictingPackage = true
++                }
++                block?.add(line)
++            }
++        }
++        closeBlock(false)
++        return Selection(snapshots, overflow)
++    }
+ }
+--- a/manager/src/androidTest/java/org/androidcontrol/app/regression/RecorderAnrTrace.kt
++++ b/manager/src/androidTest/java/org/androidcontrol/app/regression/RecorderAnrTrace.kt
+@@ -42,9 +42,23 @@
+                     }
+                     bytes.toString("UTF-8")
+                 }
+-                val threads = trace?.let { RecorderAnrThreads.select(it, pid) }.orEmpty()
+-                report.put("result", if (threads.isEmpty()) "target-threads-unavailable" else "matched")
+-                    .put("threads", JSONArray(threads))
++                val selection = trace?.let { RecorderAnrThreads.selectSnapshots(it, pid) }
++                val snapshots = selection?.snapshots.orEmpty()
++                val single = snapshots.singleOrNull()?.takeUnless { selection?.overflow == true }
++                val threads = single?.threads.orEmpty()
++                val result = when {
++                    selection?.overflow == true || snapshots.size > 1 -> "multiple-target-snapshots"
++                    threads.isEmpty() -> "target-threads-unavailable"
++                    else -> "matched"
++                }
++                report.put("result", result).put("threads", JSONArray(threads))
++                    .put("snapshotOverflow", selection?.overflow == true)
++                    .put("snapshots", JSONArray().apply {
++                        for (snapshot in snapshots) put(JSONObject()
++                            .put("capturedAt", snapshot.capturedAt ?: JSONObject.NULL)
++                            .put("complete", snapshot.complete)
++                            .put("threads", JSONArray(snapshot.threads)))
++                    })
+             }
+         } catch (_: Exception) {
+             report.put("result", "diagnostic-unavailable")

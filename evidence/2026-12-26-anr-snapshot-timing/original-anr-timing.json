@@ -1,0 +1,137 @@
+[
+  {
+    "arm": "first-1/cpu-1",
+    "pid": 3966,
+    "createdWallMs": 1798323355094,
+    "exitTimestampMs": 1798323382318,
+    "exitMinusCreatedMs": 27224,
+    "traceTimestampPreserved": false,
+    "mainHeader": "\"main\" prio=5 tid=1 Runnable",
+    "mainSchedRuntimeNs": 1920515000,
+    "mainRunqueueWaitNs": 26458466000,
+    "mainTimeslices": 287,
+    "mainStackRelevant": [
+      "  at android.os.BaseBundle.putLong(BaseBundle.java:882)",
+      "  at org.androidcontrol.app.regression.RecorderMediaInstrumentation.onCreate(RecorderMediaInstrumentation.kt:29)"
+    ],
+    "lifecycle": [
+      {
+        "event": "run-start",
+        "elapsedMs": 1199343,
+        "details": ""
+      },
+      {
+        "event": "encoder-create-request",
+        "elapsedMs": 1199791,
+        "details": "audio/mp4a-latm"
+      }
+    ],
+    "appCodecMarkers": [
+      "  1201.076  3966  4139 D CCodec  : allocate(c2.android.aac.encoder)",
+      "  1202.488  3966  4139 I CCodec  : Created component [c2.android.aac.encoder]",
+      "  1207.012  3966  4147 W CCodec  : [c2.android.aac.encoder] previous call to allocate exceeded timeout",
+      "  1213.497  3966  4139 D CCodecConfig: read media type: audio/mp4a-latm"
+    ]
+  },
+  {
+    "arm": "first-2/cpu-2",
+    "pid": 5127,
+    "createdWallMs": 1798318937528,
+    "exitTimestampMs": 1798318962552,
+    "exitMinusCreatedMs": 25024,
+    "traceTimestampPreserved": false,
+    "mainHeader": "\"main\" prio=5 tid=1 Native",
+    "mainSchedRuntimeNs": 1305771000,
+    "mainRunqueueWaitNs": 14252750000,
+    "mainTimeslices": 431,
+    "mainStackRelevant": [
+      "  native: #04 pc 0006e5c4  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.MessageQueue.next+388)",
+      "  at android.os.MessageQueue.next(MessageQueue.java:346)"
+    ],
+    "lifecycle": [
+      {
+        "event": "run-start",
+        "elapsedMs": 695277,
+        "details": ""
+      },
+      {
+        "event": "encoder-create-request",
+        "elapsedMs": 695717,
+        "details": "audio/mp4a-latm"
+      },
+      {
+        "event": "encoder-created",
+        "elapsedMs": 697541,
+        "details": "c2.android.aac.encoder/214201957 audio/mp4a-latm"
+      },
+      {
+        "event": "encoder-configure-request",
+        "elapsedMs": 697588,
+        "details": "c2.android.aac.encoder/214201957 audio/mp4a-latm"
+      },
+      {
+        "event": "encoder-configured",
+        "elapsedMs": 698772,
+        "details": "c2.android.aac.encoder/214201957 audio/mp4a-latm"
+      },
+      {
+        "event": "encoder-started",
+        "elapsedMs": 699840,
+        "details": "c2.android.aac.encoder/214201957 audio/mp4a-latm"
+      },
+      {
+        "event": "encoder-output",
+        "elapsedMs": 707394,
+        "details": "c2.android.aac.encoder/214201957 audio/mp4a-latm packets=47 payloadSha256=da3ebc3c868fe60351e8e0a9950135c69077a2a12c3984d111bcff3ed9b13057"
+      },
+      {
+        "event": "encoder-stop-request",
+        "elapsedMs": 707429,
+        "details": "c2.android.aac.encoder/214201957 audio/mp4a-latm"
+      },
+      {
+        "event": "encoder-release-request",
+        "elapsedMs": 707567,
+        "details": "c2.android.aac.encoder/214201957 audio/mp4a-latm"
+      },
+      {
+        "event": "encoder-released",
+        "elapsedMs": 707594,
+        "details": "c2.android.aac.encoder/214201957 audio/mp4a-latm"
+      },
+      {
+        "event": "decode-file",
+        "elapsedMs": 711275,
+        "details": "aac-1.m4a mime=audio/mp4a-latm bytes=7158 sha256=890d20454820c149b64144b10b7bec1fa091e0ba5d2aab1301118d78b945ab6e"
+      },
+      {
+        "event": "decoder-create-request",
+        "elapsedMs": 711432,
+        "details": "aac-1.m4a audio/mp4a-latm"
+      },
+      {
+        "event": "decoder-created",
+        "elapsedMs": 712504,
+        "details": "c2.android.aac.decoder/34728886 audio/mp4a-latm aac-1.m4a"
+      },
+      {
+        "event": "decoder-configure-request",
+        "elapsedMs": 712717,
+        "details": "c2.android.aac.decoder/34728886 audio/mp4a-latm aac-1.m4a"
+      },
+      {
+        "event": "decoder-configured",
+        "elapsedMs": 712780,
+        "details": "c2.android.aac.decoder/34728886 audio/mp4a-latm aac-1.m4a"
+      }
+    ],
+    "appCodecMarkers": [
+      "   696.234  5127  5252 D CCodec  : allocate(c2.android.aac.encoder)",
+      "   697.450  5127  5252 I CCodec  : Created component [c2.android.aac.encoder]",
+      "   697.452  5127  5252 D CCodecConfig: read media type: audio/mp4a-latm",
+      "   711.627  5127  5373 D CCodec  : allocate(c2.android.aac.decoder)",
+      "   712.096  5127  5373 I CCodec  : Created component [c2.android.aac.decoder]",
+      "   712.107  5127  5373 D CCodecConfig: read media type: audio/mp4a-latm"
+    ]
+  }
+]
