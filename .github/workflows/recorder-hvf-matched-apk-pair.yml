@@ -1,4 +1,4 @@
-name: HVF paired allocation phase diagnostic
+name: HVF paired allocation and isolated scheduler Binder replay
 'on':
   push:
     branches: [diagnostic/recorder32-hvf-guest-trace-20261223]
@@ -389,6 +389,277 @@ jobs:
 
           if __name__=='__main__':collect()
           PY
+          cat > "$RUNNER_TEMP/recorder-guest-trace.py" <<'GUESTTRACE'
+          #!/usr/bin/env python3
+          """Bounded scheduler/Binder trace on the qualified disposable guest only.
+
+          The exact existing instrumentation command is called once. The trace cannot
+          convert its failure to a pass. No adb root, property change, or user device.
+          """
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          import sys
+          import time
+          import uuid
+          import hashlib
+
+          BRANCH='refs/heads/diagnostic/recorder32-hvf-guest-trace-20261223'
+          CONFIG = b'''
+          buffers { size_kb: 32768 fill_policy: RING_BUFFER }
+          buffers { size_kb: 4096 fill_policy: RING_BUFFER }
+          data_sources { config {
+            name: "linux.ftrace"
+            target_buffer: 0
+            ftrace_config {
+              compact_sched { enabled: true }
+              ftrace_events: "sched/sched_switch"
+              ftrace_events: "sched/sched_waking"
+              ftrace_events: "sched/sched_process_exit"
+              ftrace_events: "sched/sched_process_free"
+              ftrace_events: "task/task_newtask"
+              ftrace_events: "task/task_rename"
+              ftrace_events: "binder/binder_transaction"
+              ftrace_events: "binder/binder_transaction_received"
+            }
+          } }
+          data_sources { config {
+            name: "linux.process_stats"
+            target_buffer: 1
+            process_stats_config { scan_all_processes_on_start: true }
+          } }
+          duration_ms: 390000
+          write_into_file: true
+          file_write_period_ms: 5000
+          flush_period_ms: 10000
+          max_file_size_bytes: 67108864
+          '''
+          def adb(*args, timeout=10, stdin=None, check=True):
+              return subprocess.run(['adb',*args],input=stdin,capture_output=True,timeout=timeout,check=check)
+
+          def get_pid(output):
+              if not re.fullmatch(rb'\s*[1-9][0-9]{0,8}\s*',output):
+                  raise ValueError('unexpected Perfetto daemon PID response')
+              return int(output.strip())
+
+          def process_state(pid, remote):
+              q=f'/proc/{pid}'
+              p=adb('shell',f"if [ ! -d {q} ]; then printf RECORDER_TRACE_ABSENT; "
+                    f"elif [ -r {q}/cmdline ]; then cat {q}/cmdline; "
+                    "else printf RECORDER_TRACE_UNREADABLE; fi",check=False)
+              if p.returncode!=0:return 'unknown'
+              if p.stdout.strip()==b'RECORDER_TRACE_ABSENT':return 'absent'
+              args=p.stdout.strip(b'\r\n').split(b'\0')
+              return 'owned' if args and args[0].endswith(b'perfetto') and remote.encode() in args else 'unknown' 
+
+          def safe_start(command):
+              if not (os.environ.get('GITHUB_REPOSITORY')=='c933103/AndroidControl' and
+                      os.environ.get('GITHUB_EVENT_NAME')=='push' and
+                      os.environ.get('GITHUB_REF')==BRANCH and
+                      os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted' and
+                      os.environ.get('RUNNER_OS')=='macOS'):
+                  raise ValueError('diagnostic requires the qualified disposable hosted branch')
+              if len(command)!=5 or command[:2]!=['python3','tests/recorder-command.py'] or command[2]!='org.androidcontrol.app' or command[3]!='integration' or not re.fullmatch(r'org\.androidcontrol\.app\.test/org\.androidcontrol\.app\.regression\.Recorder(?:Media|Control)Instrumentation',command[4]):
+                  raise ValueError('not original installed media command')
+              if adb('shell','getprop','ro.kernel.qemu').stdout.strip()!=b'1':
+                  raise ValueError('not emulator')
+
+          def run(command):
+              safe_start(command)
+              out=Path('recorder-media-results');out.mkdir(exist_ok=True)
+              remote='/data/misc/perfetto-traces/recorder32-'+uuid.uuid4().hex+'.pftrace'
+              local=out/'guest-scheduler-binder.pftrace'
+              if local.exists():raise ValueError('trace path already exists')
+              rec={'scope':'synthetic hosted guest; scheduler and Binder metadata only',
+                   'config_sha256':hashlib.sha256(CONFIG).hexdigest(),'host_start_monotonic_ns':None,
+                   'trace_started':False,'trace_stop_verified':False,'pull_verified':False,
+                   'original_command':command,'original_exit':None,'errors':[]}
+              (out/'guest-scheduler-binder.pbtxt').write_bytes(CONFIG)
+              pid=None
+              rc=2
+              try:
+                  try:
+                      rec['host_start_monotonic_ns']=time.monotonic_ns()
+                      p=adb('shell','perfetto','--background-wait','--txt','-c','-','-o',remote,timeout=40,stdin=CONFIG)
+                      pid=get_pid(p.stdout)
+                      rec['trace_started']=process_state(pid,remote)=='owned'
+                      if not rec['trace_started']:raise ValueError('trace daemon identity not verified')
+                      rec['daemon_pid']=pid
+                  except (ValueError,OSError,subprocess.SubprocessError) as e:
+                      rec['errors'].append('start:'+type(e).__name__)
+                  rec['original_start_mono_ns']=time.monotonic_ns()
+                  rc=subprocess.run(command).returncode
+                  rec['original_exit']=rc
+                  rec['original_end_mono_ns']=time.monotonic_ns()
+              finally:
+                  if pid is not None and rec['trace_started']:
+                      try:
+                          if process_state(pid,remote)=='owned':
+                              adb('shell','kill','-INT',str(pid))
+                              end=time.monotonic()+12
+                              while time.monotonic()<end:
+                                  if process_state(pid,remote)=='absent':
+                                      rec['trace_stop_verified']=True
+                                      break
+                                  time.sleep(.25)
+                          else:
+                              # Finished early (duration/size cap); do not qualify coverage.
+                              rec['errors'].append('daemon-ended-before-original-return')
+                          if rec['trace_stop_verified']:
+                              adb('pull',remote,str(local),timeout=35)
+                              size=local.stat().st_size
+                              if not 0<size<=67108864:raise ValueError('invalid trace byte length')
+                              rec['trace_bytes']=size
+                              rec['trace_sha256']=hashlib.sha256(local.read_bytes()).hexdigest()
+                              rec['pull_verified']=True
+                              adb('shell','rm',remote)
+                          else:rec['errors'].append('stop-not-verified')
+                      except (ValueError,OSError,subprocess.SubprocessError) as e:
+                          rec['errors'].append('stop/pull:'+type(e).__name__)
+                  rec['outcome']='capture-collected-not-yet-qualified' if rec['pull_verified'] else 'capture-incomplete'
+                  (out/'guest-scheduler-binder.json').write_text(json.dumps(rec,indent=2)+'\n')
+              return rc if rc else (0 if rec['pull_verified'] else 2)
+
+          if __name__=='__main__':
+              if sys.argv[1:]==['--self-test']:
+                  assert get_pid(b'123\n')==123
+                  for s in (b'',b'0',b'-1',b'1;2',b'1\n2',b'42 PID',b'1234567890'):
+                      try:get_pid(s)
+                      except ValueError:pass
+                      else:raise AssertionError('invalid PID accepted')
+                  print('Perfetto PID parser controls passed')
+              elif sys.argv[1:2]==['--']:sys.exit(run(sys.argv[2:]))
+              else:sys.exit(2)
+          GUESTTRACE
+          test "$(shasum -a 256 "$RUNNER_TEMP/recorder-guest-trace.py" | cut -d' ' -f1)" = a129486a756182736ef1529631d25046b614d9505f84a26990161712b5fb54a1
+          cat > "$RUNNER_TEMP/recorder-post-replay-trace.py" <<'POSTREPLAY'
+          #!/usr/bin/env python3
+          # Secondary synthetic trace: original checkout, APK, acceptance and artifacts
+          # are preserved. A replay is diagnostic only, never an acceptance substitute.
+          import hashlib,json,os,re,shutil,subprocess,sys,tempfile,time
+          from pathlib import Path
+
+          SCOPE={'GITHUB_REPOSITORY':'c933103/AndroidControl',
+           'GITHUB_REF':'refs/heads/diagnostic/recorder32-hvf-guest-trace-20261223',
+           'RUNNER_ENVIRONMENT':'github-hosted','GITHUB_EVENT_NAME':'push','RUNNER_OS':'macOS'}
+          COMMAND=['python3','tests/recorder-command.py','org.androidcontrol.app','integration',
+           'org.androidcontrol.app.test/org.androidcontrol.app.regression.RecorderMediaInstrumentation']
+          def bound_receipt(root):
+              command=json.loads((root/'media-command.json').read_text())
+              report=json.loads((root/'report.json').read_text())
+              assert command['cleanup']=='stopped-and-absent' and command['totalCeilingAdhered'] is True
+              assert isinstance(command['nonce'],str) and re.fullmatch('[a-f0-9]{32}',command['nonce'])
+              assert type(command['pid']) is int and command['pid']>0
+              assert report['runNonce']==command['nonce'] and report['pid']==command['pid']
+              return command,report
+          def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
+          def run(helper,root=Path('recorder-media-results')):
+              if any(os.environ.get(k)!=v for k,v in SCOPE.items()):raise ValueError('hosted diagnostic scope required')
+              if root.joinpath('post-replay-trace').exists():raise ValueError('replay already exists')
+              try: elapsed=time.time()-int((root/'emulator-launch-start.txt').read_text())
+              except (OSError,ValueError): elapsed=1e9
+              if not 0<=elapsed<=1500:
+                  (root/'post-replay-skipped.json').write_text(json.dumps({'reason':'insufficient remaining hosted arm budget'}))
+                  return
+              try:
+                  original,report=bound_receipt(root)
+                  original_exit=int((root/'original-exit.txt').read_text())
+              except (OSError,ValueError,KeyError,TypeError,AssertionError):
+                  (root/'post-replay-skipped.json').write_text(json.dumps({'reason':'original cleanup/identity not qualified'}))
+                  return
+              # Do not displace original receipts, even if the hosted action is killed.
+              # Re-run uses an isolated cwd with the original verified test scripts.
+              before={str(p.relative_to(root)):sha(p) for p in root.rglob('*') if p.is_file()}
+              work=Path(tempfile.mkdtemp(prefix='.recorder-replay-',dir=root.parent)).resolve()
+              (work/'tests').symlink_to(Path('tests').resolve(),target_is_directory=True)
+              replay_root=work/'recorder-media-results'
+              summary={'schema':1,'scope':'second run only; original result is authoritative',
+                       'originalNonce':original['nonce'],'originalExit':original_exit,'qualified':False}
+              try:
+                  replay_root.mkdir()
+                  try:
+                      replay=subprocess.run(['python3',str(helper.resolve()),'--',*COMMAND],timeout=450,cwd=work)
+                      summary['replayWrapperExit']=replay.returncode
+                      result=replay_root/'report.json'
+                      with result.open('wb') as out:
+                          read=subprocess.run(['adb','exec-out','run-as','org.androidcontrol.app','cat','cache/recorder-media/report.json'],stdout=out,stderr=subprocess.DEVNULL,timeout=15)
+                      if read.returncode!=0:raise ValueError('replay report unavailable')
+                      receipt,new=bound_receipt(replay_root)
+                      assert receipt['nonce']!=original['nonce']
+                      trace=json.loads((replay_root/'guest-scheduler-binder.json').read_text())
+                      raw=replay_root/'guest-scheduler-binder.pftrace'
+                      assert trace['trace_started'] and trace['trace_stop_verified'] and trace['pull_verified']
+                      assert trace['original_exit']==receipt['exitCode'] and trace['trace_sha256']==sha(raw)
+                      assert trace['trace_bytes']==raw.stat().st_size and 0<raw.stat().st_size<=67108864
+                      summary.update(qualified=True,replayNonce=receipt['nonce'],replayPid=receipt['pid'],replayExit=receipt['exitCode'],replayPassed=new.get('passed') is True,traceScope='capture present and nonce-bound; intervals/trace data loss still need offline qualification')
+                  except (OSError,ValueError,KeyError,TypeError,AssertionError,subprocess.SubprocessError) as exc:
+                      # Never treat a previous run's cached report as the replay.
+                      (replay_root/'report.json').unlink(missing_ok=True)
+                      summary['error']=type(exc).__name__
+                  (replay_root/'post-replay-result.json').write_text(json.dumps(summary,indent=2)+'\n')
+              finally:
+                  if replay_root.exists():replay_root.rename(root/'post-replay-trace')
+                  shutil.rmtree(work)
+                  assert all(sha(root/p)==digest for p,digest in before.items()),'original evidence modified by replay'
+          if __name__=='__main__':
+              if len(sys.argv)!=2:raise SystemExit(2)
+              run(Path(sys.argv[1]))
+          POSTREPLAY
+          test "$(shasum -a 256 "$RUNNER_TEMP/recorder-post-replay-trace.py" | cut -d' ' -f1)" = cb1bc52837d640dc2c38ab90ec51ee8255a73c4958d4ff19da872144b072a82a
+          cat > "$RUNNER_TEMP/test-post-replay-trace.py" <<'POSTREPLAYTEST'
+          import importlib.util,json,os,pathlib,subprocess,tempfile,unittest,time
+          from unittest.mock import patch
+          p=pathlib.Path(__file__).with_name('recorder-post-replay-trace.py')
+          spec=importlib.util.spec_from_file_location('replay',p);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+          class Test(unittest.TestCase):
+           def scenario(self,kind,status=1):
+            with tempfile.TemporaryDirectory() as temp:
+             root=pathlib.Path(temp)/'recorder-media-results';root.mkdir()
+             old={'nonce':'a'*32,'pid':101,'cleanup':'stopped-and-absent','totalCeilingAdhered':True,'exitCode':status}
+             if kind=='badcleanup':old['cleanup']='unknown'
+             (root/'media-command.json').write_text(json.dumps(old))
+             (root/'report.json').write_text(json.dumps({'runNonce':'a'*32,'pid':101,'passed':status==0}))
+             (root/'original-exit.txt').write_text(str(status))
+             (root/'emulator-launch-start.txt').write_text(str(int(time.time())-(1600 if kind=='budget' else 1)))
+             saved={x.name:x.read_bytes() for x in root.iterdir()}
+             called=[]
+             def runner(argv,**kw):
+              called.append(argv)
+              if argv[0]=='python3':
+               if kind=='timeout':raise subprocess.TimeoutExpired(argv,450)
+               replay_root=pathlib.Path(kw['cwd'])/'recorder-media-results'
+               new={**old,'nonce':'b'*32,'pid':202,'exitCode':0}
+               (replay_root/'media-command.json').write_text(json.dumps(new))
+               trace=replay_root/'guest-scheduler-binder.pftrace';trace.write_bytes(b'fixture trace')
+               (replay_root/'guest-scheduler-binder.json').write_text(json.dumps({'trace_started':True,'trace_stop_verified':True,'pull_verified':True,'original_exit':0,'trace_sha256':m.sha(trace) if kind!='badtrace' else 'x','trace_bytes':trace.stat().st_size}))
+               return subprocess.CompletedProcess(argv,0)
+              assert argv[:3]==['adb','exec-out','run-as']
+              kw['stdout'].write(json.dumps({'runNonce':'a'*32 if kind=='stale' else 'b'*32,'pid':101 if kind=='stale' else 202,'passed':True}).encode())
+              return subprocess.CompletedProcess(argv,0)
+             with patch.dict(os.environ,m.SCOPE,clear=True),patch.object(m.subprocess,'run',runner):m.run(pathlib.Path('/fake/trace-helper.py'),root)
+             self.assertEqual(saved,{name:(root/name).read_bytes() for name in saved})
+             if kind in ('badcleanup','budget'):
+              self.assertFalse(called);self.assertTrue((root/'post-replay-skipped.json').exists());return
+             rec=json.loads((root/'post-replay-trace/post-replay-result.json').read_text())
+             self.assertEqual(rec['originalExit'],status)
+             self.assertEqual(rec['qualified'],kind=='valid')
+             if kind=='valid':self.assertEqual(rec['replayNonce'],'b'*32)
+             else:self.assertFalse((root/'post-replay-trace/report.json').exists())
+           def test_valid_original_failure(self):self.scenario('valid',1)
+           def test_valid_original_success(self):self.scenario('valid',0)
+           def test_timeout(self):self.scenario('timeout')
+           def test_stale_report(self):self.scenario('stale')
+           def test_digest_mismatch(self):self.scenario('badtrace')
+           def test_no_qualified_cleanup(self):self.scenario('badcleanup')
+           def test_insufficient_budget(self):self.scenario('budget')
+           def test_outside_scope(self):
+            with patch.dict(os.environ,{},clear=True),patch.object(m.subprocess,'run',side_effect=AssertionError('no external action')):self.assertRaises(ValueError,m.run,pathlib.Path('/fake'))
+          if __name__=='__main__':unittest.main()
+          POSTREPLAYTEST
+          test "$(shasum -a 256 "$RUNNER_TEMP/test-post-replay-trace.py" | cut -d' ' -f1)" = 8f840237a912abb91630b261e3e750bc6b4a00d53651cd2d39ed083e1a605a12
+          python3 "$RUNNER_TEMP/test-post-replay-trace.py"
           cat > "$RUNNER_TEMP/pair-test.sh" <<'RUN'
           set -euo pipefail
           cores="$1"
@@ -417,6 +688,11 @@ jobs:
           # After the original result, retain only numeric codec allocation stage
           # markers from the same synthetic PID. Never alter the media outcome.
           python3 "$RUNNER_TEMP/recorder-allocation-phases.py" recorder-media-results > recorder-media-results/allocation-phases.json || true
+          # Seal original sampler and result before a separate trace-only replay.
+          # Subsequent replay success or failure never changes the original gate.
+          kill "$sampler" 2>/dev/null || true; wait "$sampler" 2>/dev/null || true
+          trap - EXIT
+          python3 "$RUNNER_TEMP/recorder-post-replay-trace.py" "$RUNNER_TEMP/recorder-guest-trace.py" || true
           exit "$status"
           RUN
           bash -n "$RUNNER_TEMP/pair-test.sh"
@@ -439,6 +715,8 @@ jobs:
           enable-hw-keyboard: false
           emulator-boot-timeout: 1200
           pre-emulator-launch-script: |
+            mkdir -p recorder-media-results
+            date +%s > recorder-media-results/emulator-launch-start.txt
             python3 tests/check-recorder-acceleration.py 35
             sysctl hw.logicalcpu hw.logicalcpu_max hw.physicalcpu hw.physicalcpu_max > recorder-media-results/host-topology.txt
           emulator-options: >-
@@ -473,6 +751,8 @@ jobs:
           enable-hw-keyboard: false
           emulator-boot-timeout: 1200
           pre-emulator-launch-script: |
+            mkdir -p recorder-media-results
+            date +%s > recorder-media-results/emulator-launch-start.txt
             python3 tests/check-recorder-acceleration.py 35
             sysctl hw.logicalcpu hw.logicalcpu_max hw.physicalcpu hw.physicalcpu_max > recorder-media-results/host-topology.txt
           emulator-options: >-
@@ -503,6 +783,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: recorder-allocation-phases-first-${{ matrix.first }}-${{ github.sha }}
+          name: recorder-post-replay-trace-first-${{ matrix.first }}-${{ github.sha }}
           path: pair/
           if-no-files-found: error
