@@ -1,0 +1,18 @@
+--- a/tests/collect-recorder-anr.py
++++ b/tests/collect-recorder-anr.py
+@@ -43,11 +43,13 @@
+                                     capture_output=True, timeout=10, check=True)
+             if len(result.stdout) > 65536:
+                 raise ValueError('Bound exceeded')
+-            report = json.loads(result.stdout)
++            report = json.loads(result.stdout.decode('utf-8'))
+             if not (report.get('package') == PACKAGE and report.get('pid') == request['pid']
+                     and report.get('timestampMs') == request['timestamp']):
+                 raise ValueError('Unbound report')
+-            (ROOT / 'anr-threads.json').write_text(json.dumps(report, indent=2) + '\n')
++            # Retain the already validated wire bytes; JSON reserialization can
++            # expand non-ASCII stack lines beyond the collector's wire ceiling.
++            (ROOT / 'anr-threads.json').write_bytes(result.stdout)
+     except (ValueError, OSError, subprocess.SubprocessError):
+         receipt['result'] = 'diagnostic-unavailable'
+     (ROOT / 'anr-diagnostic.json').write_text(json.dumps(receipt, sort_keys=True) + '\n')

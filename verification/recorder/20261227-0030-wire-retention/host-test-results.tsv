@@ -1,0 +1,11 @@
+actual-legacy-lines-1-no-invented-time	3398	3397	3398	True
+actual-legacy-lines-2-no-invented-time	15280	15021	15280	True
+empty	320	321	320	True
+escaping	65007	54448	65007	True
+multibyte	64387	126788	64387	False
+multiple-long	63203	63204	63203	True
+overflow	63202	63203	63202	True
+partial	63204	63205	63204	True
+short	889	890	889	True
+single-long	64585	64586	64585	True
+two-thread-fair	59491	59492	59491	True
