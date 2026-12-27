@@ -1,0 +1,122 @@
+--- a/manager/src/androidTest/java/org/androidcontrol/app/regression/RecorderAnrTrace.kt
++++ b/manager/src/androidTest/java/org/androidcontrol/app/regression/RecorderAnrTrace.kt
+@@ -6,7 +6,6 @@
+ import android.app.ApplicationExitInfo
+ import android.content.Context
+ import android.os.Bundle
+-import org.json.JSONArray
+ import org.json.JSONObject
+ import java.io.ByteArrayOutputStream
+ import java.io.File
+@@ -15,6 +14,7 @@
+ object RecorderAnrTrace {
+     fun collect(context: Context, arguments: Bundle) {
+         val report = JSONObject().put("package", RecorderAnrThreads.PACKAGE)
++        var boundedOutput: String? = null
+         try {
+             check(context.packageName == RecorderAnrThreads.PACKAGE)
+             val pid = arguments.getString("anr_pid")!!.toInt()
+@@ -43,27 +43,12 @@
+                     bytes.toString("UTF-8")
+                 }
+                 val selection = trace?.let { RecorderAnrThreads.selectSnapshots(it, pid) }
+-                val snapshots = selection?.snapshots.orEmpty()
+-                val single = snapshots.singleOrNull()?.takeUnless { selection?.overflow == true }
+-                val threads = single?.threads.orEmpty()
+-                val result = when {
+-                    selection?.overflow == true || snapshots.size > 1 -> "multiple-target-snapshots"
+-                    threads.isEmpty() -> "target-threads-unavailable"
+-                    else -> "matched"
+-                }
+-                report.put("result", result).put("threads", JSONArray(threads))
+-                    .put("snapshotOverflow", selection?.overflow == true)
+-                    .put("snapshots", JSONArray().apply {
+-                        for (snapshot in snapshots) put(JSONObject()
+-                            .put("capturedAt", snapshot.capturedAt ?: JSONObject.NULL)
+-                            .put("complete", snapshot.complete)
+-                            .put("threads", JSONArray(snapshot.threads)))
+-                    })
++                boundedOutput = RecorderAnrReport.render(report, selection)
+             }
+         } catch (_: Exception) {
+             report.put("result", "diagnostic-unavailable")
+         }
+         val directory = File(context.cacheDir, "recorder-media").apply { mkdirs() }
+-        File(directory, "anr-threads.json").writeText(report.toString(2))
++        File(directory, "anr-threads.json").writeText(boundedOutput ?: report.toString(2))
+     }
+ }
+--- /dev/null
++++ b/manager/src/androidTest/java/org/androidcontrol/app/regression/RecorderAnrReport.kt
+@@ -0,0 +1,71 @@
++// SPDX-FileCopyrightText: 2026 AndroidControl contributors
++// SPDX-License-Identifier: Apache-2.0
++package org.androidcontrol.app.regression
++
++import org.json.JSONArray
++import org.json.JSONObject
++
++/** Preserve dump identity and chronology even when retained lines exceed the host's JSON limit. */
++object RecorderAnrReport {
++    const val MAX_REPORT_BYTES = 65536 // collect-recorder-anr.py's unchanged wire limit
++
++    fun render(base: JSONObject, selection: RecorderAnrThreads.Selection?): String {
++        val snapshots = selection?.snapshots.orEmpty()
++        require(snapshots.size <= 4)
++        val overflow = selection?.overflow == true
++        // The selector emits an exact allowlisted thread header followed by
++        // its lines. Split by thread so long main stacks cannot consume the
++        // instrumentation thread's entire share of a bounded diagnostic.
++        val groups = snapshots.map { snapshot ->
++            val threads = mutableListOf<MutableList<String>>()
++            for (line in snapshot.threads) {
++                if (line.startsWith('"')) threads.add(mutableListOf())
++                check(threads.isNotEmpty()) { "Unframed ANR thread" }
++                threads.last().add(line)
++            }
++            threads
++        }
++        val single = snapshots.singleOrNull()?.takeUnless { overflow }
++        val result = when {
++            overflow || snapshots.size > 1 -> "multiple-target-snapshots"
++            single?.threads.isNullOrEmpty() -> "target-threads-unavailable"
++            else -> "matched"
++        }
++        // Use the platform JSON serializer and actual UTF-8 body length. A shared
++        // line limit allocates each retained thread in each snapshot its own prefix; the older
++        // legacy threads field remains identical to the single snapshot's prefix.
++        fun withLimit(limit: Int): String {
++            val out = JSONObject(base.toString())
++            val kept = groups.map { snapshot -> snapshot.flatMap { thread -> thread.take(limit) } }
++            val omitted = snapshots.indices.sumOf { snapshots[it].threads.size - kept[it].size }
++            out.put("result", result)
++                .put("threads", JSONArray(if (single != null) kept.single() else emptyList<String>()))
++                .put("snapshotOverflow", overflow)
++                .put("threadLinesOmitted", omitted)
++                .put("snapshots", JSONArray().apply {
++                    for ((i, snapshot) in snapshots.withIndex()) put(JSONObject()
++                        .put("capturedAt", snapshot.capturedAt ?: JSONObject.NULL)
++                        .put("complete", snapshot.complete)
++                        .put("threadLinesOmitted", snapshot.threads.size - kept[i].size)
++                        .put("threads", JSONArray(kept[i])))
++                })
++            return out.toString(2)
++        }
++        fun fits(text: String) = text.toByteArray(Charsets.UTF_8).size <= MAX_REPORT_BYTES
++        val max = groups.flatten().maxOfOrNull { it.size } ?: 0
++        val full = withLimit(max)
++        if (fits(full)) return full
++        // Bound CPU work as well as output: at most log2(max) trials, not a
++        // repeated full serialization per line. Metadata is never discarded.
++        var low = 0
++        var high = max
++        var best = withLimit(0)
++        check(fits(best)) { "ANR metadata exceeds report budget" }
++        while (low + 1 < high) {
++            val middle = low + (high - low) / 2
++            val text = withLimit(middle)
++            if (fits(text)) { low = middle; best = text } else high = middle
++        }
++        return best
++    }
++}

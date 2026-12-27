@@ -1,0 +1,12 @@
+case	old_bytes	bounded_bytes	snapshots	omitted_lines
+empty	293	320	0	0
+short	831	889	1	0
+single-long	205013	64585	1	68
+two-thread-fair	407094	59491	4	336
+multiple-long	410806	63203	4	336
+escaping	791758	65007	4	364
+multibyte	482878	64387	4	344
+partial	410807	63204	4	336
+overflow	290745	63202	4	220
+actual-legacy-lines-1-no-invented-time	3340	3398	1	0
+actual-legacy-lines-2-no-invented-time	15222	15280	1	0
