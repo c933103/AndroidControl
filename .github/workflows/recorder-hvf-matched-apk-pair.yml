@@ -1,4 +1,4 @@
-name: HVF original allocation trace and pre-marker lifecycle controls
+name: HVF one-vCPU original trace OFF ON same-APK crossover
 'on':
   push:
     branches: [diagnostic/recorder32-hvf-guest-trace-20261223]
@@ -9,20 +9,7 @@ jobs:
   paired:
     if: github.repository == 'c933103/AndroidControl' && github.ref == 'refs/heads/diagnostic/recorder32-hvf-guest-trace-20261223'
     runs-on: macos-26-intel
-    timeout-minutes: 110
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - first: 1
-            second: 2
-            trace_original: '0'
-          - first: 2
-            second: 1
-            trace_original: '0'
-          - first: 1
-            second: 2
-            trace_original: '1'
+    timeout-minutes: 180
     steps:
       - name: Require disposable hosted runner
         if: runner.environment != 'github-hosted'
@@ -732,7 +719,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Accept existing project Android SDK licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-      - name: Build once; use the byte-identical signed APK pair for both stock guests
+      - name: Build once; use the byte-identical signed APK pair for all four stock guests
         shell: bash
         run: |
           set -euo pipefail
@@ -1267,17 +1254,13 @@ jobs:
           # After the original result, retain only numeric codec allocation stage
           # markers from the same synthetic PID. Never alter the media outcome.
           python3 "$RUNNER_TEMP/recorder-allocation-phases.py" recorder-media-results > recorder-media-results/allocation-phases.json || true
-          # Seal original sampler and result before a separate trace-only replay.
-          # Subsequent replay success or failure never changes the original gate.
+          # Every crossover arm ends after the same original workload.
           kill "$sampler" 2>/dev/null || true; wait "$sampler" 2>/dev/null || true
           trap - EXIT
-          if [[ "$RECORDER_TRACE_ORIGINAL" == 0 ]]; then
-            python3 "$RUNNER_TEMP/recorder-post-replay-trace.py" "$RUNNER_TEMP/recorder-guest-trace.py" || true
-          fi
           exit "$status"
           RUN
           bash -n "$RUNNER_TEMP/pair-test.sh"
-      - name: Run first actual CPU topology with diagnostic test APK
+      - name: Run fresh one-vCPU arm 1 trace OFF
         id: arm1
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -1287,9 +1270,9 @@ jobs:
           api-level: 35
           target: google_apis
           arch: x86_64
-          avd-name: recorder-matched-arm1
+          avd-name: recorder-crossover-1
           force-avd-creation: true
-          cores: ${{ matrix.first }}
+          cores: 1
           disable-linux-hw-accel: true
           disable-animations: false
           disable-spellchecker: false
@@ -1303,17 +1286,22 @@ jobs:
           emulator-options: >-
             -accel on -no-window -gpu swiftshader -no-snapshot -noaudio
             -no-boot-anim -camera-back none -camera-front none
-            -qemu -smp cores=${{ matrix.first }}
-          script: TRACE_ORIGINAL=${{ matrix.trace_original }} bash "$RUNNER_TEMP/pair-test.sh" ${{ matrix.first }}
-      - name: Retain first arm before creating second clean emulator
+            -qemu -smp cores=1
+          script: TRACE_ORIGINAL=0 bash "$RUNNER_TEMP/pair-test.sh" 1
+      - name: Retain arm 1 before the next fresh guest
         if: always()
         shell: bash
         run: |
           set -euo pipefail
-          mv recorder-media-results pair/cpu-${{ matrix.first }}
+          mkdir -p pair
+          if [[ -d recorder-media-results ]]; then
+            mv recorder-media-results pair/arm-1-off
+          else
+            mkdir pair/arm-1-off
+          fi
           mkdir recorder-media-results
-          printf '%s\n' '${{ steps.arm1.outcome }}' > pair/cpu-${{ matrix.first }}/action-outcome.txt
-      - name: Run second actual CPU topology with same diagnostic APK
+          printf '%s\n' '${{ steps.arm1.outcome }}' > pair/arm-1-off/action-outcome.txt
+      - name: Run fresh one-vCPU arm 2 trace ON
         id: arm2
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -1323,9 +1311,9 @@ jobs:
           api-level: 35
           target: google_apis
           arch: x86_64
-          avd-name: recorder-matched-arm2
+          avd-name: recorder-crossover-2
           force-avd-creation: true
-          cores: ${{ matrix.second }}
+          cores: 1
           disable-linux-hw-accel: true
           disable-animations: false
           disable-spellchecker: false
@@ -1339,31 +1327,140 @@ jobs:
           emulator-options: >-
             -accel on -no-window -gpu swiftshader -no-snapshot -noaudio
             -no-boot-anim -camera-back none -camera-front none
-            -qemu -smp cores=${{ matrix.second }}
-          script: TRACE_ORIGINAL=${{ matrix.trace_original }} bash "$RUNNER_TEMP/pair-test.sh" ${{ matrix.second }}
-      - name: Retain both diagnostic results and require actual check success
+            -qemu -smp cores=1
+          script: TRACE_ORIGINAL=1 bash "$RUNNER_TEMP/pair-test.sh" 1
+      - name: Retain arm 2 before the next fresh guest
         if: always()
         shell: bash
         run: |
           set -euo pipefail
-          mv recorder-media-results pair/cpu-${{ matrix.second }}
-          printf '%s\n' '${{ steps.arm2.outcome }}' > pair/cpu-${{ matrix.second }}/action-outcome.txt
-          test '${{ steps.arm1.outcome }}' = success
-          test '${{ steps.arm2.outcome }}' = success
-          for n in 1 2; do test "$(cat pair/cpu-$n/original-exit.txt)" = 0; done
+          mkdir -p pair
+          if [[ -d recorder-media-results ]]; then
+            mv recorder-media-results pair/arm-2-on
+          else
+            mkdir pair/arm-2-on
+          fi
+          mkdir recorder-media-results
+          printf '%s\n' '${{ steps.arm2.outcome }}' > pair/arm-2-on/action-outcome.txt
+      - name: Run fresh one-vCPU arm 3 trace ON
+        id: arm3
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        timeout-minutes: 35
+        with:
+          emulator-build: '16970787'
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          avd-name: recorder-crossover-3
+          force-avd-creation: true
+          cores: 1
+          disable-linux-hw-accel: true
+          disable-animations: false
+          disable-spellchecker: false
+          enable-hw-keyboard: false
+          emulator-boot-timeout: 1200
+          pre-emulator-launch-script: |
+            mkdir -p recorder-media-results
+            date +%s > recorder-media-results/emulator-launch-start.txt
+            python3 tests/check-recorder-acceleration.py 35
+            sysctl hw.logicalcpu hw.logicalcpu_max hw.physicalcpu hw.physicalcpu_max > recorder-media-results/host-topology.txt
+          emulator-options: >-
+            -accel on -no-window -gpu swiftshader -no-snapshot -noaudio
+            -no-boot-anim -camera-back none -camera-front none
+            -qemu -smp cores=1
+          script: TRACE_ORIGINAL=1 bash "$RUNNER_TEMP/pair-test.sh" 1
+      - name: Retain arm 3 before the next fresh guest
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p pair
+          if [[ -d recorder-media-results ]]; then
+            mv recorder-media-results pair/arm-3-on
+          else
+            mkdir pair/arm-3-on
+          fi
+          mkdir recorder-media-results
+          printf '%s\n' '${{ steps.arm3.outcome }}' > pair/arm-3-on/action-outcome.txt
+      - name: Run fresh one-vCPU arm 4 trace OFF
+        id: arm4
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        timeout-minutes: 35
+        with:
+          emulator-build: '16970787'
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          avd-name: recorder-crossover-4
+          force-avd-creation: true
+          cores: 1
+          disable-linux-hw-accel: true
+          disable-animations: false
+          disable-spellchecker: false
+          enable-hw-keyboard: false
+          emulator-boot-timeout: 1200
+          pre-emulator-launch-script: |
+            mkdir -p recorder-media-results
+            date +%s > recorder-media-results/emulator-launch-start.txt
+            python3 tests/check-recorder-acceleration.py 35
+            sysctl hw.logicalcpu hw.logicalcpu_max hw.physicalcpu hw.physicalcpu_max > recorder-media-results/host-topology.txt
+          emulator-options: >-
+            -accel on -no-window -gpu swiftshader -no-snapshot -noaudio
+            -no-boot-anim -camera-back none -camera-front none
+            -qemu -smp cores=1
+          script: TRACE_ORIGINAL=0 bash "$RUNNER_TEMP/pair-test.sh" 1
+      - name: Retain arm 4 before the next fresh guest
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p pair
+          if [[ -d recorder-media-results ]]; then
+            mv recorder-media-results pair/arm-4-off
+          else
+            mkdir pair/arm-4-off
+          fi
+          mkdir recorder-media-results
+          printf '%s\n' '${{ steps.arm4.outcome }}' > pair/arm-4-off/action-outcome.txt
+      - name: Require every original media gate and verify the matched four-arm crossover
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
           python3 - <<'PY'
           import json
           from pathlib import Path
-          for n in (1, 2):
-              report=json.loads(Path(f'pair/cpu-{n}/report.json').read_text())
+          pair=Path('pair')
+          expected=json.loads((pair/'apk-identity.json').read_text())
+          arms=('arm-1-off','arm-2-on','arm-3-on','arm-4-off')
+          outcomes={}
+          for arm, mode in zip(arms, ('0','1','1','0')):
+              folder=pair/arm
+              result={'outcome':(folder/'action-outcome.txt').read_text().strip()}
+              result['artifact_attested']=(
+                  (folder/'apk-identity.json').exists()
+                  and json.loads((folder/'apk-identity.json').read_text()) == expected
+                  and (folder/'guest-cpu-topology.txt').read_text().split() == ['0','0','0']
+                  and (folder/'trace-original-mode.txt').read_text().strip() == mode
+              ) if all((folder/n).exists() for n in ('guest-cpu-topology.txt','trace-original-mode.txt')) else False
+              result['original_exit']=(folder/'original-exit.txt').read_text().strip() if (folder/'original-exit.txt').exists() else None
+              report=json.loads((folder/'report.json').read_text()) if (folder/'report.json').exists() else {}
               observations=report.get('encoderObservations', [])
-              assert len(observations)==2 and all(row['outcome']=='success' for row in observations)
-              assert {row['codec'].split()[-1] for row in observations}=={'audio/mp4a-latm','audio/opus'}
-              assert all(row['callerScheduler']['status'] in ('observed','unavailable') for row in observations)
+              result['encoder_gate']=(
+                  len(observations)==2 and all(row['outcome']=='success' for row in observations)
+                  and {row['codec'].split()[-1] for row in observations}=={'audio/mp4a-latm','audio/opus'}
+                  and all(row['callerScheduler']['status'] in ('observed','unavailable') for row in observations)
+              )
+              result['passed']=result['artifact_attested'] and result['outcome']=='success' and result['original_exit']=='0' and result['encoder_gate']
+              outcomes[arm]=result
+          (pair/'crossover-outcomes.json').write_text(json.dumps(outcomes,indent=2)+'\n')
+          assert all(value['passed'] for value in outcomes.values()),outcomes
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: recorder-original-trace-${{ matrix.trace_original }}-first-${{ matrix.first }}-${{ github.sha }}
+          name: recorder-original-trace-abba-one-cpu-${{ github.sha }}
           path: pair/
           if-no-files-found: error
