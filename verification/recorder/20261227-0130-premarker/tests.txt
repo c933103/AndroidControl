@@ -1,0 +1,21 @@
+test_actual_receipt_missing_events (__main__.Test.test_actual_receipt_missing_events) ... ok
+test_after_death_marker_ignored (__main__.Test.test_after_death_marker_ignored) ... ok
+test_bad_nonce (__main__.Test.test_bad_nonce) ... ok
+test_boot_changed (__main__.Test.test_boot_changed) ... ok
+test_clock_bad (__main__.Test.test_clock_bad) ... ok
+test_death_before_bind (__main__.Test.test_death_before_bind) ... ok
+test_death_not_crash (__main__.Test.test_death_not_crash) ... ok
+test_exact (__main__.Test.test_exact) ... ok
+test_explicit_marker (__main__.Test.test_explicit_marker) ... ok
+test_no_crash (__main__.Test.test_no_crash) ... ok
+test_no_exact_instrumentation_start (__main__.Test.test_no_exact_instrumentation_start) ... ok
+test_old_start (__main__.Test.test_old_start) ... ok
+test_other_pid_crash (__main__.Test.test_other_pid_crash) ... ok
+test_two_starts (__main__.Test.test_two_starts) ... ok
+test_uid_changed (__main__.Test.test_uid_changed) ... ok
+test_uid_wrong_start (__main__.Test.test_uid_wrong_start) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.001s
+
+OK

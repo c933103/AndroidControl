@@ -1,0 +1,17 @@
+--- a/tests/run-recorder-media-checks.sh
++++ b/tests/run-recorder-media-checks.sh
+@@ -48,7 +48,14 @@
+ grep -Fq "$runner" "$results/registered-instrumentation.txt"
+ status=0
+ # Explicit phase budgets: startup180s + execution180s, work360s/cleanup370s ceilings.
++if [[ "$media_mode" == integration && "${RECORDER_PREMARKER_DIAGNOSTIC:-0}" == 1 ]]; then
++    python3 tests/recorder-premarker.py before || true
++fi
+ python3 tests/recorder-command.py "$package" "$media_mode" "$runner" || status=1
++if [[ "$media_mode" == integration && "${RECORDER_PREMARKER_DIAGNOSTIC:-0}" == 1 ]]; then
++    if [[ "$status" != 0 ]]; then python3 tests/recorder-premarker.py failure || true; fi
++    rm -f "$results/premarker-before.json"
++fi
+ grep -Fxq "INSTRUMENTATION_RESULT: $result_key=PASS" "$results/instrumentation.txt" || status=1
+ if [[ "$application_mode" == control ]]; then expected_application=org.androidcontrol.app.regression.RecorderControlApplication
+ else expected_application=org.androidcontrol.app.ShizukuApplication; fi
