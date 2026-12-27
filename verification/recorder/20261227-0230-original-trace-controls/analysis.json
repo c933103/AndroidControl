@@ -1,0 +1,1784 @@
+{
+  "arms": [
+    {
+      "allocation": {
+        "logBoundBytes": 4194304,
+        "nativeMarkers": 5,
+        "nonce": "54b3fce04b354fd9b87cfb5721e08493",
+        "pid": 4420,
+        "schema": 1,
+        "scope": "synthetic decoder allocation stages; not a scheduler trace",
+        "timeoutMultiplier": {
+          "status": "default"
+        },
+        "windows": []
+      },
+      "apk_identity": {
+        "app": {
+          "bytes": 14887734,
+          "path": "manager/build/outputs/apk/debug/androidcontrol-v13.6.0.r1353.6f5d142e-debug.apk",
+          "sha256": "3575dabd9b936ec2c2567068a395d25f03f65cf2a7dc2d5a252bf9feda4c3d8b"
+        },
+        "test": {
+          "bytes": 150955,
+          "path": "manager/build/outputs/apk/androidTest/debug/manager-debug-androidTest.apk",
+          "sha256": "8e40b878191ef212bdfe512b6ae19cfaf8056e6f0ef7db89e42525da55cec7f7"
+        }
+      },
+      "artifact": "17949817237",
+      "cases": 0,
+      "cpu": 1,
+      "encoders": [
+        {
+          "callerScheduler": {
+            "callerTid": 4562,
+            "cpuNs": 534549000,
+            "runqueueWaitNs": 5343713000,
+            "status": "observed",
+            "timeslices": 229,
+            "windowWallNs": 17578906000
+          },
+          "codec": "c2.android.aac.encoder/220129471 audio/mp4a-latm",
+          "configPackets": 1,
+          "encodedBytes": 2904,
+          "formatChanges": 1,
+          "inputEos": false,
+          "inputUnavailable": 0,
+          "mediaPackets": 34,
+          "operations": [
+            {
+              "calls": 37,
+              "cpuSamples": 37,
+              "cpuTotalNs": 47703000,
+              "maxNs": 200084000,
+              "name": "inputDequeue",
+              "totalNs": 2273778000
+            },
+            {
+              "calls": 37,
+              "cpuSamples": 37,
+              "cpuTotalNs": 0,
+              "maxNs": 534000,
+              "name": "inputAcquire",
+              "totalNs": 6145000
+            },
+            {
+              "calls": 37,
+              "cpuSamples": 37,
+              "cpuTotalNs": 163127000,
+              "maxNs": 137094000,
+              "name": "pcmWrite",
+              "totalNs": 724714000
+            },
+            {
+              "calls": 37,
+              "cpuSamples": 37,
+              "cpuTotalNs": 6115000,
+              "maxNs": 531135000,
+              "name": "inputQueue",
+              "totalNs": 7253658000
+            },
+            {
+              "calls": 37,
+              "cpuSamples": 37,
+              "cpuTotalNs": 27813000,
+              "maxNs": 177234000,
+              "name": "outputDequeue",
+              "totalNs": 2615839000
+            },
+            {
+              "calls": 35,
+              "cpuSamples": 35,
+              "cpuTotalNs": 22133000,
+              "maxNs": 8262000,
+              "name": "packetCopy",
+              "totalNs": 16618000
+            },
+            {
+              "calls": 35,
+              "cpuSamples": 35,
+              "cpuTotalNs": 0,
+              "maxNs": 232965000,
+              "name": "outputRelease",
+              "totalNs": 2117748000
+            }
+          ],
+          "outcome": "failure",
+          "outputBuffers": 35,
+          "outputEos": false,
+          "outputUnavailable": 1,
+          "queuedFrames": 35520,
+          "queuedInputs": 37
+        }
+      ],
+      "exit": 1,
+      "failure": "java.lang.IllegalStateException: Encoder timeout: c2.android.aac.encoder\n\tat org.androidcontrol.app.regression.RecorderMediaChecks.encode(RecorderMediaChecks.kt:210)\n\tat org.androidcontrol.app.regression.RecorderMediaChecks.run(RecorderMediaChecks.kt:94)\n\tat org.androidcontrol.app.regression.RecorderMediaInstrumentation.onStart(RecorderMediaInstrumentation.kt:53)\n\tat android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2594)\n",
+      "passed": false,
+      "runtime_identity": {
+        "complete": true,
+        "errors": [],
+        "guest": {
+          "ro.build.fingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+          "ro.build.version.incremental": "12960925",
+          "ro.build.version.sdk": "35",
+          "ro.product.cpu.abi": "x86_64"
+        },
+        "guestOnlineCpus": 1,
+        "packages": {
+          "emulator": {
+            "revision": "37.3.10"
+          },
+          "systemImage": {
+            "revision": "9"
+          }
+        },
+        "schema": 1,
+        "scope": "synthetic emulator identity only"
+      },
+      "sha": "f75926f3ade3d9812951fe775e295f754e9b06073d58a8a3a735cd1ac5a4d2a7",
+      "trace": 0,
+      "trace_observations": []
+    },
+    {
+      "allocation": {
+        "logBoundBytes": 4194304,
+        "nativeMarkers": 26,
+        "nonce": "3caaa67b8ecf4fa4bd416c060a182522",
+        "pid": 5176,
+        "schema": 1,
+        "scope": "synthetic decoder allocation stages; not a scheduler trace",
+        "timeoutMultiplier": {
+          "status": "default"
+        },
+        "windows": [
+          {
+            "allocateMs": 794770,
+            "allocateToCreatedMs": 420,
+            "allocationTid": 5551,
+            "callerScheduler": {
+              "callerTid": 5311,
+              "cpuNs": 14981000,
+              "runqueueWaitNs": 159103000,
+              "status": "observed",
+              "timeslices": 25,
+              "windowWallNs": 1846985000
+            },
+            "case": "aac-roundtrip-1",
+            "codec": "c2.android.aac.decoder",
+            "configureReturned": true,
+            "createReturned": true,
+            "createWallNs": 547854000,
+            "created": 795190,
+            "mediaTypeToFirstQueryMs": 24,
+            "media_type": 795191,
+            "query": 795215,
+            "queuedInputs": 46,
+            "startReturned": true,
+            "status": "observed"
+          },
+          {
+            "allocateMs": 805298,
+            "allocateToCreatedMs": 13,
+            "allocationTid": 5625,
+            "callerScheduler": {
+              "callerTid": 5311,
+              "cpuNs": 67965000,
+              "runqueueWaitNs": 175402000,
+              "status": "observed",
+              "timeslices": 42,
+              "windowWallNs": 502476000
+            },
+            "case": "aac-roundtrip-2",
+            "codec": "c2.android.aac.decoder",
+            "configureReturned": true,
+            "createReturned": true,
+            "createWallNs": 158957000,
+            "created": 805311,
+            "mediaTypeToFirstQueryMs": 24,
+            "media_type": 805316,
+            "query": 805340,
+            "queuedInputs": 46,
+            "startReturned": true,
+            "status": "observed"
+          },
+          {
+            "allocateMs": 823542,
+            "allocateToCreatedMs": 881,
+            "allocationTid": 5737,
+            "callerScheduler": {
+              "callerTid": 5311,
+              "cpuNs": 55945000,
+              "runqueueWaitNs": 1162832000,
+              "status": "observed",
+              "timeslices": 22,
+              "windowWallNs": 4719378000
+            },
+            "case": "failure",
+            "codec": "c2.android.opus.decoder",
+            "configureReturned": false,
+            "createReturned": true,
+            "createWallNs": 3642417000,
+            "created": 824423,
+            "mediaTypeToFirstQueryMs": 2161,
+            "media_type": 824793,
+            "query": 826954,
+            "queuedInputs": 0,
+            "startReturned": false,
+            "status": "observed",
+            "watchdog": 825404
+          }
+        ]
+      },
+      "apk_identity": {
+        "app": {
+          "bytes": 14887734,
+          "path": "manager/build/outputs/apk/debug/androidcontrol-v13.6.0.r1353.6f5d142e-debug.apk",
+          "sha256": "3575dabd9b936ec2c2567068a395d25f03f65cf2a7dc2d5a252bf9feda4c3d8b"
+        },
+        "test": {
+          "bytes": 150955,
+          "path": "manager/build/outputs/apk/androidTest/debug/manager-debug-androidTest.apk",
+          "sha256": "8e40b878191ef212bdfe512b6ae19cfaf8056e6f0ef7db89e42525da55cec7f7"
+        }
+      },
+      "artifact": "17949817237",
+      "cases": 5,
+      "cpu": 2,
+      "encoders": [
+        {
+          "callerScheduler": {
+            "callerTid": 5311,
+            "cpuNs": 522491000,
+            "runqueueWaitNs": 4468998000,
+            "status": "observed",
+            "timeslices": 366,
+            "windowWallNs": 10629627000
+          },
+          "codec": "c2.android.aac.encoder/103989246 audio/mp4a-latm",
+          "configPackets": 1,
+          "encodedBytes": 3928,
+          "formatChanges": 1,
+          "inputEos": true,
+          "inputUnavailable": 0,
+          "mediaPackets": 46,
+          "operations": [
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 1608000,
+              "maxNs": 492428000,
+              "name": "inputDequeue",
+              "totalNs": 975431000
+            },
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 4859000,
+              "maxNs": 26161000,
+              "name": "inputAcquire",
+              "totalNs": 47505000
+            },
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 102464000,
+              "maxNs": 207390000,
+              "name": "pcmWrite",
+              "totalNs": 515188000
+            },
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 63424000,
+              "maxNs": 717778000,
+              "name": "inputQueue",
+              "totalNs": 3557957000
+            },
+            {
+              "calls": 52,
+              "cpuSamples": 52,
+              "cpuTotalNs": 41543000,
+              "maxNs": 601261000,
+              "name": "outputDequeue",
+              "totalNs": 1797735000
+            },
+            {
+              "calls": 48,
+              "cpuSamples": 48,
+              "cpuTotalNs": 65457000,
+              "maxNs": 140959000,
+              "name": "packetCopy",
+              "totalNs": 197325000
+            },
+            {
+              "calls": 48,
+              "cpuSamples": 48,
+              "cpuTotalNs": 41167000,
+              "maxNs": 93421000,
+              "name": "outputRelease",
+              "totalNs": 575620000
+            }
+          ],
+          "outcome": "success",
+          "outputBuffers": 48,
+          "outputEos": true,
+          "outputUnavailable": 3,
+          "queuedFrames": 48000,
+          "queuedInputs": 50
+        },
+        {
+          "callerScheduler": {
+            "callerTid": 5311,
+            "cpuNs": 99055000,
+            "runqueueWaitNs": 1858179000,
+            "status": "observed",
+            "timeslices": 255,
+            "windowWallNs": 5643850000
+          },
+          "codec": "c2.android.opus.encoder/85983683 audio/opus",
+          "configPackets": 1,
+          "encodedBytes": 1997,
+          "formatChanges": 1,
+          "inputEos": true,
+          "inputUnavailable": 0,
+          "mediaPackets": 51,
+          "operations": [
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 9698000,
+              "maxNs": 309870000,
+              "name": "inputDequeue",
+              "totalNs": 1158867000
+            },
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 4954000,
+              "maxNs": 349000,
+              "name": "inputAcquire",
+              "totalNs": 5749000
+            },
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 6636000,
+              "maxNs": 2408000,
+              "name": "pcmWrite",
+              "totalNs": 17718000
+            },
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 19229000,
+              "maxNs": 443773000,
+              "name": "inputQueue",
+              "totalNs": 2191130000
+            },
+            {
+              "calls": 55,
+              "cpuSamples": 55,
+              "cpuTotalNs": 0,
+              "maxNs": 352909000,
+              "name": "outputDequeue",
+              "totalNs": 1347378000
+            },
+            {
+              "calls": 52,
+              "cpuSamples": 52,
+              "cpuTotalNs": 0,
+              "maxNs": 341000,
+              "name": "packetCopy",
+              "totalNs": 6327000
+            },
+            {
+              "calls": 52,
+              "cpuSamples": 52,
+              "cpuTotalNs": 34738000,
+              "maxNs": 238300000,
+              "name": "outputRelease",
+              "totalNs": 802366000
+            }
+          ],
+          "outcome": "success",
+          "outputBuffers": 52,
+          "outputEos": true,
+          "outputUnavailable": 2,
+          "queuedFrames": 48000,
+          "queuedInputs": 50
+        }
+      ],
+      "exit": 1,
+      "failure": "java.lang.IllegalStateException: configure() is valid only at Initialized state; currently at Released state\n\n\tat android.media.MediaCodec.native_configure(Native Method)\n\tat android.media.MediaCodec.configure(MediaCodec.java:2417)\n\tat android.media.MediaCodec.configure(MediaCodec.java:2320)\n\tat org.androidcontrol.app.regression.RecorderMediaChecks.decode(RecorderMediaChecks.kt:420)\n\tat org.androidcontrol.app.regression.RecorderMediaChecks.run(RecorderMediaChecks.kt:100)\n\tat org.androidcontrol.app.regression.RecorderMediaInstrumentation.onStart(RecorderMediaInstrumentation.kt:53)\n\tat android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2594)\n",
+      "passed": false,
+      "runtime_identity": {
+        "complete": true,
+        "errors": [],
+        "guest": {
+          "ro.build.fingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+          "ro.build.version.incremental": "12960925",
+          "ro.build.version.sdk": "35",
+          "ro.product.cpu.abi": "x86_64"
+        },
+        "guestOnlineCpus": 2,
+        "packages": {
+          "emulator": {
+            "revision": "37.3.10"
+          },
+          "systemImage": {
+            "revision": "9"
+          }
+        },
+        "schema": 1,
+        "scope": "synthetic emulator identity only"
+      },
+      "sha": "f75926f3ade3d9812951fe775e295f754e9b06073d58a8a3a735cd1ac5a4d2a7",
+      "trace": 0,
+      "trace_observations": []
+    },
+    {
+      "allocation": {
+        "logBoundBytes": 4194304,
+        "nativeMarkers": 5,
+        "nonce": "f1a03e323d184d8d9918bab1ad538dcd",
+        "pid": 3919,
+        "schema": 1,
+        "scope": "synthetic decoder allocation stages; not a scheduler trace",
+        "timeoutMultiplier": {
+          "status": "default"
+        },
+        "windows": []
+      },
+      "apk_identity": {
+        "app": {
+          "bytes": 14887734,
+          "path": "manager/build/outputs/apk/debug/androidcontrol-v13.6.0.r1353.6f5d142e-debug.apk",
+          "sha256": "78c9305290ba9660fa1f9ad5a600c6e387052acbd466b460a353fae6f6a5105f"
+        },
+        "test": {
+          "bytes": 150955,
+          "path": "manager/build/outputs/apk/androidTest/debug/manager-debug-androidTest.apk",
+          "sha256": "3319d3e2f2d2ed6d3114506544d1a847074213bd5bd7866e8237ec063ed1e4d3"
+        }
+      },
+      "artifact": "17949465816",
+      "cases": 0,
+      "cpu": 1,
+      "encoders": [
+        {
+          "callerScheduler": {
+            "callerTid": 4167,
+            "cpuNs": 487097000,
+            "runqueueWaitNs": 5389944000,
+            "status": "observed",
+            "timeslices": 198,
+            "windowWallNs": 16048473000
+          },
+          "codec": "c2.android.aac.encoder/146586653 audio/mp4a-latm",
+          "configPackets": 1,
+          "encodedBytes": 2563,
+          "formatChanges": 1,
+          "inputEos": false,
+          "inputUnavailable": 0,
+          "mediaPackets": 30,
+          "operations": [
+            {
+              "calls": 34,
+              "cpuSamples": 34,
+              "cpuTotalNs": 5689000,
+              "maxNs": 335614000,
+              "name": "inputDequeue",
+              "totalNs": 2661138000
+            },
+            {
+              "calls": 34,
+              "cpuSamples": 34,
+              "cpuTotalNs": 3100000,
+              "maxNs": 19400000,
+              "name": "inputAcquire",
+              "totalNs": 25498000
+            },
+            {
+              "calls": 34,
+              "cpuSamples": 34,
+              "cpuTotalNs": 187507000,
+              "maxNs": 75967000,
+              "name": "pcmWrite",
+              "totalNs": 568884000
+            },
+            {
+              "calls": 34,
+              "cpuSamples": 34,
+              "cpuTotalNs": 13531000,
+              "maxNs": 627064000,
+              "name": "inputQueue",
+              "totalNs": 7188448000
+            },
+            {
+              "calls": 34,
+              "cpuSamples": 34,
+              "cpuTotalNs": 2802000,
+              "maxNs": 221003000,
+              "name": "outputDequeue",
+              "totalNs": 2229783000
+            },
+            {
+              "calls": 31,
+              "cpuSamples": 31,
+              "cpuTotalNs": 4533000,
+              "maxNs": 71758000,
+              "name": "packetCopy",
+              "totalNs": 79817000
+            },
+            {
+              "calls": 31,
+              "cpuSamples": 31,
+              "cpuTotalNs": 11020000,
+              "maxNs": 221756000,
+              "name": "outputRelease",
+              "totalNs": 2287659000
+            }
+          ],
+          "outcome": "failure",
+          "outputBuffers": 31,
+          "outputEos": false,
+          "outputUnavailable": 2,
+          "queuedFrames": 32640,
+          "queuedInputs": 34
+        }
+      ],
+      "exit": 1,
+      "failure": "java.lang.IllegalStateException: Encoder timeout: c2.android.aac.encoder\n\tat org.androidcontrol.app.regression.RecorderMediaChecks.encode(RecorderMediaChecks.kt:210)\n\tat org.androidcontrol.app.regression.RecorderMediaChecks.run(RecorderMediaChecks.kt:94)\n\tat org.androidcontrol.app.regression.RecorderMediaInstrumentation.onStart(RecorderMediaInstrumentation.kt:53)\n\tat android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2594)\n",
+      "passed": false,
+      "runtime_identity": {
+        "complete": true,
+        "errors": [],
+        "guest": {
+          "ro.build.fingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+          "ro.build.version.incremental": "12960925",
+          "ro.build.version.sdk": "35",
+          "ro.product.cpu.abi": "x86_64"
+        },
+        "guestOnlineCpus": 1,
+        "packages": {
+          "emulator": {
+            "revision": "37.3.10"
+          },
+          "systemImage": {
+            "revision": "9"
+          }
+        },
+        "schema": 1,
+        "scope": "synthetic emulator identity only"
+      },
+      "sha": "7d06d334d8e63782bd8923843e5caf4831411d87fff0b95d25c2b10af32b8967",
+      "trace": 0,
+      "trace_observations": []
+    },
+    {
+      "allocation": {
+        "logBoundBytes": 4194304,
+        "nativeMarkers": 30,
+        "nonce": "cd54066204a54acf9ed294f266ecc264",
+        "pid": 5135,
+        "schema": 1,
+        "scope": "synthetic decoder allocation stages; not a scheduler trace",
+        "timeoutMultiplier": {
+          "status": "default"
+        },
+        "windows": [
+          {
+            "allocateMs": 674136,
+            "allocateToCreatedMs": 381,
+            "allocationTid": 5344,
+            "callerScheduler": {
+              "callerTid": 5248,
+              "cpuNs": 16755000,
+              "runqueueWaitNs": 67191000,
+              "status": "observed",
+              "timeslices": 24,
+              "windowWallNs": 1105646000
+            },
+            "case": "aac-roundtrip-1",
+            "codec": "c2.android.aac.decoder",
+            "configureReturned": true,
+            "createReturned": true,
+            "createWallNs": 860430000,
+            "created": 674517,
+            "mediaTypeToFirstQueryMs": 157,
+            "media_type": 674598,
+            "query": 674755,
+            "queuedInputs": 46,
+            "startReturned": true,
+            "status": "observed"
+          },
+          {
+            "allocateMs": 681365,
+            "allocateToCreatedMs": 187,
+            "allocationTid": 5375,
+            "callerScheduler": {
+              "callerTid": 5248,
+              "cpuNs": 26387000,
+              "runqueueWaitNs": 179866000,
+              "status": "observed",
+              "timeslices": 21,
+              "windowWallNs": 1117341000
+            },
+            "case": "aac-roundtrip-2",
+            "codec": "c2.android.aac.decoder",
+            "configureReturned": true,
+            "createReturned": true,
+            "createWallNs": 840349000,
+            "created": 681552,
+            "mediaTypeToFirstQueryMs": 494,
+            "media_type": 681613,
+            "query": 682107,
+            "queuedInputs": 46,
+            "startReturned": true,
+            "status": "observed"
+          },
+          {
+            "allocateMs": 695767,
+            "allocateToCreatedMs": 398,
+            "allocationTid": 5438,
+            "callerScheduler": {
+              "callerTid": 5248,
+              "cpuNs": 54208000,
+              "runqueueWaitNs": 147358000,
+              "status": "observed",
+              "timeslices": 27,
+              "windowWallNs": 1092300000
+            },
+            "case": "opus-roundtrip-1",
+            "codec": "c2.android.opus.decoder",
+            "configureReturned": true,
+            "createReturned": true,
+            "createWallNs": 853883000,
+            "created": 696165,
+            "mediaTypeToFirstQueryMs": 56,
+            "media_type": 696167,
+            "query": 696223,
+            "queuedInputs": 51,
+            "startReturned": true,
+            "status": "observed"
+          },
+          {
+            "allocateMs": 703451,
+            "allocateToCreatedMs": 111,
+            "allocationTid": 5493,
+            "callerScheduler": {
+              "callerTid": 5248,
+              "cpuNs": 54304000,
+              "runqueueWaitNs": 90626000,
+              "status": "observed",
+              "timeslices": 26,
+              "windowWallNs": 1935847000
+            },
+            "case": "opus-roundtrip-2",
+            "codec": "c2.android.opus.decoder",
+            "configureReturned": true,
+            "createReturned": true,
+            "createWallNs": 889758000,
+            "created": 703562,
+            "mediaTypeToFirstQueryMs": 440,
+            "media_type": 703563,
+            "query": 704003,
+            "queuedInputs": 51,
+            "startReturned": true,
+            "status": "observed"
+          }
+        ]
+      },
+      "apk_identity": {
+        "app": {
+          "bytes": 14887734,
+          "path": "manager/build/outputs/apk/debug/androidcontrol-v13.6.0.r1353.6f5d142e-debug.apk",
+          "sha256": "78c9305290ba9660fa1f9ad5a600c6e387052acbd466b460a353fae6f6a5105f"
+        },
+        "test": {
+          "bytes": 150955,
+          "path": "manager/build/outputs/apk/androidTest/debug/manager-debug-androidTest.apk",
+          "sha256": "3319d3e2f2d2ed6d3114506544d1a847074213bd5bd7866e8237ec063ed1e4d3"
+        }
+      },
+      "artifact": "17949465816",
+      "cases": 11,
+      "cpu": 2,
+      "encoders": [
+        {
+          "callerScheduler": {
+            "callerTid": 5248,
+            "cpuNs": 549963000,
+            "runqueueWaitNs": 4063223000,
+            "status": "observed",
+            "timeslices": 343,
+            "windowWallNs": 9329160000
+          },
+          "codec": "c2.android.aac.encoder/101262005 audio/mp4a-latm",
+          "configPackets": 1,
+          "encodedBytes": 3928,
+          "formatChanges": 1,
+          "inputEos": true,
+          "inputUnavailable": 0,
+          "mediaPackets": 46,
+          "operations": [
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 26500000,
+              "maxNs": 187325000,
+              "name": "inputDequeue",
+              "totalNs": 1070016000
+            },
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 13309000,
+              "maxNs": 29339000,
+              "name": "inputAcquire",
+              "totalNs": 35529000
+            },
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 165244000,
+              "maxNs": 177181000,
+              "name": "pcmWrite",
+              "totalNs": 1054985000
+            },
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 22673000,
+              "maxNs": 557224000,
+              "name": "inputQueue",
+              "totalNs": 3311226000
+            },
+            {
+              "calls": 54,
+              "cpuSamples": 54,
+              "cpuTotalNs": 37778000,
+              "maxNs": 175157000,
+              "name": "outputDequeue",
+              "totalNs": 1162521000
+            },
+            {
+              "calls": 48,
+              "cpuSamples": 48,
+              "cpuTotalNs": 3540000,
+              "maxNs": 2497000,
+              "name": "packetCopy",
+              "totalNs": 10756000
+            },
+            {
+              "calls": 48,
+              "cpuSamples": 48,
+              "cpuTotalNs": 31835000,
+              "maxNs": 213255000,
+              "name": "outputRelease",
+              "totalNs": 806502000
+            }
+          ],
+          "outcome": "success",
+          "outputBuffers": 48,
+          "outputEos": true,
+          "outputUnavailable": 5,
+          "queuedFrames": 48000,
+          "queuedInputs": 50
+        },
+        {
+          "callerScheduler": {
+            "callerTid": 5248,
+            "cpuNs": 165223000,
+            "runqueueWaitNs": 620438000,
+            "status": "observed",
+            "timeslices": 296,
+            "windowWallNs": 1569020000
+          },
+          "codec": "c2.android.opus.encoder/132228606 audio/opus",
+          "configPackets": 1,
+          "encodedBytes": 1997,
+          "formatChanges": 1,
+          "inputEos": true,
+          "inputUnavailable": 0,
+          "mediaPackets": 51,
+          "operations": [
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 19598000,
+              "maxNs": 78023000,
+              "name": "inputDequeue",
+              "totalNs": 164938000
+            },
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 24088000,
+              "maxNs": 11852000,
+              "name": "inputAcquire",
+              "totalNs": 15983000
+            },
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 33786000,
+              "maxNs": 65537000,
+              "name": "pcmWrite",
+              "totalNs": 152803000
+            },
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 17566000,
+              "maxNs": 62746000,
+              "name": "inputQueue",
+              "totalNs": 541667000
+            },
+            {
+              "calls": 53,
+              "cpuSamples": 53,
+              "cpuTotalNs": 6320000,
+              "maxNs": 86522000,
+              "name": "outputDequeue",
+              "totalNs": 287949000
+            },
+            {
+              "calls": 52,
+              "cpuSamples": 52,
+              "cpuTotalNs": 31568000,
+              "maxNs": 73399000,
+              "name": "packetCopy",
+              "totalNs": 77555000
+            },
+            {
+              "calls": 52,
+              "cpuSamples": 52,
+              "cpuTotalNs": 28297000,
+              "maxNs": 37934000,
+              "name": "outputRelease",
+              "totalNs": 122288000
+            }
+          ],
+          "outcome": "success",
+          "outputBuffers": 52,
+          "outputEos": true,
+          "outputUnavailable": 0,
+          "queuedFrames": 48000,
+          "queuedInputs": 50
+        }
+      ],
+      "exit": 0,
+      "failure": null,
+      "passed": true,
+      "runtime_identity": {
+        "complete": true,
+        "errors": [],
+        "guest": {
+          "ro.build.fingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+          "ro.build.version.incremental": "12960925",
+          "ro.build.version.sdk": "35",
+          "ro.product.cpu.abi": "x86_64"
+        },
+        "guestOnlineCpus": 2,
+        "packages": {
+          "emulator": {
+            "revision": "37.3.10"
+          },
+          "systemImage": {
+            "revision": "9"
+          }
+        },
+        "schema": 1,
+        "scope": "synthetic emulator identity only"
+      },
+      "sha": "7d06d334d8e63782bd8923843e5caf4831411d87fff0b95d25c2b10af32b8967",
+      "trace": 0,
+      "trace_observations": []
+    },
+    {
+      "allocation": {
+        "logBoundBytes": 4194304,
+        "nativeMarkers": 30,
+        "nonce": "c44523a4567f424aa4c1044417f21631",
+        "pid": 4995,
+        "schema": 1,
+        "scope": "synthetic decoder allocation stages; not a scheduler trace",
+        "timeoutMultiplier": {
+          "status": "default"
+        },
+        "windows": [
+          {
+            "allocateMs": 918212,
+            "allocateToCreatedMs": 126,
+            "allocationTid": 5181,
+            "callerScheduler": {
+              "callerTid": 5104,
+              "cpuNs": 27362000,
+              "runqueueWaitNs": 112611000,
+              "status": "observed",
+              "timeslices": 21,
+              "windowWallNs": 1196041000
+            },
+            "case": "aac-roundtrip-1",
+            "codec": "c2.android.aac.decoder",
+            "configureReturned": true,
+            "createReturned": true,
+            "createWallNs": 840528000,
+            "created": 918338,
+            "mediaTypeToFirstQueryMs": 433,
+            "media_type": 918357,
+            "query": 918790,
+            "queuedInputs": 46,
+            "startReturned": true,
+            "status": "observed"
+          },
+          {
+            "allocateMs": 926152,
+            "allocateToCreatedMs": 604,
+            "allocationTid": 5208,
+            "callerScheduler": {
+              "callerTid": 5104,
+              "cpuNs": 59569000,
+              "runqueueWaitNs": 110515000,
+              "status": "observed",
+              "timeslices": 23,
+              "windowWallNs": 2717580000
+            },
+            "case": "aac-roundtrip-2",
+            "codec": "c2.android.aac.decoder",
+            "configureReturned": true,
+            "createReturned": true,
+            "createWallNs": 2067696000,
+            "created": 926756,
+            "mediaTypeToFirstQueryMs": 1157,
+            "media_type": 926802,
+            "query": 927959,
+            "queuedInputs": 46,
+            "startReturned": true,
+            "status": "observed"
+          },
+          {
+            "allocateMs": 953884,
+            "allocateToCreatedMs": 118,
+            "allocationTid": 5404,
+            "callerScheduler": {
+              "callerTid": 5104,
+              "cpuNs": 65392000,
+              "runqueueWaitNs": 168510000,
+              "status": "observed",
+              "timeslices": 22,
+              "windowWallNs": 2454791000
+            },
+            "case": "opus-roundtrip-1",
+            "codec": "c2.android.opus.decoder",
+            "configureReturned": true,
+            "createReturned": true,
+            "createWallNs": 1303053000,
+            "created": 954002,
+            "mediaTypeToFirstQueryMs": 840,
+            "media_type": 954004,
+            "query": 954844,
+            "queuedInputs": 51,
+            "startReturned": true,
+            "status": "observed"
+          },
+          {
+            "allocateMs": 966552,
+            "allocateToCreatedMs": 105,
+            "allocationTid": 5468,
+            "callerScheduler": {
+              "callerTid": 5104,
+              "cpuNs": 91795000,
+              "runqueueWaitNs": 40656000,
+              "status": "observed",
+              "timeslices": 27,
+              "windowWallNs": 998639000
+            },
+            "case": "opus-roundtrip-2",
+            "codec": "c2.android.opus.decoder",
+            "configureReturned": true,
+            "createReturned": true,
+            "createWallNs": 594728000,
+            "created": 966657,
+            "mediaTypeToFirstQueryMs": 420,
+            "media_type": 966663,
+            "query": 967083,
+            "queuedInputs": 51,
+            "startReturned": true,
+            "status": "observed"
+          }
+        ]
+      },
+      "apk_identity": {
+        "app": {
+          "bytes": 14887734,
+          "path": "manager/build/outputs/apk/debug/androidcontrol-v13.6.0.r1353.6f5d142e-debug.apk",
+          "sha256": "17c4d1ad983823fdeb9e4277a8c2428c6c68d997c461148b35fdfb5e6979e802"
+        },
+        "test": {
+          "bytes": 150955,
+          "path": "manager/build/outputs/apk/androidTest/debug/manager-debug-androidTest.apk",
+          "sha256": "2ef3923710a464d03ef31a7b79f6a5a39be16a7586fe596aadbde7dc9aa17d47"
+        }
+      },
+      "artifact": "17949097387",
+      "cases": 11,
+      "cpu": 1,
+      "encoders": [
+        {
+          "callerScheduler": {
+            "callerTid": 5104,
+            "cpuNs": 430625000,
+            "runqueueWaitNs": 1542226000,
+            "status": "observed",
+            "timeslices": 257,
+            "windowWallNs": 4698346000
+          },
+          "codec": "c2.android.aac.encoder/83133820 audio/mp4a-latm",
+          "configPackets": 1,
+          "encodedBytes": 3928,
+          "formatChanges": 1,
+          "inputEos": true,
+          "inputUnavailable": 0,
+          "mediaPackets": 46,
+          "operations": [
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 6478000,
+              "maxNs": 63361000,
+              "name": "inputDequeue",
+              "totalNs": 568147000
+            },
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 7664000,
+              "maxNs": 3824000,
+              "name": "inputAcquire",
+              "totalNs": 8925000
+            },
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 135421000,
+              "maxNs": 53024000,
+              "name": "pcmWrite",
+              "totalNs": 297106000
+            },
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 44055000,
+              "maxNs": 108759000,
+              "name": "inputQueue",
+              "totalNs": 1768343000
+            },
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 8987000,
+              "maxNs": 140461000,
+              "name": "outputDequeue",
+              "totalNs": 731224000
+            },
+            {
+              "calls": 48,
+              "cpuSamples": 48,
+              "cpuTotalNs": 14681000,
+              "maxNs": 1665000,
+              "name": "packetCopy",
+              "totalNs": 7256000
+            },
+            {
+              "calls": 48,
+              "cpuSamples": 48,
+              "cpuTotalNs": 26990000,
+              "maxNs": 165549000,
+              "name": "outputRelease",
+              "totalNs": 657645000
+            }
+          ],
+          "outcome": "success",
+          "outputBuffers": 48,
+          "outputEos": true,
+          "outputUnavailable": 2,
+          "queuedFrames": 48000,
+          "queuedInputs": 50
+        },
+        {
+          "callerScheduler": {
+            "callerTid": 5104,
+            "cpuNs": 280374000,
+            "runqueueWaitNs": 1854811000,
+            "status": "observed",
+            "timeslices": 246,
+            "windowWallNs": 8203068000
+          },
+          "codec": "c2.android.opus.encoder/58700809 audio/opus",
+          "configPackets": 1,
+          "encodedBytes": 1997,
+          "formatChanges": 1,
+          "inputEos": true,
+          "inputUnavailable": 1,
+          "mediaPackets": 51,
+          "operations": [
+            {
+              "calls": 52,
+              "cpuSamples": 52,
+              "cpuTotalNs": 19161000,
+              "maxNs": 220482000,
+              "name": "inputDequeue",
+              "totalNs": 1517002000
+            },
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 0,
+              "maxNs": 124000,
+              "name": "inputAcquire",
+              "totalNs": 5006000
+            },
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 176369000,
+              "maxNs": 43143000,
+              "name": "pcmWrite",
+              "totalNs": 270421000
+            },
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 22090000,
+              "maxNs": 291418000,
+              "name": "inputQueue",
+              "totalNs": 4108974000
+            },
+            {
+              "calls": 55,
+              "cpuSamples": 55,
+              "cpuTotalNs": 59652000,
+              "maxNs": 128481000,
+              "name": "outputDequeue",
+              "totalNs": 1084851000
+            },
+            {
+              "calls": 52,
+              "cpuSamples": 52,
+              "cpuTotalNs": 0,
+              "maxNs": 179000,
+              "name": "packetCopy",
+              "totalNs": 5721000
+            },
+            {
+              "calls": 52,
+              "cpuSamples": 52,
+              "cpuTotalNs": 3102000,
+              "maxNs": 150065000,
+              "name": "outputRelease",
+              "totalNs": 1150121000
+            }
+          ],
+          "outcome": "success",
+          "outputBuffers": 52,
+          "outputEos": true,
+          "outputUnavailable": 2,
+          "queuedFrames": 48000,
+          "queuedInputs": 50
+        }
+      ],
+      "exit": 0,
+      "failure": null,
+      "passed": true,
+      "runtime_identity": {
+        "complete": true,
+        "errors": [],
+        "guest": {
+          "ro.build.fingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+          "ro.build.version.incremental": "12960925",
+          "ro.build.version.sdk": "35",
+          "ro.product.cpu.abi": "x86_64"
+        },
+        "guestOnlineCpus": 1,
+        "packages": {
+          "emulator": {
+            "revision": "37.3.10"
+          },
+          "systemImage": {
+            "revision": "9"
+          }
+        },
+        "schema": 1,
+        "scope": "synthetic emulator identity only"
+      },
+      "sha": "45a82dc60f19bed715172ea14245aff6b6ebe665b7633e2f14efefccc29048a5",
+      "trace": 1,
+      "trace_observations": [
+        {
+          "binder": [
+            {
+              "client_ns": 951216000,
+              "client_thread": "MediaCodec_loop",
+              "max_ns": 77342000,
+              "n": 52,
+              "server_ns": 163470000,
+              "server_process": "media.swcodec"
+            },
+            {
+              "client_ns": 61000000,
+              "client_thread": "HwBinder:4995_1",
+              "max_ns": 25890000,
+              "n": 4,
+              "server_ns": 833000,
+              "server_process": "media.swcodec"
+            },
+            {
+              "client_ns": 515000,
+              "client_thread": "HwBinder:4995_1",
+              "max_ns": 515000,
+              "n": 1,
+              "server_ns": 126000,
+              "server_process": "/vendor/bin/hw/android.hardware.media.c2@1.0-service-goldfish"
+            }
+          ],
+          "caller_known_ns": 5878000000,
+          "caller_states": [
+            {
+              "n": 241,
+              "ns": 1304735000,
+              "state": "R"
+            },
+            {
+              "n": 56,
+              "ns": 1324718000,
+              "state": "R+"
+            },
+            {
+              "n": 297,
+              "ns": 684699000,
+              "state": "Running"
+            },
+            {
+              "n": 202,
+              "ns": 2563848000,
+              "state": "S"
+            }
+          ],
+          "codec": "c2.android.aac.encoder/83133820 audio/mp4a-latm",
+          "complete": true,
+          "window_ns": 5878000000
+        },
+        {
+          "binder": [
+            {
+              "client_ns": 2256180000,
+              "client_thread": "MediaCodec_loop",
+              "max_ns": 204084000,
+              "n": 52,
+              "server_ns": 564896000,
+              "server_process": "media.swcodec"
+            },
+            {
+              "client_ns": 119080000,
+              "client_thread": "HwBinder:4995_1",
+              "max_ns": 53320000,
+              "n": 7,
+              "server_ns": 1379000,
+              "server_process": "media.swcodec"
+            }
+          ],
+          "caller_known_ns": 8338000000,
+          "caller_states": [
+            {
+              "n": 238,
+              "ns": 1945076000,
+              "state": "R"
+            },
+            {
+              "n": 13,
+              "ns": 152151000,
+              "state": "R+"
+            },
+            {
+              "n": 251,
+              "ns": 265414000,
+              "state": "Running"
+            },
+            {
+              "n": 210,
+              "ns": 5975359000,
+              "state": "S"
+            }
+          ],
+          "codec": "c2.android.opus.encoder/58700809 audio/opus",
+          "complete": true,
+          "window_ns": 8338000000
+        }
+      ],
+      "trace_receipt": {
+        "bounds": {
+          "end_ts": 971016848000,
+          "start_ts": 882327663000
+        },
+        "clock": [
+          {
+            "clock_id": 6,
+            "clock_name": "BOOTTIME",
+            "clock_value": 881920835000,
+            "id": 0,
+            "machine_id": 0,
+            "snapshot_id": 0,
+            "ts": 881920835000
+          }
+        ],
+        "losses": [],
+        "sha": "cd3e6db71c0de28693a0b2e88f03561afed2d62909fa3a265c117cc20479fd92"
+      }
+    },
+    {
+      "allocation": {
+        "logBoundBytes": 4194304,
+        "nativeMarkers": 30,
+        "nonce": "a8eea39d734040ada3b76218a1944afc",
+        "pid": 4732,
+        "schema": 1,
+        "scope": "synthetic decoder allocation stages; not a scheduler trace",
+        "timeoutMultiplier": {
+          "status": "default"
+        },
+        "windows": [
+          {
+            "allocateMs": 567881,
+            "allocateToCreatedMs": 62,
+            "allocationTid": 4882,
+            "callerScheduler": {
+              "callerTid": 4821,
+              "cpuNs": 77309000,
+              "runqueueWaitNs": 289007000,
+              "status": "observed",
+              "timeslices": 29,
+              "windowWallNs": 1850382000
+            },
+            "case": "aac-roundtrip-1",
+            "codec": "c2.android.aac.decoder",
+            "configureReturned": true,
+            "createReturned": true,
+            "createWallNs": 1208045000,
+            "created": 567943,
+            "mediaTypeToFirstQueryMs": 132,
+            "media_type": 568079,
+            "query": 568211,
+            "queuedInputs": 46,
+            "startReturned": true,
+            "status": "observed"
+          },
+          {
+            "allocateMs": 579094,
+            "allocateToCreatedMs": 204,
+            "allocationTid": 4952,
+            "callerScheduler": {
+              "callerTid": 4821,
+              "cpuNs": 51842000,
+              "runqueueWaitNs": 403939000,
+              "status": "observed",
+              "timeslices": 26,
+              "windowWallNs": 1887785000
+            },
+            "case": "aac-roundtrip-2",
+            "codec": "c2.android.aac.decoder",
+            "configureReturned": true,
+            "createReturned": true,
+            "createWallNs": 829689000,
+            "created": 579298,
+            "mediaTypeToFirstQueryMs": 388,
+            "media_type": 579342,
+            "query": 579730,
+            "queuedInputs": 46,
+            "startReturned": true,
+            "status": "observed"
+          },
+          {
+            "allocateMs": 594113,
+            "allocateToCreatedMs": 120,
+            "allocationTid": 5058,
+            "callerScheduler": {
+              "callerTid": 4821,
+              "cpuNs": 81936000,
+              "runqueueWaitNs": 274424000,
+              "status": "observed",
+              "timeslices": 31,
+              "windowWallNs": 1553686000
+            },
+            "case": "opus-roundtrip-1",
+            "codec": "c2.android.opus.decoder",
+            "configureReturned": true,
+            "createReturned": true,
+            "createWallNs": 904792000,
+            "created": 594233,
+            "mediaTypeToFirstQueryMs": 626,
+            "media_type": 594235,
+            "query": 594861,
+            "queuedInputs": 51,
+            "startReturned": true,
+            "status": "observed"
+          },
+          {
+            "allocateMs": 598892,
+            "allocateToCreatedMs": 79,
+            "allocationTid": 5101,
+            "callerScheduler": {
+              "callerTid": 4821,
+              "cpuNs": 74245000,
+              "runqueueWaitNs": 102302000,
+              "status": "observed",
+              "timeslices": 31,
+              "windowWallNs": 465100000
+            },
+            "case": "opus-roundtrip-2",
+            "codec": "c2.android.opus.decoder",
+            "configureReturned": true,
+            "createReturned": true,
+            "createWallNs": 258317000,
+            "created": 598971,
+            "mediaTypeToFirstQueryMs": 71,
+            "media_type": 598973,
+            "query": 599044,
+            "queuedInputs": 51,
+            "startReturned": true,
+            "status": "observed"
+          }
+        ]
+      },
+      "apk_identity": {
+        "app": {
+          "bytes": 14887734,
+          "path": "manager/build/outputs/apk/debug/androidcontrol-v13.6.0.r1353.6f5d142e-debug.apk",
+          "sha256": "17c4d1ad983823fdeb9e4277a8c2428c6c68d997c461148b35fdfb5e6979e802"
+        },
+        "test": {
+          "bytes": 150955,
+          "path": "manager/build/outputs/apk/androidTest/debug/manager-debug-androidTest.apk",
+          "sha256": "2ef3923710a464d03ef31a7b79f6a5a39be16a7586fe596aadbde7dc9aa17d47"
+        }
+      },
+      "artifact": "17949097387",
+      "cases": 11,
+      "cpu": 2,
+      "encoders": [
+        {
+          "callerScheduler": {
+            "callerTid": 4821,
+            "cpuNs": 543859000,
+            "runqueueWaitNs": 1834148000,
+            "status": "observed",
+            "timeslices": 364,
+            "windowWallNs": 4479794000
+          },
+          "codec": "c2.android.aac.encoder/228344982 audio/mp4a-latm",
+          "configPackets": 1,
+          "encodedBytes": 3928,
+          "formatChanges": 1,
+          "inputEos": true,
+          "inputUnavailable": 0,
+          "mediaPackets": 46,
+          "operations": [
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 45143000,
+              "maxNs": 47913000,
+              "name": "inputDequeue",
+              "totalNs": 387237000
+            },
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 31353000,
+              "maxNs": 54917000,
+              "name": "inputAcquire",
+              "totalNs": 74451000
+            },
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 149821000,
+              "maxNs": 109576000,
+              "name": "pcmWrite",
+              "totalNs": 522383000
+            },
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 35715000,
+              "maxNs": 178941000,
+              "name": "inputQueue",
+              "totalNs": 1502056000
+            },
+            {
+              "calls": 52,
+              "cpuSamples": 52,
+              "cpuTotalNs": 15236000,
+              "maxNs": 133721000,
+              "name": "outputDequeue",
+              "totalNs": 591289000
+            },
+            {
+              "calls": 48,
+              "cpuSamples": 48,
+              "cpuTotalNs": 4158000,
+              "maxNs": 49110000,
+              "name": "packetCopy",
+              "totalNs": 60870000
+            },
+            {
+              "calls": 48,
+              "cpuSamples": 48,
+              "cpuTotalNs": 9931000,
+              "maxNs": 123459000,
+              "name": "outputRelease",
+              "totalNs": 405464000
+            }
+          ],
+          "outcome": "success",
+          "outputBuffers": 48,
+          "outputEos": true,
+          "outputUnavailable": 3,
+          "queuedFrames": 48000,
+          "queuedInputs": 50
+        },
+        {
+          "callerScheduler": {
+            "callerTid": 4821,
+            "cpuNs": 103068000,
+            "runqueueWaitNs": 1205587000,
+            "status": "observed",
+            "timeslices": 306,
+            "windowWallNs": 4559103000
+          },
+          "codec": "c2.android.opus.encoder/16933627 audio/opus",
+          "configPackets": 1,
+          "encodedBytes": 1997,
+          "formatChanges": 1,
+          "inputEos": true,
+          "inputUnavailable": 2,
+          "mediaPackets": 51,
+          "operations": [
+            {
+              "calls": 53,
+              "cpuSamples": 53,
+              "cpuTotalNs": 18897000,
+              "maxNs": 146417000,
+              "name": "inputDequeue",
+              "totalNs": 415723000
+            },
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 18999000,
+              "maxNs": 27964000,
+              "name": "inputAcquire",
+              "totalNs": 32547000
+            },
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 11235000,
+              "maxNs": 17670000,
+              "name": "pcmWrite",
+              "totalNs": 29739000
+            },
+            {
+              "calls": 51,
+              "cpuSamples": 51,
+              "cpuTotalNs": 11964000,
+              "maxNs": 371242000,
+              "name": "inputQueue",
+              "totalNs": 2454093000
+            },
+            {
+              "calls": 56,
+              "cpuSamples": 56,
+              "cpuTotalNs": 22502000,
+              "maxNs": 172086000,
+              "name": "outputDequeue",
+              "totalNs": 704525000
+            },
+            {
+              "calls": 52,
+              "cpuSamples": 52,
+              "cpuTotalNs": 56000,
+              "maxNs": 367000,
+              "name": "packetCopy",
+              "totalNs": 4725000
+            },
+            {
+              "calls": 52,
+              "cpuSamples": 52,
+              "cpuTotalNs": 19048000,
+              "maxNs": 215225000,
+              "name": "outputRelease",
+              "totalNs": 650775000
+            }
+          ],
+          "outcome": "success",
+          "outputBuffers": 52,
+          "outputEos": true,
+          "outputUnavailable": 3,
+          "queuedFrames": 48000,
+          "queuedInputs": 50
+        }
+      ],
+      "exit": 0,
+      "failure": null,
+      "passed": true,
+      "runtime_identity": {
+        "complete": true,
+        "errors": [],
+        "guest": {
+          "ro.build.fingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+          "ro.build.version.incremental": "12960925",
+          "ro.build.version.sdk": "35",
+          "ro.product.cpu.abi": "x86_64"
+        },
+        "guestOnlineCpus": 2,
+        "packages": {
+          "emulator": {
+            "revision": "37.3.10"
+          },
+          "systemImage": {
+            "revision": "9"
+          }
+        },
+        "schema": 1,
+        "scope": "synthetic emulator identity only"
+      },
+      "sha": "45a82dc60f19bed715172ea14245aff6b6ebe665b7633e2f14efefccc29048a5",
+      "trace": 1,
+      "trace_observations": [
+        {
+          "binder": [
+            {
+              "client_ns": 775799000,
+              "client_thread": "MediaCodec_loop",
+              "max_ns": 154356000,
+              "n": 52,
+              "server_ns": 86210000,
+              "server_process": "media.swcodec"
+            },
+            {
+              "client_ns": 265340000,
+              "client_thread": "HwBinder:4732_1",
+              "max_ns": 138348000,
+              "n": 5,
+              "server_ns": 109749000,
+              "server_process": "media.swcodec"
+            },
+            {
+              "client_ns": 3620000,
+              "client_thread": "HwBinder:4732_1",
+              "max_ns": 3620000,
+              "n": 1,
+              "server_ns": 425000,
+              "server_process": "/vendor/bin/hw/android.hardware.media.c2@1.0-service-goldfish"
+            }
+          ],
+          "caller_known_ns": 5813000000,
+          "caller_states": [
+            {
+              "n": 315,
+              "ns": 1254213000,
+              "state": "R"
+            },
+            {
+              "n": 136,
+              "ns": 1662563000,
+              "state": "R+"
+            },
+            {
+              "n": 452,
+              "ns": 897997000,
+              "state": "Running"
+            },
+            {
+              "n": 208,
+              "ns": 1998227000,
+              "state": "S"
+            }
+          ],
+          "codec": "c2.android.aac.encoder/228344982 audio/mp4a-latm",
+          "complete": true,
+          "window_ns": 5813000000
+        },
+        {
+          "binder": [
+            {
+              "client_ns": 1348366000,
+              "client_thread": "MediaCodec_loop",
+              "max_ns": 266214000,
+              "n": 52,
+              "server_ns": 516782000,
+              "server_process": "media.swcodec"
+            },
+            {
+              "client_ns": 107138000,
+              "client_thread": "HwBinder:4732_1",
+              "max_ns": 58049000,
+              "n": 8,
+              "server_ns": 38922000,
+              "server_process": "media.swcodec"
+            }
+          ],
+          "caller_known_ns": 4632000000,
+          "caller_states": [
+            {
+              "n": 225,
+              "ns": 808250000,
+              "state": "R"
+            },
+            {
+              "n": 84,
+              "ns": 509332000,
+              "state": "R+"
+            },
+            {
+              "n": 309,
+              "ns": 174972000,
+              "state": "Running"
+            },
+            {
+              "n": 211,
+              "ns": 3139446000,
+              "state": "S"
+            }
+          ],
+          "codec": "c2.android.opus.encoder/16933627 audio/opus",
+          "complete": true,
+          "window_ns": 4632000000
+        }
+      ],
+      "trace_receipt": {
+        "bounds": {
+          "end_ts": 601878153000,
+          "start_ts": 542168542000
+        },
+        "clock": [
+          {
+            "clock_id": 6,
+            "clock_name": "BOOTTIME",
+            "clock_value": 541480016000,
+            "id": 0,
+            "machine_id": 0,
+            "snapshot_id": 0,
+            "ts": 541480016000
+          }
+        ],
+        "losses": [],
+        "sha": "7e6e009910c5dab9f602d1ddcb51200182c27d7902aac22d1a97e58fdea8c02a"
+      }
+    }
+  ],
+  "run": 52038993118,
+  "source_head": "a98b49b03b534c2c051444ca9c7d5c8d1418ee88"
+}
