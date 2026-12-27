@@ -1,4 +1,4 @@
-name: HVF recorder post-idle failure-stage trace contrast
+name: HVF recorder concurrent sampler isolation contrast
 'on':
   push:
     branches: [diagnostic/recorder32-hvf-guest-trace-20261223]
@@ -935,7 +935,13 @@ jobs:
           def collect():
               p=Path('recorder-media-results/scheduler-numeric.jsonl')
               started=time.monotonic()
+              pause=p.with_name('sampler.pause'); ack=p.with_name('sampler.paused')
               while time.monotonic()-started<900:
+                  if pause.exists():
+                      if not ack.exists(): ack.write_text(str(time.time_ns())+'\n')
+                      time.sleep(0.10)
+                      continue
+                  if ack.exists(): ack.unlink()
                   t=time.monotonic()
                   row={'hostWallNs':time.time_ns(),'hostElapsed':t-started}
                   try:
@@ -1332,6 +1338,19 @@ jobs:
           trap 'kill "$sampler" 2>/dev/null || true; wait "$sampler" 2>/dev/null || true' EXIT
           python3 -c 'import time;print(time.time_ns())' > recorder-media-results/pretest-start-ns.txt
           sleep 240
+          [[ "${SAMPLER_DURING_MEDIA:-}" =~ ^[01]$ ]]
+          printf '%s\n' "$SAMPLER_DURING_MEDIA" > recorder-media-results/sampler-mode.txt
+          touch recorder-media-results/sampler.pause
+          for i in {1..250}; do
+            [[ -s recorder-media-results/sampler.paused ]] && break
+            kill -0 "$sampler"
+            sleep 0.1
+          done
+          test -s recorder-media-results/sampler.paused
+          cp recorder-media-results/sampler.paused recorder-media-results/sampler-paused-before.txt
+          if [[ "$SAMPLER_DURING_MEDIA" == 1 ]]; then
+            rm recorder-media-results/sampler.pause
+          fi
           python3 -c 'import time;print(time.time_ns())' > recorder-media-results/original-start-ns.txt
           status=0
           # Preserve original test exit, sampler, and separately identify diagnostics.
@@ -1350,7 +1369,7 @@ jobs:
           exit "$status"
           RUN
           bash -n "$RUNNER_TEMP/pair-test.sh"
-      - name: Run fresh arm 1 postidle-1cpu
+      - name: Run fresh arm 1 sampled-1cpu
         id: arm1
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -1377,7 +1396,7 @@ jobs:
             -accel on -no-window -gpu swiftshader -no-snapshot -noaudio
             -no-boot-anim -camera-back none -camera-front none
             -qemu -smp cores=1
-          script: RAM_PROFILE=default TRACE_ORIGINAL=1 bash "$RUNNER_TEMP/pair-test.sh" 1
+          script: RAM_PROFILE=default TRACE_ORIGINAL=0 SAMPLER_DURING_MEDIA=1 bash "$RUNNER_TEMP/pair-test.sh" 1
       - name: Retain arm 1 before the next fresh guest
         if: always()
         shell: bash
@@ -1385,13 +1404,13 @@ jobs:
           set -euo pipefail
           mkdir -p pair
           if [[ -d recorder-media-results ]]; then
-            mv recorder-media-results pair/arm-1-postidle-1cpu
+            mv recorder-media-results pair/arm-1-sampled-1cpu
           else
-            mkdir pair/arm-1-postidle-1cpu
+            mkdir pair/arm-1-sampled-1cpu
           fi
           mkdir recorder-media-results
-          printf '%s\n' '${{ steps.arm1.outcome }}' > pair/arm-1-postidle-1cpu/action-outcome.txt
-      - name: Run fresh arm 2 control-1cpu-off
+          printf '%s\n' '${{ steps.arm1.outcome }}' > pair/arm-1-sampled-1cpu/action-outcome.txt
+      - name: Run fresh arm 2 quiet-1cpu
         id: arm2
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -1418,7 +1437,7 @@ jobs:
             -accel on -no-window -gpu swiftshader -no-snapshot -noaudio
             -no-boot-anim -camera-back none -camera-front none
             -qemu -smp cores=1
-          script: RAM_PROFILE=default TRACE_ORIGINAL=0 bash "$RUNNER_TEMP/pair-test.sh" 1
+          script: RAM_PROFILE=default TRACE_ORIGINAL=0 SAMPLER_DURING_MEDIA=0 bash "$RUNNER_TEMP/pair-test.sh" 1
       - name: Retain arm 2 before the next fresh guest
         if: always()
         shell: bash
@@ -1426,13 +1445,13 @@ jobs:
           set -euo pipefail
           mkdir -p pair
           if [[ -d recorder-media-results ]]; then
-            mv recorder-media-results pair/arm-2-control-1cpu-off
+            mv recorder-media-results pair/arm-2-quiet-1cpu
           else
-            mkdir pair/arm-2-control-1cpu-off
+            mkdir pair/arm-2-quiet-1cpu
           fi
           mkdir recorder-media-results
-          printf '%s\n' '${{ steps.arm2.outcome }}' > pair/arm-2-control-1cpu-off/action-outcome.txt
-      - name: Run fresh arm 3 postidle-2cpu
+          printf '%s\n' '${{ steps.arm2.outcome }}' > pair/arm-2-quiet-1cpu/action-outcome.txt
+      - name: Run fresh arm 3 quiet-2cpu
         id: arm3
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -1459,7 +1478,7 @@ jobs:
             -accel on -no-window -gpu swiftshader -no-snapshot -noaudio
             -no-boot-anim -camera-back none -camera-front none
             -qemu -smp cores=2
-          script: RAM_PROFILE=default TRACE_ORIGINAL=1 bash "$RUNNER_TEMP/pair-test.sh" 2
+          script: RAM_PROFILE=default TRACE_ORIGINAL=0 SAMPLER_DURING_MEDIA=0 bash "$RUNNER_TEMP/pair-test.sh" 2
       - name: Retain arm 3 before the next fresh guest
         if: always()
         shell: bash
@@ -1467,13 +1486,13 @@ jobs:
           set -euo pipefail
           mkdir -p pair
           if [[ -d recorder-media-results ]]; then
-            mv recorder-media-results pair/arm-3-postidle-2cpu
+            mv recorder-media-results pair/arm-3-quiet-2cpu
           else
-            mkdir pair/arm-3-postidle-2cpu
+            mkdir pair/arm-3-quiet-2cpu
           fi
           mkdir recorder-media-results
-          printf '%s\n' '${{ steps.arm3.outcome }}' > pair/arm-3-postidle-2cpu/action-outcome.txt
-      - name: Run fresh arm 4 repeat-postidle-1cpu
+          printf '%s\n' '${{ steps.arm3.outcome }}' > pair/arm-3-quiet-2cpu/action-outcome.txt
+      - name: Run fresh arm 4 repeat-quiet-1cpu
         id: arm4
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -1500,7 +1519,7 @@ jobs:
             -accel on -no-window -gpu swiftshader -no-snapshot -noaudio
             -no-boot-anim -camera-back none -camera-front none
             -qemu -smp cores=1
-          script: RAM_PROFILE=default TRACE_ORIGINAL=1 bash "$RUNNER_TEMP/pair-test.sh" 1
+          script: RAM_PROFILE=default TRACE_ORIGINAL=0 SAMPLER_DURING_MEDIA=0 bash "$RUNNER_TEMP/pair-test.sh" 1
       - name: Retain arm 4 before the next fresh guest
         if: always()
         shell: bash
@@ -1508,13 +1527,13 @@ jobs:
           set -euo pipefail
           mkdir -p pair
           if [[ -d recorder-media-results ]]; then
-            mv recorder-media-results pair/arm-4-repeat-postidle-1cpu
+            mv recorder-media-results pair/arm-4-repeat-quiet-1cpu
           else
-            mkdir pair/arm-4-repeat-postidle-1cpu
+            mkdir pair/arm-4-repeat-quiet-1cpu
           fi
           mkdir recorder-media-results
-          printf '%s\n' '${{ steps.arm4.outcome }}' > pair/arm-4-repeat-postidle-1cpu/action-outcome.txt
-      - name: Require every original media gate and verify the matched post-idle contrast
+          printf '%s\n' '${{ steps.arm4.outcome }}' > pair/arm-4-repeat-quiet-1cpu/action-outcome.txt
+      - name: Require every original media gate and verify the sampler contrast
         if: always()
         shell: bash
         run: |
@@ -1524,9 +1543,9 @@ jobs:
           from pathlib import Path
           pair=Path('pair')
           expected=json.loads((pair/'apk-identity.json').read_text())
-          arms=('arm-1-postidle-1cpu','arm-2-control-1cpu-off','arm-3-postidle-2cpu','arm-4-repeat-postidle-1cpu')
+          arms=('arm-1-sampled-1cpu','arm-2-quiet-1cpu','arm-3-quiet-2cpu','arm-4-repeat-quiet-1cpu')
           outcomes={}
-          for arm, mode, cpus, profile in zip(arms, ('1','0','1','1'), ('0','0','0-1','0'), ('default',)*4):
+          for arm, mode, cpus, profile, sampler_mode in zip(arms, ('0',)*4, ('0','0','0-1','0'), ('default',)*4, ('1','0','0','0')):
               folder=pair/arm
               result={'outcome':(folder/'action-outcome.txt').read_text().strip()}
               result['artifact_attested']=(
@@ -1546,6 +1565,27 @@ jobs:
                               if entry.startswith('MemTotal:'):
                                   samples.append(int(entry.split()[1]))
                   except (ValueError, KeyError, TypeError, IndexError): pass
+              result['sampler_qualified']=False
+              try:
+                  start=int((folder/'original-start-ns.txt').read_text())
+                  end=int((folder/'original-end-ns.txt').read_text())
+                  paused=int((folder/'sampler-paused-before.txt').read_text())
+                  pretest=int((folder/'pretest-start-ns.txt').read_text())
+                  rows=[json.loads(line) for line in (folder/'scheduler-numeric.jsonl').read_text().splitlines()]
+                  valid_intervals=bool(rows) and all(
+                      isinstance(row['hostWallNs'],int) and isinstance(row['hostEndWallNs'],int)
+                      and 0 < row['hostWallNs'] <= row['hostEndWallNs']
+                      for row in rows)
+                  valid_intervals=valid_intervals and all(a['hostEndWallNs']<=b['hostWallNs'] for a,b in zip(rows,rows[1:]))
+                  observed=lambda row: 'sampleError' not in row and 'sampleError' not in row.get('sources',{}) and row.get('sources',{}).get('meminfo',{}).get('state')=='observed'
+                  before=[row for row in rows if row['hostWallNs']>=pretest and row['hostEndWallNs']<=paused and observed(row)]
+                  overlapping=[row for row in rows if row['hostWallNs'] < end and row['hostEndWallNs'] > start]
+                  matching=(folder/'sampler-mode.txt').read_text().strip()==sampler_mode
+                  result['pretest_samples']=len(before)
+                  result['overlap_samples']=len(overlapping)
+                  result['overlap_successful_samples']=sum(observed(row) for row in overlapping)
+                  result['sampler_qualified']=matching and valid_intervals and bool(before) and pretest+239_000_000_000<=paused<=start<end and (result['overlap_successful_samples']>0 if sampler_mode=='1' else not overlapping)
+              except (OSError,ValueError,KeyError,TypeError):pass
               result['memtotal_kib']=sorted(set(samples))
               result['profile_observed']=len(result['memtotal_kib'])==1 and result['memory_profile_matches']
               result['original_exit']=(folder/'original-exit.txt').read_text().strip() if (folder/'original-exit.txt').exists() else None
@@ -1571,16 +1611,16 @@ jobs:
                   except (OSError,KeyError,TypeError,ValueError):result['postidle_receipt_verified']=False
               outcomes[arm]=result
           observed=[v['memtotal_kib'][0] for v in outcomes.values() if v['profile_observed']]
-          # Vary CPU and post-idle trace only; do not require the two topologies
+          # Vary CPU topology and concurrent sampling only; do not require the two topologies
           # to report identical reserved memory. All arms use the same default RAM request.
-          qualified=len(observed)==4 and max(observed)-min(observed)<256*1024
-          (pair/'postidle-contrast-outcomes.json').write_text(json.dumps({'profiles_verified':qualified,'arms':outcomes},indent=2)+'\n')
+          qualified=len(observed)==4 and max(observed)-min(observed)<256*1024 and all(v['sampler_qualified'] for v in outcomes.values())
+          (pair/'sampler-contrast-outcomes.json').write_text(json.dumps({'profiles_verified':qualified,'arms':outcomes},indent=2)+'\n')
           assert qualified and all(value['passed'] for value in outcomes.values()),outcomes
           assert all(value['postidle_receipt_verified'] is not False for value in outcomes.values()),outcomes
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: recorder-postidle-contrast-${{ github.sha }}
+          name: recorder-sampler-contrast-${{ github.sha }}
           path: pair/
           if-no-files-found: error
