@@ -1,4 +1,4 @@
-name: HVF recorder concurrent sampler isolation contrast
+name: HVF recorder quiet guest trace and install-stage contrast
 'on':
   push:
     branches: [diagnostic/recorder32-hvf-guest-trace-20261223]
@@ -612,10 +612,21 @@ jobs:
           apps=(manager/build/outputs/apk/debug/*.apk)
           tests=(manager/build/outputs/apk/androidTest/debug/*.apk)
           [[ ${#apps[@]} == 1 && ${#tests[@]} == 1 ]]
-          adb install -r "${apps[0]}"
-          adb install -r -t "${tests[0]}"
+          # Diagnostic markers are host-side only; preserve command, ordering and terminal status.
+          install_step() {
+              local stage=$1 rc=0
+              shift
+              printf '%s start\n' "$stage" >> "$results/host-install-stages.txt"
+              "$@" || rc=$?
+              printf '%s exit %s\n' "$stage" "$rc" >> "$results/host-install-stages.txt"
+              return "$rc"
+          }
+          install_step app-install adb install -r "${apps[0]}"
+          install_step test-install adb install -r -t "${tests[0]}"
+          printf '%s start\n' registration >> "$results/host-install-stages.txt"
           adb shell pm list instrumentation | tee "$results/registered-instrumentation.txt"
           grep -Fq "$runner" "$results/registered-instrumentation.txt"
+          printf '%s exit 0\n' registration >> "$results/host-install-stages.txt"
           status=0
           # Explicit phase budgets: startup180s + execution180s, work360s/cleanup370s ceilings.
           if [[ "$media_mode" == integration && "${RECORDER_PREMARKER_DIAGNOSTIC:-0}" == 1 ]]; then
@@ -710,8 +721,8 @@ jobs:
           test "$(git hash-object "$directory/RecorderAnrReport.kt")" = cd1249947edc771bffc587b10b2aaf5661d8ad5c
           test "$(git hash-object "tests/collect-recorder-anr.py")" = c40a189c1958823dee3ea72eab62f121e02214de
           test "$(git hash-object "tests/recorder-premarker.py")" = a71ddf3fe761446b099d3347d1bf46243114a6b4
-          test "$(git hash-object "tests/run-recorder-media-checks.sh")" = c61e917faf564d66e1d961824b661c2ab2163858
-          printf '%s\n' 'RecorderAnrTrace.kt 76721344b562a77158a357e781b38e985466ffa1' 'RecorderAnrReport.kt cd1249947edc771bffc587b10b2aaf5661d8ad5c' 'collect-recorder-anr-candidate.py c40a189c1958823dee3ea72eab62f121e02214de' 'recorder-premarker.py a71ddf3fe761446b099d3347d1bf46243114a6b4' 'trace-hook.sh c61e917faf564d66e1d961824b661c2ab2163858' >> pair/diagnostic-source.txt
+          test "$(git hash-object "tests/run-recorder-media-checks.sh")" = 88d0af33891b967b8187ec5953d6878bc4130048
+          printf '%s\n' 'RecorderAnrTrace.kt 76721344b562a77158a357e781b38e985466ffa1' 'RecorderAnrReport.kt cd1249947edc771bffc587b10b2aaf5661d8ad5c' 'collect-recorder-anr-candidate.py c40a189c1958823dee3ea72eab62f121e02214de' 'recorder-premarker.py a71ddf3fe761446b099d3347d1bf46243114a6b4' 'trace-hook.sh 88d0af33891b967b8187ec5953d6878bc4130048' >> pair/diagnostic-source.txt
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -1366,10 +1377,34 @@ jobs:
           # Every crossover arm ends after the same original workload.
           kill "$sampler" 2>/dev/null || true; wait "$sampler" 2>/dev/null || true
           trap - EXIT
+          if [[ "$status" != 0 && ! -s recorder-media-results/registered-instrumentation.txt ]]; then
+            python3 - <<'INSTALLFAIL' || true
+          import json,re,subprocess,time
+          from pathlib import Path
+          probes=[
+              ('adb_state',['get-state'],r'device|offline|unknown'),
+              ('boot_completed',['shell','getprop','sys.boot_completed'],r'[01]'),
+              ('system_server_pid',['shell','pidof','system_server'],r'[1-9][0-9]{0,9}'),
+              ('package_service',['shell','service','check','package'],r'Service package: (?:found|not found)'),
+          ]
+          result={'schema':1,'scope':'post-original failure observations only; no retry, causal inference or test alteration','probes':{}}
+          for label,args,pattern in probes:
+              start=time.monotonic_ns()
+              try:
+                  r=subprocess.run(['adb',*args],capture_output=True,text=True,errors='replace',timeout=5)
+                  v=r.stdout.strip()
+                  row={'exit':r.returncode,'value':v if re.fullmatch(pattern,v) else None,'state':'observed' if r.returncode==0 and re.fullmatch(pattern,v) else 'unqualified'}
+              except (OSError, subprocess.TimeoutExpired):
+                  row={'state':'unavailable','value':None,'exit':None}
+              row['elapsedNs']=time.monotonic_ns()-start
+              result['probes'][label]=row
+          Path('recorder-media-results/package-service-postfailure.json').write_text(json.dumps(result,indent=2)+'\n')
+          INSTALLFAIL
+          fi
           exit "$status"
           RUN
           bash -n "$RUNNER_TEMP/pair-test.sh"
-      - name: Run fresh arm 1 sampled-1cpu
+      - name: Run fresh arm 1 traced-quiet-1cpu
         id: arm1
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -1396,7 +1431,7 @@ jobs:
             -accel on -no-window -gpu swiftshader -no-snapshot -noaudio
             -no-boot-anim -camera-back none -camera-front none
             -qemu -smp cores=1
-          script: RAM_PROFILE=default TRACE_ORIGINAL=0 SAMPLER_DURING_MEDIA=1 bash "$RUNNER_TEMP/pair-test.sh" 1
+          script: RAM_PROFILE=default TRACE_ORIGINAL=1 SAMPLER_DURING_MEDIA=0 bash "$RUNNER_TEMP/pair-test.sh" 1
       - name: Retain arm 1 before the next fresh guest
         if: always()
         shell: bash
@@ -1404,13 +1439,13 @@ jobs:
           set -euo pipefail
           mkdir -p pair
           if [[ -d recorder-media-results ]]; then
-            mv recorder-media-results pair/arm-1-sampled-1cpu
+            mv recorder-media-results pair/arm-1-traced-quiet-1cpu
           else
-            mkdir pair/arm-1-sampled-1cpu
+            mkdir pair/arm-1-traced-quiet-1cpu
           fi
           mkdir recorder-media-results
-          printf '%s\n' '${{ steps.arm1.outcome }}' > pair/arm-1-sampled-1cpu/action-outcome.txt
-      - name: Run fresh arm 2 quiet-1cpu
+          printf '%s\n' '${{ steps.arm1.outcome }}' > pair/arm-1-traced-quiet-1cpu/action-outcome.txt
+      - name: Run fresh arm 2 quiet-control-1cpu
         id: arm2
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -1445,13 +1480,13 @@ jobs:
           set -euo pipefail
           mkdir -p pair
           if [[ -d recorder-media-results ]]; then
-            mv recorder-media-results pair/arm-2-quiet-1cpu
+            mv recorder-media-results pair/arm-2-quiet-control-1cpu
           else
-            mkdir pair/arm-2-quiet-1cpu
+            mkdir pair/arm-2-quiet-control-1cpu
           fi
           mkdir recorder-media-results
-          printf '%s\n' '${{ steps.arm2.outcome }}' > pair/arm-2-quiet-1cpu/action-outcome.txt
-      - name: Run fresh arm 3 quiet-2cpu
+          printf '%s\n' '${{ steps.arm2.outcome }}' > pair/arm-2-quiet-control-1cpu/action-outcome.txt
+      - name: Run fresh arm 3 traced-quiet-2cpu
         id: arm3
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -1478,7 +1513,7 @@ jobs:
             -accel on -no-window -gpu swiftshader -no-snapshot -noaudio
             -no-boot-anim -camera-back none -camera-front none
             -qemu -smp cores=2
-          script: RAM_PROFILE=default TRACE_ORIGINAL=0 SAMPLER_DURING_MEDIA=0 bash "$RUNNER_TEMP/pair-test.sh" 2
+          script: RAM_PROFILE=default TRACE_ORIGINAL=1 SAMPLER_DURING_MEDIA=0 bash "$RUNNER_TEMP/pair-test.sh" 2
       - name: Retain arm 3 before the next fresh guest
         if: always()
         shell: bash
@@ -1486,13 +1521,13 @@ jobs:
           set -euo pipefail
           mkdir -p pair
           if [[ -d recorder-media-results ]]; then
-            mv recorder-media-results pair/arm-3-quiet-2cpu
+            mv recorder-media-results pair/arm-3-traced-quiet-2cpu
           else
-            mkdir pair/arm-3-quiet-2cpu
+            mkdir pair/arm-3-traced-quiet-2cpu
           fi
           mkdir recorder-media-results
-          printf '%s\n' '${{ steps.arm3.outcome }}' > pair/arm-3-quiet-2cpu/action-outcome.txt
-      - name: Run fresh arm 4 repeat-quiet-1cpu
+          printf '%s\n' '${{ steps.arm3.outcome }}' > pair/arm-3-traced-quiet-2cpu/action-outcome.txt
+      - name: Run fresh arm 4 repeat-traced-quiet-1cpu
         id: arm4
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -1519,7 +1554,7 @@ jobs:
             -accel on -no-window -gpu swiftshader -no-snapshot -noaudio
             -no-boot-anim -camera-back none -camera-front none
             -qemu -smp cores=1
-          script: RAM_PROFILE=default TRACE_ORIGINAL=0 SAMPLER_DURING_MEDIA=0 bash "$RUNNER_TEMP/pair-test.sh" 1
+          script: RAM_PROFILE=default TRACE_ORIGINAL=1 SAMPLER_DURING_MEDIA=0 bash "$RUNNER_TEMP/pair-test.sh" 1
       - name: Retain arm 4 before the next fresh guest
         if: always()
         shell: bash
@@ -1527,13 +1562,13 @@ jobs:
           set -euo pipefail
           mkdir -p pair
           if [[ -d recorder-media-results ]]; then
-            mv recorder-media-results pair/arm-4-repeat-quiet-1cpu
+            mv recorder-media-results pair/arm-4-repeat-traced-quiet-1cpu
           else
-            mkdir pair/arm-4-repeat-quiet-1cpu
+            mkdir pair/arm-4-repeat-traced-quiet-1cpu
           fi
           mkdir recorder-media-results
-          printf '%s\n' '${{ steps.arm4.outcome }}' > pair/arm-4-repeat-quiet-1cpu/action-outcome.txt
-      - name: Require every original media gate and verify the sampler contrast
+          printf '%s\n' '${{ steps.arm4.outcome }}' > pair/arm-4-repeat-traced-quiet-1cpu/action-outcome.txt
+      - name: Require every original media gate and verify the quiet trace contrast
         if: always()
         shell: bash
         run: |
@@ -1543,9 +1578,9 @@ jobs:
           from pathlib import Path
           pair=Path('pair')
           expected=json.loads((pair/'apk-identity.json').read_text())
-          arms=('arm-1-sampled-1cpu','arm-2-quiet-1cpu','arm-3-quiet-2cpu','arm-4-repeat-quiet-1cpu')
+          arms=('arm-1-traced-quiet-1cpu','arm-2-quiet-control-1cpu','arm-3-traced-quiet-2cpu','arm-4-repeat-traced-quiet-1cpu')
           outcomes={}
-          for arm, mode, cpus, profile, sampler_mode in zip(arms, ('0',)*4, ('0','0','0-1','0'), ('default',)*4, ('1','0','0','0')):
+          for arm, mode, cpus, profile, sampler_mode in zip(arms, ('1','0','1','1'), ('0','0','0-1','0'), ('default',)*4, ('0',)*4):
               folder=pair/arm
               result={'outcome':(folder/'action-outcome.txt').read_text().strip()}
               result['artifact_attested']=(
@@ -1597,6 +1632,12 @@ jobs:
                   and all(row['callerScheduler']['status'] in ('observed','unavailable') for row in observations)
               )
               result['passed']=result['artifact_attested'] and result['outcome']=='success' and result['original_exit']=='0' and result['encoder_gate']
+              result['host_install_stages']=None
+              if (folder/'host-install-stages.txt').exists():
+                  result['host_install_stages']=(folder/'host-install-stages.txt').read_text().splitlines()
+              result['install_stages_verified']=result['host_install_stages']==['app-install start','app-install exit 0','test-install start','test-install exit 0','registration start','registration exit 0']
+              result['original_report_present']=bool(report)
+              result['package_service_postfailure_present']=(folder/'package-service-postfailure.json').exists()
               # trace ON arms require byte integrity and post-idle bound receipt for diagnostic qualification.
               result['postidle_receipt_verified']=None
               if mode=='1':
@@ -1611,16 +1652,17 @@ jobs:
                   except (OSError,KeyError,TypeError,ValueError):result['postidle_receipt_verified']=False
               outcomes[arm]=result
           observed=[v['memtotal_kib'][0] for v in outcomes.values() if v['profile_observed']]
-          # Vary CPU topology and concurrent sampling only; do not require the two topologies
+          # Vary CPU topology and post-idle diagnostic tracing with the external sampler quiet; do not require the two topologies
           # to report identical reserved memory. All arms use the same default RAM request.
           qualified=len(observed)==4 and max(observed)-min(observed)<256*1024 and all(v['sampler_qualified'] for v in outcomes.values())
-          (pair/'sampler-contrast-outcomes.json').write_text(json.dumps({'profiles_verified':qualified,'arms':outcomes},indent=2)+'\n')
+          (pair/'quiet-trace-contrast-outcomes.json').write_text(json.dumps({'profiles_verified':qualified,'arms':outcomes},indent=2)+'\n')
           assert qualified and all(value['passed'] for value in outcomes.values()),outcomes
           assert all(value['postidle_receipt_verified'] is not False for value in outcomes.values()),outcomes
+          assert all(value['install_stages_verified'] for value in outcomes.values()),outcomes
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: recorder-sampler-contrast-${{ github.sha }}
+          name: recorder-quiet-trace-contrast-${{ github.sha }}
           path: pair/
           if-no-files-found: error
