@@ -1,4 +1,4 @@
-name: HVF matched one and two vCPU trace-control crossover
+name: HVF one-vCPU default versus expanded guest memory crossover
 'on':
   push:
     branches: [diagnostic/recorder32-hvf-guest-trace-20261223]
@@ -878,14 +878,19 @@ jobs:
           # One non-root, read-only ADB call every 10 seconds, no extra command traffic.
           # Explicit result per source prevents mixing /proc/stat and /proc/schedstat.
           FILES={'stat':'/proc/stat','schedstat':'/proc/schedstat','uptime':'/proc/uptime',
-                 'softirqs':'/proc/softirqs','interrupts':'/proc/interrupts'}
+                 'softirqs':'/proc/softirqs','interrupts':'/proc/interrupts',
+                 'meminfo':'/proc/meminfo','vmstat':'/proc/vmstat','mempressure':'/proc/pressure/memory'}
           FIELDS={'stat':re.compile(r'cpu(?:[0-9]+)?\s+[0-9 \t]+'),
                   'schedstat':re.compile(r'(?:cpu[0-9]+|version|timestamp)\s+[0-9 \t]+'),
                   'uptime':re.compile(r'[0-9]+(?:\.[0-9]+)? +[0-9]+(?:\.[0-9]+)?'),
                   'softirqs':re.compile(r'(?:CPU[0-9]+(?:\s+CPU[0-9]+)*|[A-Z_]+:\s+[0-9 \t]+)'),
                   # Retain the per-CPU IRQ counters and numeric or short kernel IRQ
                   # identifier only. Do not retain free-form device descriptions.
-                  'interrupts':re.compile(r'(?:CPU[0-9]+(?:\s+CPU[0-9]+)*|(?:[0-9]+|[A-Z]{1,8}):\s+[0-9 \t]+)')}
+                  'interrupts':re.compile(r'(?:CPU[0-9]+(?:\s+CPU[0-9]+)*|(?:[0-9]+|[A-Z]{1,8}):\s+[0-9 \t]+)'),
+                  # Numeric-only memory counters; no process paths or app content.
+                  'meminfo':re.compile(r'[A-Za-z_()]+:\s+[0-9]+(?: kB)?'),
+                  'vmstat':re.compile(r'[a-z0-9_]+\s+[0-9]+'),
+                  'mempressure':re.compile(r'(?:some|full) avg10=[0-9]+(?:\.[0-9]+)? avg60=[0-9]+(?:\.[0-9]+)? avg300=[0-9]+(?:\.[0-9]+)? total=[0-9]+')}
           COMMAND='; '.join(f"echo @@BEGIN:{k}; cat {v} 2>/dev/null; echo @@END:{k}:$?" for k,v in FILES.items())
           MAX_OUTPUT=128*1024
 
@@ -1307,6 +1312,8 @@ jobs:
           cat > "$RUNNER_TEMP/pair-test.sh" <<'RUN'
           set -euo pipefail
           cores="$1"
+          [[ "$cores" == 1 && "${RAM_PROFILE:-}" =~ ^(default|expanded)$ ]]
+          printf '%s\n' "$RAM_PROFILE" > recorder-media-results/ram-profile.txt
           python3 - <<'PY'
           import json,hashlib
           from pathlib import Path
@@ -1342,7 +1349,7 @@ jobs:
           exit "$status"
           RUN
           bash -n "$RUNNER_TEMP/pair-test.sh"
-      - name: Run fresh one-vCPU arm 1 trace OFF
+      - name: Run fresh one-vCPU arm 1 default RAM trace ON
         id: arm1
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -1369,7 +1376,7 @@ jobs:
             -accel on -no-window -gpu swiftshader -no-snapshot -noaudio
             -no-boot-anim -camera-back none -camera-front none
             -qemu -smp cores=1
-          script: TRACE_ORIGINAL=0 bash "$RUNNER_TEMP/pair-test.sh" 1
+          script: RAM_PROFILE=default TRACE_ORIGINAL=1 bash "$RUNNER_TEMP/pair-test.sh" 1
       - name: Retain arm 1 before the next fresh guest
         if: always()
         shell: bash
@@ -1377,13 +1384,13 @@ jobs:
           set -euo pipefail
           mkdir -p pair
           if [[ -d recorder-media-results ]]; then
-            mv recorder-media-results pair/arm-1-off
+            mv recorder-media-results pair/arm-1-default
           else
-            mkdir pair/arm-1-off
+            mkdir pair/arm-1-default
           fi
           mkdir recorder-media-results
-          printf '%s\n' '${{ steps.arm1.outcome }}' > pair/arm-1-off/action-outcome.txt
-      - name: Run fresh two-vCPU arm 2 trace ON after idle
+          printf '%s\n' '${{ steps.arm1.outcome }}' > pair/arm-1-default/action-outcome.txt
+      - name: Run fresh one-vCPU arm 2 4096 MB RAM trace ON
         id: arm2
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -1395,7 +1402,7 @@ jobs:
           arch: x86_64
           avd-name: recorder-crossover-2
           force-avd-creation: true
-          cores: 2
+          cores: 1
           disable-linux-hw-accel: true
           disable-animations: false
           disable-spellchecker: false
@@ -1409,8 +1416,8 @@ jobs:
           emulator-options: >-
             -accel on -no-window -gpu swiftshader -no-snapshot -noaudio
             -no-boot-anim -camera-back none -camera-front none
-            -qemu -smp cores=2
-          script: TRACE_ORIGINAL=1 bash "$RUNNER_TEMP/pair-test.sh" 2
+            -memory 4096 -qemu -smp cores=1
+          script: RAM_PROFILE=expanded TRACE_ORIGINAL=1 bash "$RUNNER_TEMP/pair-test.sh" 1
       - name: Retain arm 2 before the next fresh guest
         if: always()
         shell: bash
@@ -1418,13 +1425,13 @@ jobs:
           set -euo pipefail
           mkdir -p pair
           if [[ -d recorder-media-results ]]; then
-            mv recorder-media-results pair/arm-2-on
+            mv recorder-media-results pair/arm-2-expanded
           else
-            mkdir pair/arm-2-on
+            mkdir pair/arm-2-expanded
           fi
           mkdir recorder-media-results
-          printf '%s\n' '${{ steps.arm2.outcome }}' > pair/arm-2-on/action-outcome.txt
-      - name: Run fresh one-vCPU arm 3 trace ON after idle
+          printf '%s\n' '${{ steps.arm2.outcome }}' > pair/arm-2-expanded/action-outcome.txt
+      - name: Run fresh one-vCPU arm 3 4096 MB RAM trace ON
         id: arm3
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -1450,8 +1457,8 @@ jobs:
           emulator-options: >-
             -accel on -no-window -gpu swiftshader -no-snapshot -noaudio
             -no-boot-anim -camera-back none -camera-front none
-            -qemu -smp cores=1
-          script: TRACE_ORIGINAL=1 bash "$RUNNER_TEMP/pair-test.sh" 1
+            -memory 4096 -qemu -smp cores=1
+          script: RAM_PROFILE=expanded TRACE_ORIGINAL=1 bash "$RUNNER_TEMP/pair-test.sh" 1
       - name: Retain arm 3 before the next fresh guest
         if: always()
         shell: bash
@@ -1459,13 +1466,13 @@ jobs:
           set -euo pipefail
           mkdir -p pair
           if [[ -d recorder-media-results ]]; then
-            mv recorder-media-results pair/arm-3-on
+            mv recorder-media-results pair/arm-3-expanded
           else
-            mkdir pair/arm-3-on
+            mkdir pair/arm-3-expanded
           fi
           mkdir recorder-media-results
-          printf '%s\n' '${{ steps.arm3.outcome }}' > pair/arm-3-on/action-outcome.txt
-      - name: Run fresh two-vCPU arm 4 trace OFF
+          printf '%s\n' '${{ steps.arm3.outcome }}' > pair/arm-3-expanded/action-outcome.txt
+      - name: Run fresh one-vCPU arm 4 default RAM trace ON
         id: arm4
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -1477,7 +1484,7 @@ jobs:
           arch: x86_64
           avd-name: recorder-crossover-4
           force-avd-creation: true
-          cores: 2
+          cores: 1
           disable-linux-hw-accel: true
           disable-animations: false
           disable-spellchecker: false
@@ -1491,8 +1498,8 @@ jobs:
           emulator-options: >-
             -accel on -no-window -gpu swiftshader -no-snapshot -noaudio
             -no-boot-anim -camera-back none -camera-front none
-            -qemu -smp cores=2
-          script: TRACE_ORIGINAL=0 bash "$RUNNER_TEMP/pair-test.sh" 2
+            -qemu -smp cores=1
+          script: RAM_PROFILE=default TRACE_ORIGINAL=1 bash "$RUNNER_TEMP/pair-test.sh" 1
       - name: Retain arm 4 before the next fresh guest
         if: always()
         shell: bash
@@ -1500,12 +1507,12 @@ jobs:
           set -euo pipefail
           mkdir -p pair
           if [[ -d recorder-media-results ]]; then
-            mv recorder-media-results pair/arm-4-off
+            mv recorder-media-results pair/arm-4-default
           else
-            mkdir pair/arm-4-off
+            mkdir pair/arm-4-default
           fi
           mkdir recorder-media-results
-          printf '%s\n' '${{ steps.arm4.outcome }}' > pair/arm-4-off/action-outcome.txt
+          printf '%s\n' '${{ steps.arm4.outcome }}' > pair/arm-4-default/action-outcome.txt
       - name: Require every original media gate and verify the matched four-arm crossover
         if: always()
         shell: bash
@@ -1516,9 +1523,9 @@ jobs:
           from pathlib import Path
           pair=Path('pair')
           expected=json.loads((pair/'apk-identity.json').read_text())
-          arms=('arm-1-off','arm-2-on','arm-3-on','arm-4-off')
+          arms=('arm-1-default','arm-2-expanded','arm-3-expanded','arm-4-default')
           outcomes={}
-          for arm, mode, cpus in zip(arms, ('0','1','1','0'), ('0','0-1','0','0-1')):
+          for arm, mode, cpus, profile in zip(arms, ('1','1','1','1'), ('0','0','0','0'), ('default','expanded','expanded','default')):
               folder=pair/arm
               result={'outcome':(folder/'action-outcome.txt').read_text().strip()}
               result['artifact_attested']=(
@@ -1527,6 +1534,19 @@ jobs:
                   and (folder/'guest-cpu-topology.txt').read_text().split() == [cpus]*3
                   and (folder/'trace-original-mode.txt').read_text().strip() == mode
               ) if all((folder/n).exists() for n in ('guest-cpu-topology.txt','trace-original-mode.txt')) else False
+              result['memory_profile']=profile
+              result['memory_profile_matches']=(folder/'ram-profile.txt').exists() and (folder/'ram-profile.txt').read_text().strip()==profile
+              samples=[]
+              for line in (folder/'scheduler-numeric.jsonl').read_text().splitlines() if (folder/'scheduler-numeric.jsonl').exists() else ():
+                  try:
+                      source=json.loads(line)['sources']['meminfo']
+                      if source['exit']==0:
+                          for entry in source['rows']:
+                              if entry.startswith('MemTotal:'):
+                                  samples.append(int(entry.split()[1]))
+                  except (ValueError, KeyError, TypeError, IndexError): pass
+              result['memtotal_kib']=sorted(set(samples))
+              result['profile_observed']=len(result['memtotal_kib'])==1 and result['memory_profile_matches']
               result['original_exit']=(folder/'original-exit.txt').read_text().strip() if (folder/'original-exit.txt').exists() else None
               report=json.loads((folder/'report.json').read_text()) if (folder/'report.json').exists() else {}
               observations=report.get('encoderObservations', [])
@@ -1537,12 +1557,17 @@ jobs:
               )
               result['passed']=result['artifact_attested'] and result['outcome']=='success' and result['original_exit']=='0' and result['encoder_gate']
               outcomes[arm]=result
-          (pair/'crossover-outcomes.json').write_text(json.dumps(outcomes,indent=2)+'\n')
-          assert all(value['passed'] for value in outcomes.values()),outcomes
+          baseline=[v['memtotal_kib'][0] for v in outcomes.values() if v['profile_observed'] and v['memory_profile']=='default']
+          expanded=[v['memtotal_kib'][0] for v in outcomes.values() if v['profile_observed'] and v['memory_profile']=='expanded']
+          qualified=(len(baseline)==len(expanded)==2 and min(expanded)-max(baseline)>=512*1024
+                     and min(expanded)>=3500*1024 and max(expanded)<=4096*1024
+                     and len(set(baseline))==len(set(expanded))==1)
+          (pair/'crossover-outcomes.json').write_text(json.dumps({'profiles_verified':qualified,'arms':outcomes},indent=2)+'\n')
+          assert qualified and all(value['passed'] for value in outcomes.values()),outcomes
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: recorder-original-trace-matched-one-two-cpu-${{ github.sha }}
+          name: recorder-one-cpu-memory-crossover-${{ github.sha }}
           path: pair/
           if-no-files-found: error

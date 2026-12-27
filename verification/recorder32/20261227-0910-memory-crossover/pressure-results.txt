@@ -1,0 +1,44 @@
+arm-2-on trace bounds {'start_ts': 890863958000, 'end_ts': 964905668000} pid 4885
+create/configure 7.263
+  kswapd 0.0
+  sensor 2.0896
+  trace 0.1483
+  codec 0.098
+  all app 0.3091
+  idle 0.444
+encode 11.703
+  kswapd 0.0
+  sensor 5.2164
+  trace 0.4647
+  codec 0.3054
+  all app 2.3693
+  idle 0.5834
+post 10.0
+  kswapd 0.0
+  sensor 3.9264
+  trace 0.4697
+  codec 0.26
+  all app 1.6234
+  idle 0.4065
+arm-3-on trace bounds {'start_ts': 1135562373000, 'end_ts': 1193425493000} pid 4597
+create/configure 24.904
+  kswapd 1.4552
+  sensor 1.9533
+  trace 0.5686
+  codec 0.1054
+  all app 0.8129
+  idle 0.0
+encode 21.2
+  kswapd 5.5256
+  sensor 1.7355
+  trace 0.4418
+  codec 0.0903
+  all app 1.1643
+  idle 0.0
+post 10.0
+  kswapd 0.9714
+  sensor 0.8698
+  trace 0.2394
+  codec 0.0178
+  all app 0.2691
+  idle 0.0
