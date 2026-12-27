@@ -1,0 +1,350 @@
+{
+  "artifact": 17971140727,
+  "sha": "7a28f6c554d6802801d12c711ff1c93b7acac81fdf5149684b0dafdbdea638ed",
+  "members": 129,
+  "arms": [
+    {
+      "arm": "arm-1-default",
+      "sample_count": 32,
+      "elapsed": 312.7728666920002,
+      "memtotal_kib": 2532652,
+      "min_available_kib": 1350488,
+      "last_available_kib": 1441432,
+      "psi_observations": 0,
+      "vmstat_delta": {
+        "pgscan_kswapd": 229571,
+        "pgscan_direct": 0,
+        "pgsteal_kswapd": 221602,
+        "pgsteal_direct": 0,
+        "pswpin": 9383,
+        "pswpout": 42802,
+        "allocstall_normal": 0,
+        "allocstall_movable": 0,
+        "oom_kill": 0
+      },
+      "cases": 0,
+      "failure": "java.lang.IllegalStateException: configure() is valid only at Initialized state; currently at Released state\n\n\tat android.media.MediaCodec.native_configure(Native Method)\n\tat android.media.MediaCodec.configure(MediaCodec.java:2417)\n\tat android.media.MediaCodec.configure(MediaCodec.java:2320)\n\tat org.androidcontrol.app.regression.RecorderMediaChecks.encode(RecorderMediaChecks.kt:198)\n\tat org.androidcontrol.app.regression.RecorderMediaChecks.run(RecorderMediaChecks.kt:94)\n\tat org.androidcontrol.app.regression.RecorderMediaInstrumentation.onStart(RecorderMediaInstrumentation.kt:53)\n\tat android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2594)\n",
+      "encoder": {
+        "queuedFrames": 0,
+        "mediaPackets": 0,
+        "inputEos": false,
+        "outputEos": false,
+        "callerScheduler": {
+          "status": "not-started"
+        },
+        "codec": "c2.android.aac.encoder/221835309 audio/mp4a-latm"
+      },
+      "trace": {
+        "bounds": {
+          "start_ts": 845151677000,
+          "end_ts": 859332855000
+        },
+        "clock": [
+          {
+            "id": 0,
+            "ts": 844668767000,
+            "clock_id": 6,
+            "clock_name": "BOOTTIME",
+            "clock_value": 844668767000,
+            "snapshot_id": 0,
+            "machine_id": 0
+          }
+        ],
+        "losses": [],
+        "sha": "7315697a60254d7d4fa54b4a405faf96b8417341e13c2576f91f06582ff27f5a"
+      },
+      "trace_windows": [
+        {
+          "phase": "create/configure",
+          "original_start": 844954000000,
+          "original_end": 856140000000,
+          "start": 845151677000,
+          "end": 856140000000,
+          "duration_ns": 10988323000,
+          "cpu": {
+            "kswapd": 2877000,
+            "sensor": 849231000,
+            "trace": 287499000,
+            "codec": 48603000,
+            "app": 314366000,
+            "idle": 0
+          },
+          "binder": {
+            "n": 85,
+            "client_ns": 9274468000,
+            "server_ns": 397042000
+          }
+        }
+      ]
+    },
+    {
+      "arm": "arm-2-expanded",
+      "sample_count": 43,
+      "elapsed": 423.1152486770002,
+      "memtotal_kib": 4014636,
+      "min_available_kib": 2510720,
+      "last_available_kib": 2628196,
+      "psi_observations": 0,
+      "vmstat_delta": {
+        "pgscan_kswapd": 234240,
+        "pgscan_direct": 0,
+        "pgsteal_kswapd": 202395,
+        "pgsteal_direct": 0,
+        "pswpin": 18699,
+        "pswpout": 57608,
+        "allocstall_normal": 0,
+        "allocstall_movable": 0,
+        "oom_kill": 0
+      },
+      "cases": 0,
+      "failure": "java.lang.IllegalStateException: Encoder timeout: c2.android.aac.encoder\n\tat org.androidcontrol.app.regression.RecorderMediaChecks.encode(RecorderMediaChecks.kt:210)\n\tat org.androidcontrol.app.regression.RecorderMediaChecks.run(RecorderMediaChecks.kt:94)\n\tat org.androidcontrol.app.regression.RecorderMediaInstrumentation.onStart(RecorderMediaInstrumentation.kt:53)\n\tat android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2594)\n",
+      "encoder": {
+        "queuedFrames": 48000,
+        "mediaPackets": 46,
+        "inputEos": true,
+        "outputEos": false,
+        "callerScheduler": {
+          "status": "observed",
+          "callerTid": 5365,
+          "cpuNs": 393260000,
+          "runqueueWaitNs": 5440598000,
+          "timeslices": 256,
+          "windowWallNs": 15850777000
+        },
+        "codec": "c2.android.aac.encoder/255685272 audio/mp4a-latm"
+      },
+      "trace": {
+        "bounds": {
+          "start_ts": 1114289951000,
+          "end_ts": 1145482644000
+        },
+        "clock": [
+          {
+            "id": 0,
+            "ts": 1112951662000,
+            "clock_id": 6,
+            "clock_name": "BOOTTIME",
+            "clock_value": 1112951662000,
+            "snapshot_id": 0,
+            "machine_id": 0
+          }
+        ],
+        "losses": [],
+        "sha": "6f3d899457d9ed5e9d2810dd577f8fd9d48d3fa797b1e591bc1529713770d324"
+      },
+      "trace_windows": [
+        {
+          "phase": "create/configure",
+          "original_start": 1113013000000,
+          "original_end": 1123691000000,
+          "start": 1114289951000,
+          "end": 1123691000000,
+          "duration_ns": 9401049000,
+          "cpu": {
+            "kswapd": 47173000,
+            "sensor": 503755000,
+            "trace": 195642000,
+            "codec": 45720000,
+            "app": 316186000,
+            "idle": 0
+          },
+          "binder": {
+            "n": 81,
+            "client_ns": 7283310000,
+            "server_ns": 663550000
+          }
+        },
+        {
+          "phase": "encode",
+          "original_start": 1123691000000,
+          "original_end": 1141513000000,
+          "start": 1123691000000,
+          "end": 1141513000000,
+          "duration_ns": 17822000000,
+          "cpu": {
+            "kswapd": 0,
+            "sensor": 888597000,
+            "trace": 237731000,
+            "codec": 143545000,
+            "app": 1094138000,
+            "idle": 0
+          },
+          "binder": {
+            "n": 58,
+            "client_ns": 4151287000,
+            "server_ns": 887870000
+          }
+        }
+      ]
+    },
+    {
+      "arm": "arm-3-expanded",
+      "sample_count": 37,
+      "elapsed": 362.7828515270003,
+      "memtotal_kib": 4014636,
+      "min_available_kib": 2622296,
+      "last_available_kib": 2690368,
+      "psi_observations": 0,
+      "vmstat_delta": {
+        "pgscan_kswapd": 225152,
+        "pgscan_direct": 0,
+        "pgsteal_kswapd": 197308,
+        "pgsteal_direct": 0,
+        "pswpin": 6723,
+        "pswpout": 28087,
+        "allocstall_normal": 0,
+        "allocstall_movable": 0,
+        "oom_kill": 0
+      },
+      "no_report": true,
+      "anr": {
+        "deviceOffset": "+0000",
+        "observedThroughMs": 1798367036999,
+        "package": "org.androidcontrol.app",
+        "pid": 4152,
+        "records": [
+          {
+            "package": "org.androidcontrol.app",
+            "pid": 4152,
+            "reason": 6,
+            "reasonName": "ANR",
+            "status": 0,
+            "subreason": 0,
+            "timestampMs": 1798367027865
+          }
+        ],
+        "result": "matched",
+        "startedMs": 1798367026409
+      },
+      "anr_threads": [
+        "\"main\" prio=5 tid=1 Runnable",
+        "  | group=\"main\" sCount=0 ucsCount=0 flags=0 obj=0x7381a270 self=0x73ef0a6e2380",
+        "  | sysTid=4152 nice=0 cgrp=foreground sched=0/0 handle=0x73f105619d18",
+        "  | state=R schedstat=( 2857496000 26651767000 343 ) utm=123 stm=162 core=0 HZ=100",
+        "  | stack=0x7ffe84951000-0x7ffe84953000 stackSize=8188KB",
+        "  | held mutexes= \"mutator lock\"(shared held)",
+        "  at androidx.emoji2.text.EmojiCompatInitializer.create(EmojiCompatInitializer.java:88)",
+        "  at androidx.emoji2.text.EmojiCompatInitializer.create(EmojiCompatInitializer.java:73)",
+        "  at androidx.startup.AppInitializer.doInitialize(AppInitializer.java:180)",
+        "  at androidx.startup.AppInitializer.discoverAndInitialize(AppInitializer.java:238)",
+        "  at androidx.startup.AppInitializer.discoverAndInitialize(AppInitializer.java:206)",
+        "  at androidx.startup.InitializationProvider.onCreate(InitializationProvider.java:45)",
+        "  at android.content.ContentProvider.attachInfo(ContentProvider.java:2644)",
+        "  at android.content.ContentProvider.attachInfo(ContentProvider.java:2613)",
+        "  at android.app.ActivityThread.installProvider(ActivityThread.java:8292)",
+        "  at android.app.ActivityThread.installContentProviders(ActivityThread.java:7807)",
+        "  at android.app.ActivityThread.handleBindApplication(ActivityThread.java:7488)",
+        "  at android.app.ActivityThread.-$$Nest$mhandleBindApplication(unavailable:0)",
+        "  at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2416)",
+        "  at android.os.Handler.dispatchMessage(Handler.java:107)",
+        "  at android.os.Looper.loopOnce(Looper.java:232)",
+        "  at android.os.Looper.loop(Looper.java:317)",
+        "  at android.app.ActivityThread.main(ActivityThread.java:8705)",
+        "  at java.lang.reflect.Method.invoke(Native method)",
+        "  at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)",
+        "  at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)"
+      ],
+      "trace_qualification": "capture-incomplete"
+    },
+    {
+      "arm": "arm-4-default",
+      "sample_count": 38,
+      "elapsed": 373.44677565500024,
+      "memtotal_kib": 2532652,
+      "min_available_kib": 1269900,
+      "last_available_kib": 1293944,
+      "psi_observations": 0,
+      "vmstat_delta": {
+        "pgscan_kswapd": 250341,
+        "pgscan_direct": 0,
+        "pgsteal_kswapd": 240000,
+        "pgsteal_direct": 0,
+        "pswpin": 6880,
+        "pswpout": 36035,
+        "allocstall_normal": 0,
+        "allocstall_movable": 0,
+        "oom_kill": 0
+      },
+      "cases": 0,
+      "failure": "java.lang.IllegalStateException: Encoder timeout: c2.android.aac.encoder\n\tat org.androidcontrol.app.regression.RecorderMediaChecks.encode(RecorderMediaChecks.kt:210)\n\tat org.androidcontrol.app.regression.RecorderMediaChecks.run(RecorderMediaChecks.kt:94)\n\tat org.androidcontrol.app.regression.RecorderMediaInstrumentation.onStart(RecorderMediaInstrumentation.kt:53)\n\tat android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2594)\n",
+      "encoder": {
+        "queuedFrames": 30720,
+        "mediaPackets": 30,
+        "inputEos": false,
+        "outputEos": false,
+        "callerScheduler": {
+          "status": "observed",
+          "callerTid": 4923,
+          "cpuNs": 499024000,
+          "runqueueWaitNs": 6139834000,
+          "timeslices": 199,
+          "windowWallNs": 15962691000
+        },
+        "codec": "c2.android.aac.encoder/65748971 audio/mp4a-latm"
+      },
+      "trace": {
+        "bounds": {
+          "start_ts": 951071440000,
+          "end_ts": 975623142000
+        },
+        "clock": [
+          {
+            "id": 0,
+            "ts": 949859630000,
+            "clock_id": 6,
+            "clock_name": "BOOTTIME",
+            "clock_value": 949859630000,
+            "snapshot_id": 0,
+            "machine_id": 0
+          }
+        ],
+        "losses": [],
+        "sha": "856d72e903ee9f02900de71c07b9615fd703849aa1cde6736807bf9e3fb3cca8"
+      },
+      "trace_windows": [
+        {
+          "phase": "create/configure",
+          "original_start": 950113000000,
+          "original_end": 955620000000,
+          "start": 951071440000,
+          "end": 955620000000,
+          "duration_ns": 4548560000,
+          "cpu": {
+            "kswapd": 682000,
+            "sensor": 259737000,
+            "trace": 97005000,
+            "codec": 48189000,
+            "app": 231456000,
+            "idle": 0
+          },
+          "binder": {
+            "n": 87,
+            "client_ns": 2921003000,
+            "server_ns": 530821000
+          }
+        },
+        {
+          "phase": "encode",
+          "original_start": 955620000000,
+          "original_end": 972744000000,
+          "start": 955620000000,
+          "end": 972744000000,
+          "duration_ns": 17124000000,
+          "cpu": {
+            "kswapd": 0,
+            "sensor": 960172000,
+            "trace": 267144000,
+            "codec": 148907000,
+            "app": 1113769000,
+            "idle": 0
+          },
+          "binder": {
+            "n": 37,
+            "client_ns": 4370377000,
+            "server_ns": 1883263000
+          }
+        }
+      ]
+    }
+  ]
+}
