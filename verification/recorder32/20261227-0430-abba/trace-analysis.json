@@ -1,0 +1,1600 @@
+{
+  "arm-2-on": {
+    "bounds": {
+      "start_ts": 1026997516000,
+      "end_ts": 1081861207000
+    },
+    "clock": [
+      {
+        "id": 0,
+        "ts": 1026107698000,
+        "clock_id": 6,
+        "clock_name": "BOOTTIME",
+        "clock_value": 1026107698000,
+        "snapshot_id": 0,
+        "machine_id": 0
+      },
+      {
+        "id": 3,
+        "ts": 1026107698000,
+        "clock_id": 1,
+        "clock_name": "REALTIME",
+        "clock_value": 1798343129956293000,
+        "snapshot_id": 0,
+        "machine_id": 0
+      },
+      {
+        "id": 7,
+        "ts": 1026108367000,
+        "clock_id": 6,
+        "clock_name": "BOOTTIME",
+        "clock_value": 1026108367000,
+        "snapshot_id": 1,
+        "machine_id": 0
+      },
+      {
+        "id": 10,
+        "ts": 1026108367000,
+        "clock_id": 1,
+        "clock_name": "REALTIME",
+        "clock_value": 1798343129956968000,
+        "snapshot_id": 1,
+        "machine_id": 0
+      },
+      {
+        "id": 14,
+        "ts": 1027109516000,
+        "clock_id": 6,
+        "clock_name": "BOOTTIME",
+        "clock_value": 1027109516000,
+        "snapshot_id": 2,
+        "machine_id": 0
+      },
+      {
+        "id": 17,
+        "ts": 1027109516000,
+        "clock_id": 1,
+        "clock_name": "REALTIME",
+        "clock_value": 1798343130958132000,
+        "snapshot_id": 2,
+        "machine_id": 0
+      },
+      {
+        "id": 21,
+        "ts": 1030097570000,
+        "clock_id": 6,
+        "clock_name": "BOOTTIME",
+        "clock_value": 1030097570000,
+        "snapshot_id": 3,
+        "machine_id": 0
+      },
+      {
+        "id": 24,
+        "ts": 1030097570000,
+        "clock_id": 1,
+        "clock_name": "REALTIME",
+        "clock_value": 1798343133946168000,
+        "snapshot_id": 3,
+        "machine_id": 0
+      },
+      {
+        "id": 28,
+        "ts": 1030357582000,
+        "clock_id": 6,
+        "clock_name": "BOOTTIME",
+        "clock_value": 1030357582000,
+        "snapshot_id": 4,
+        "machine_id": 0
+      },
+      {
+        "id": 31,
+        "ts": 1030357582000,
+        "clock_id": 1,
+        "clock_name": "REALTIME",
+        "clock_value": 1798343134206175000,
+        "snapshot_id": 4,
+        "machine_id": 0
+      },
+      {
+        "id": 35,
+        "ts": 1040012765000,
+        "clock_id": 6,
+        "clock_name": "BOOTTIME",
+        "clock_value": 1040012765000,
+        "snapshot_id": 5,
+        "machine_id": 0
+      },
+      {
+        "id": 38,
+        "ts": 1040012765000,
+        "clock_id": 1,
+        "clock_name": "REALTIME",
+        "clock_value": 1798343143861377000,
+        "snapshot_id": 5,
+        "machine_id": 0
+      }
+    ],
+    "losses": [],
+    "process": [
+      {
+        "upid": 284,
+        "id": 284,
+        "pid": 4015,
+        "name": "org.androidcontrol.app",
+        "start_ts": 1031737525000,
+        "end_ts": 1080050507000,
+        "parent_upid": 182,
+        "uid": 10209,
+        "android_appid": 10209,
+        "android_user_id": 0,
+        "cmdline": "org.androidcontrol.app",
+        "arg_set_id": null,
+        "machine_id": 0
+      }
+    ],
+    "threads": [
+      {
+        "tid": 4015,
+        "utid": 1338,
+        "name": "roidcontrol.app",
+        "start_ts": 1031737525000,
+        "end_ts": 1080050507000
+      },
+      {
+        "tid": 4017,
+        "utid": 1340,
+        "name": "Signal Catcher",
+        "start_ts": 1032309169000,
+        "end_ts": 1077949039000
+      },
+      {
+        "tid": 4018,
+        "utid": 1341,
+        "name": "perfetto_hprof_",
+        "start_ts": 1032329228000,
+        "end_ts": 1077948941000
+      },
+      {
+        "tid": 4019,
+        "utid": 1342,
+        "name": "ADB-JDWP Connec",
+        "start_ts": 1032330456000,
+        "end_ts": 1077948845000
+      },
+      {
+        "tid": 4020,
+        "utid": 1343,
+        "name": "Jit thread pool",
+        "start_ts": 1032331603000,
+        "end_ts": null
+      },
+      {
+        "tid": 4021,
+        "utid": 1344,
+        "name": "HeapTaskDaemon",
+        "start_ts": 1032332225000,
+        "end_ts": 1077825816000
+      },
+      {
+        "tid": 4022,
+        "utid": 1345,
+        "name": "ReferenceQueueD",
+        "start_ts": 1032332696000,
+        "end_ts": 1077856194000
+      },
+      {
+        "tid": 4023,
+        "utid": 1346,
+        "name": "FinalizerDaemon",
+        "start_ts": 1032333051000,
+        "end_ts": 1077825733000
+      },
+      {
+        "tid": 4024,
+        "utid": 1347,
+        "name": "FinalizerWatchd",
+        "start_ts": 1032333567000,
+        "end_ts": 1077825896000
+      },
+      {
+        "tid": 4035,
+        "utid": 1357,
+        "name": "binder:4015_1",
+        "start_ts": 1032853354000,
+        "end_ts": 1077826213000
+      },
+      {
+        "tid": 4046,
+        "utid": 1369,
+        "name": "binder:4015_2",
+        "start_ts": 1033190303000,
+        "end_ts": 1077826135000
+      },
+      {
+        "tid": 4108,
+        "utid": 1431,
+        "name": "binder:4015_3",
+        "start_ts": 1040548374000,
+        "end_ts": 1077826055000
+      },
+      {
+        "tid": 4126,
+        "utid": 1449,
+        "name": "Profile Saver",
+        "start_ts": 1044058434000,
+        "end_ts": 1077825975000
+      }
+    ],
+    "states": [
+      {
+        "tid": 4015,
+        "name": "roidcontrol.app",
+        "state": "D",
+        "n": 14,
+        "ns": 430807000,
+        "start": 1031788062000,
+        "end": 1056570521000
+      },
+      {
+        "tid": 4015,
+        "name": "roidcontrol.app",
+        "state": "R",
+        "n": 122,
+        "ns": 15496697000,
+        "start": 1031737525000,
+        "end": 1077472926000
+      },
+      {
+        "tid": 4015,
+        "name": "roidcontrol.app",
+        "state": "R+",
+        "n": 84,
+        "ns": 16753802000,
+        "start": 1031768237000,
+        "end": 1078318214000
+      },
+      {
+        "tid": 4015,
+        "name": "roidcontrol.app",
+        "state": "Running",
+        "n": 206,
+        "ns": 1192561000,
+        "start": 1031738676000,
+        "end": 1078318614000
+      },
+      {
+        "tid": 4015,
+        "name": "roidcontrol.app",
+        "state": "S",
+        "n": 25,
+        "ns": 12707222000,
+        "start": 1032309358000,
+        "end": 1077472717000
+      },
+      {
+        "tid": 4017,
+        "name": "Signal Catcher",
+        "state": "R",
+        "n": 32,
+        "ns": 2248050000,
+        "start": 1032309169000,
+        "end": 1077907998000
+      },
+      {
+        "tid": 4017,
+        "name": "Signal Catcher",
+        "state": "R+",
+        "n": 11,
+        "ns": 148939000,
+        "start": 1068798900000,
+        "end": 1070269969000
+      },
+      {
+        "tid": 4017,
+        "name": "Signal Catcher",
+        "state": "Running",
+        "n": 43,
+        "ns": 107383000,
+        "start": 1032309534000,
+        "end": 1077908299000
+      },
+      {
+        "tid": 4017,
+        "name": "Signal Catcher",
+        "state": "S",
+        "n": 18,
+        "ns": 43094758000,
+        "start": 1032310303000,
+        "end": 1077805790000
+      },
+      {
+        "tid": 4018,
+        "name": "perfetto_hprof_",
+        "state": "R",
+        "n": 4,
+        "ns": 145148000,
+        "start": 1032329228000,
+        "end": 1077907691000
+      },
+      {
+        "tid": 4018,
+        "name": "perfetto_hprof_",
+        "state": "Running",
+        "n": 4,
+        "ns": 2406000,
+        "start": 1032359831000,
+        "end": 1077907998000
+      },
+      {
+        "tid": 4018,
+        "name": "perfetto_hprof_",
+        "state": "S",
+        "n": 3,
+        "ns": 45431216000,
+        "start": 1032360409000,
+        "end": 1077805885000
+      },
+      {
+        "tid": 4019,
+        "name": "ADB-JDWP Connec",
+        "state": "R",
+        "n": 4,
+        "ns": 166296000,
+        "start": 1032330456000,
+        "end": 1077907291000
+      },
+      {
+        "tid": 4019,
+        "name": "ADB-JDWP Connec",
+        "state": "Running",
+        "n": 4,
+        "ns": 2658000,
+        "start": 1032360409000,
+        "end": 1077907691000
+      },
+      {
+        "tid": 4019,
+        "name": "ADB-JDWP Connec",
+        "state": "S",
+        "n": 3,
+        "ns": 45408281000,
+        "start": 1032361390000,
+        "end": 1077805976000
+      },
+      {
+        "tid": 4020,
+        "name": "Jit thread pool",
+        "state": "R",
+        "n": 11,
+        "ns": 9802957000,
+        "start": 1032331603000,
+        "end": 1075047813000
+      },
+      {
+        "tid": 4020,
+        "name": "Jit thread pool",
+        "state": "R+",
+        "n": 32,
+        "ns": 36758130000,
+        "start": 1032615140000,
+        "end": 1080039848000
+      },
+      {
+        "tid": 4020,
+        "name": "Jit thread pool",
+        "state": "Running",
+        "n": 43,
+        "ns": 256581000,
+        "start": 1032607165000,
+        "end": 1080040000000
+      },
+      {
+        "tid": 4020,
+        "name": "Jit thread pool",
+        "state": "S",
+        "n": 2,
+        "ns": 890729000,
+        "start": 1052187317000,
+        "end": 1059722092000
+      },
+      {
+        "tid": 4021,
+        "name": "HeapTaskDaemon",
+        "state": "R",
+        "n": 34,
+        "ns": 467621000,
+        "start": 1032332225000,
+        "end": 1077808698000
+      },
+      {
+        "tid": 4021,
+        "name": "HeapTaskDaemon",
+        "state": "R+",
+        "n": 2,
+        "ns": 1435189000,
+        "start": 1051626819000,
+        "end": 1053075852000
+      },
+      {
+        "tid": 4021,
+        "name": "HeapTaskDaemon",
+        "state": "Running",
+        "n": 36,
+        "ns": 40578000,
+        "start": 1032361390000,
+        "end": 1077808956000
+      },
+      {
+        "tid": 4021,
+        "name": "HeapTaskDaemon",
+        "state": "S",
+        "n": 33,
+        "ns": 43533343000,
+        "start": 1032362099000,
+        "end": 1077806070000
+      },
+      {
+        "tid": 4022,
+        "name": "ReferenceQueueD",
+        "state": "R",
+        "n": 4,
+        "ns": 1378273000,
+        "start": 1032332696000,
+        "end": 1077839235000
+      },
+      {
+        "tid": 4022,
+        "name": "ReferenceQueueD",
+        "state": "Running",
+        "n": 4,
+        "ns": 2871000,
+        "start": 1032362099000,
+        "end": 1077839545000
+      },
+      {
+        "tid": 4022,
+        "name": "ReferenceQueueD",
+        "state": "S",
+        "n": 2,
+        "ns": 44125705000,
+        "start": 1032362600000,
+        "end": 1077806163000
+      },
+      {
+        "tid": 4023,
+        "name": "FinalizerDaemon",
+        "state": "R",
+        "n": 3,
+        "ns": 31943000,
+        "start": 1032333051000,
+        "end": 1077808411000
+      },
+      {
+        "tid": 4023,
+        "name": "FinalizerDaemon",
+        "state": "Running",
+        "n": 3,
+        "ns": 1249000,
+        "start": 1032362600000,
+        "end": 1077808698000
+      },
+      {
+        "tid": 4023,
+        "name": "FinalizerDaemon",
+        "state": "S",
+        "n": 2,
+        "ns": 45442455000,
+        "start": 1032363026000,
+        "end": 1077806254000
+      },
+      {
+        "tid": 4024,
+        "name": "FinalizerWatchd",
+        "state": "R",
+        "n": 6,
+        "ns": 60868000,
+        "start": 1032333567000,
+        "end": 1077808956000
+      },
+      {
+        "tid": 4024,
+        "name": "FinalizerWatchd",
+        "state": "R+",
+        "n": 1,
+        "ns": 321240000,
+        "start": 1032366779000,
+        "end": 1032688019000
+      },
+      {
+        "tid": 4024,
+        "name": "FinalizerWatchd",
+        "state": "Running",
+        "n": 7,
+        "ns": 6550000,
+        "start": 1032363026000,
+        "end": 1077809195000
+      },
+      {
+        "tid": 4024,
+        "name": "FinalizerWatchd",
+        "state": "S",
+        "n": 5,
+        "ns": 45086970000,
+        "start": 1032688299000,
+        "end": 1077806344000
+      },
+      {
+        "tid": 4035,
+        "name": "binder:4015_1",
+        "state": "R",
+        "n": 6,
+        "ns": 447784000,
+        "start": 1032853354000,
+        "end": 1077810490000
+      },
+      {
+        "tid": 4035,
+        "name": "binder:4015_1",
+        "state": "Running",
+        "n": 6,
+        "ns": 3877000,
+        "start": 1033189723000,
+        "end": 1077810768000
+      },
+      {
+        "tid": 4035,
+        "name": "binder:4015_1",
+        "state": "S",
+        "n": 4,
+        "ns": 44505753000,
+        "start": 1033190479000,
+        "end": 1077806435000
+      },
+      {
+        "tid": 4046,
+        "name": "binder:4015_2",
+        "state": "R",
+        "n": 8,
+        "ns": 252168000,
+        "start": 1033190303000,
+        "end": 1077810207000
+      },
+      {
+        "tid": 4046,
+        "name": "binder:4015_2",
+        "state": "R+",
+        "n": 1,
+        "ns": 31608000,
+        "start": 1069694544000,
+        "end": 1069726152000
+      },
+      {
+        "tid": 4046,
+        "name": "binder:4015_2",
+        "state": "Running",
+        "n": 9,
+        "ns": 10846000,
+        "start": 1033238643000,
+        "end": 1077810490000
+      },
+      {
+        "tid": 4046,
+        "name": "binder:4015_2",
+        "state": "S",
+        "n": 7,
+        "ns": 44325565000,
+        "start": 1033239154000,
+        "end": 1077806526000
+      },
+      {
+        "tid": 4108,
+        "name": "binder:4015_3",
+        "state": "R",
+        "n": 4,
+        "ns": 88196000,
+        "start": 1040548374000,
+        "end": 1077809922000
+      },
+      {
+        "tid": 4108,
+        "name": "binder:4015_3",
+        "state": "Running",
+        "n": 4,
+        "ns": 2153000,
+        "start": 1040631827000,
+        "end": 1077810207000
+      },
+      {
+        "tid": 4108,
+        "name": "binder:4015_3",
+        "state": "S",
+        "n": 3,
+        "ns": 37171484000,
+        "start": 1040632424000,
+        "end": 1077806616000
+      },
+      {
+        "tid": 4126,
+        "name": "Profile Saver",
+        "state": "R",
+        "n": 8,
+        "ns": 266183000,
+        "start": 1044058434000,
+        "end": 1077809682000
+      },
+      {
+        "tid": 4126,
+        "name": "Profile Saver",
+        "state": "Running",
+        "n": 8,
+        "ns": 6130000,
+        "start": 1044194103000,
+        "end": 1077809922000
+      },
+      {
+        "tid": 4126,
+        "name": "Profile Saver",
+        "state": "S",
+        "n": 6,
+        "ns": 33479175000,
+        "start": 1044196346000,
+        "end": 1077806706000
+      }
+    ],
+    "top_cpu": [
+      {
+        "process": "/vendor/bin/hw/android.hardware.sensors-service.multihal",
+        "thread": "android.hardwar",
+        "tid": 381,
+        "ns": 3654392000
+      },
+      {
+        "process": "/system/bin/logcat",
+        "thread": "logcat",
+        "tid": 473,
+        "ns": 2674996000
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.graphics.composer3-service.ranchu",
+        "thread": "_thread",
+        "tid": 461,
+        "ns": 2483498000
+      },
+      {
+        "process": "com.google.android.gms",
+        "thread": "gle.android.gms",
+        "tid": 4095,
+        "ns": 1404900000
+      },
+      {
+        "process": "com.android.phone",
+        "thread": "m.android.phone",
+        "tid": 3958,
+        "ns": 1368137000
+      },
+      {
+        "process": "org.androidcontrol.app",
+        "thread": "roidcontrol.app",
+        "tid": 4015,
+        "ns": 1192561000
+      },
+      {
+        "process": "com.google.android.googlequicksearchbox:interactor",
+        "thread": "hbox:interactor",
+        "tid": 4074,
+        "ns": 1188554000
+      },
+      {
+        "process": "kworker/0:3",
+        "thread": "kworker/0:3",
+        "tid": 2076,
+        "ns": 1155311000
+      },
+      {
+        "process": "/system/bin/traced_probes",
+        "thread": "traced_probes",
+        "tid": 459,
+        "ns": 1146067000
+      },
+      {
+        "process": "com.google.android.tts",
+        "thread": "gle.android.tts",
+        "tid": 4053,
+        "ns": 1083833000
+      },
+      {
+        "process": "com.google.android.googlequicksearchbox:search",
+        "thread": "earchbox:search",
+        "tid": 4176,
+        "ns": 1052659000
+      },
+      {
+        "process": "com.google.android.tts",
+        "thread": "superpacks-task",
+        "tid": 4223,
+        "ns": 920326000
+      },
+      {
+        "process": "system_server",
+        "thread": "RoleControllerS",
+        "tid": 1781,
+        "ns": 892908000
+      },
+      {
+        "process": "jbd2/dm-46-8",
+        "thread": "jbd2/dm-46-8",
+        "tid": 192,
+        "ns": 787324000
+      },
+      {
+        "process": "rcu_preempt",
+        "thread": "rcu_preempt",
+        "tid": 16,
+        "ns": 777692000
+      },
+      {
+        "process": "com.google.android.tts",
+        "thread": "superpacks-cont",
+        "tid": 4218,
+        "ns": 770184000
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.sensors-service.multihal",
+        "thread": "android.hardwar",
+        "tid": 382,
+        "ns": 766368000
+      },
+      {
+        "process": "com.google.android.tts",
+        "thread": "Jit thread pool",
+        "tid": 4058,
+        "ns": 641542000
+      },
+      {
+        "process": "app_process",
+        "thread": "main",
+        "tid": 3998,
+        "ns": 632502000
+      },
+      {
+        "process": "system_server",
+        "thread": "android.ui",
+        "tid": 635,
+        "ns": 609279000
+      }
+    ]
+  },
+  "arm-3-on": {
+    "bounds": {
+      "start_ts": 942586361000,
+      "end_ts": 987652776000
+    },
+    "clock": [
+      {
+        "id": 0,
+        "ts": 941525678000,
+        "clock_id": 6,
+        "clock_name": "BOOTTIME",
+        "clock_value": 941525678000,
+        "snapshot_id": 0,
+        "machine_id": 0
+      },
+      {
+        "id": 3,
+        "ts": 941525678000,
+        "clock_id": 1,
+        "clock_name": "REALTIME",
+        "clock_value": 1798344193138125000,
+        "snapshot_id": 0,
+        "machine_id": 0
+      },
+      {
+        "id": 7,
+        "ts": 941526418000,
+        "clock_id": 6,
+        "clock_name": "BOOTTIME",
+        "clock_value": 941526418000,
+        "snapshot_id": 1,
+        "machine_id": 0
+      },
+      {
+        "id": 10,
+        "ts": 941526418000,
+        "clock_id": 1,
+        "clock_name": "REALTIME",
+        "clock_value": 1798344193138882000,
+        "snapshot_id": 1,
+        "machine_id": 0
+      },
+      {
+        "id": 14,
+        "ts": 942610840000,
+        "clock_id": 6,
+        "clock_name": "BOOTTIME",
+        "clock_value": 942610840000,
+        "snapshot_id": 2,
+        "machine_id": 0
+      },
+      {
+        "id": 17,
+        "ts": 942610840000,
+        "clock_id": 1,
+        "clock_name": "REALTIME",
+        "clock_value": 1798344194223279000,
+        "snapshot_id": 2,
+        "machine_id": 0
+      },
+      {
+        "id": 21,
+        "ts": 950032214000,
+        "clock_id": 6,
+        "clock_name": "BOOTTIME",
+        "clock_value": 950032214000,
+        "snapshot_id": 3,
+        "machine_id": 0
+      },
+      {
+        "id": 24,
+        "ts": 950032214000,
+        "clock_id": 1,
+        "clock_name": "REALTIME",
+        "clock_value": 1798344201644668000,
+        "snapshot_id": 3,
+        "machine_id": 0
+      },
+      {
+        "id": 28,
+        "ts": 950062302000,
+        "clock_id": 6,
+        "clock_name": "BOOTTIME",
+        "clock_value": 950062302000,
+        "snapshot_id": 4,
+        "machine_id": 0
+      },
+      {
+        "id": 31,
+        "ts": 950062302000,
+        "clock_id": 1,
+        "clock_name": "REALTIME",
+        "clock_value": 1798344201674746000,
+        "snapshot_id": 4,
+        "machine_id": 0
+      },
+      {
+        "id": 35,
+        "ts": 960008685000,
+        "clock_id": 6,
+        "clock_name": "BOOTTIME",
+        "clock_value": 960008685000,
+        "snapshot_id": 5,
+        "machine_id": 0
+      },
+      {
+        "id": 38,
+        "ts": 960008685000,
+        "clock_id": 1,
+        "clock_name": "REALTIME",
+        "clock_value": 1798344211621132000,
+        "snapshot_id": 5,
+        "machine_id": 0
+      }
+    ],
+    "losses": [],
+    "process": [
+      {
+        "upid": 284,
+        "id": 284,
+        "pid": 4506,
+        "name": "org.androidcontrol.app",
+        "start_ts": 946389974000,
+        "end_ts": 985767203000,
+        "parent_upid": 237,
+        "uid": 10209,
+        "android_appid": 10209,
+        "android_user_id": 0,
+        "cmdline": "org.androidcontrol.app",
+        "arg_set_id": null,
+        "machine_id": 0
+      }
+    ],
+    "threads": [
+      {
+        "tid": 4506,
+        "utid": 1233,
+        "name": "roidcontrol.app",
+        "start_ts": 946389974000,
+        "end_ts": 985767203000
+      },
+      {
+        "tid": 4508,
+        "utid": 1235,
+        "name": "Signal Catcher",
+        "start_ts": 946842551000,
+        "end_ts": 984561546000
+      },
+      {
+        "tid": 4509,
+        "utid": 1236,
+        "name": "perfetto_hprof_",
+        "start_ts": 946874066000,
+        "end_ts": 984561450000
+      },
+      {
+        "tid": 4510,
+        "utid": 1237,
+        "name": "ADB-JDWP Connec",
+        "start_ts": 946874940000,
+        "end_ts": 984561627000
+      },
+      {
+        "tid": 4511,
+        "utid": 1238,
+        "name": "Jit thread pool",
+        "start_ts": 946875651000,
+        "end_ts": 985759802000
+      },
+      {
+        "tid": 4512,
+        "utid": 1239,
+        "name": "HeapTaskDaemon",
+        "start_ts": 946876048000,
+        "end_ts": 984470228000
+      },
+      {
+        "tid": 4513,
+        "utid": 1240,
+        "name": "ReferenceQueueD",
+        "start_ts": 946876320000,
+        "end_ts": 984470312000
+      },
+      {
+        "tid": 4514,
+        "utid": 1241,
+        "name": "FinalizerDaemon",
+        "start_ts": 946876582000,
+        "end_ts": 984470152000
+      },
+      {
+        "tid": 4515,
+        "utid": 1242,
+        "name": "FinalizerWatchd",
+        "start_ts": 946876845000,
+        "end_ts": 984470005000
+      },
+      {
+        "tid": 4516,
+        "utid": 1243,
+        "name": "binder:4506_1",
+        "start_ts": 946881129000,
+        "end_ts": 984510564000
+      },
+      {
+        "tid": 4517,
+        "utid": 1244,
+        "name": "binder:4506_2",
+        "start_ts": 946904534000,
+        "end_ts": 984510492000
+      },
+      {
+        "tid": 4522,
+        "utid": 1249,
+        "name": "binder:4506_3",
+        "start_ts": 948012563000,
+        "end_ts": 984510419000
+      },
+      {
+        "tid": 4597,
+        "utid": 1324,
+        "name": "Profile Saver",
+        "start_ts": 960200992000,
+        "end_ts": 984469910000
+      },
+      {
+        "tid": 4722,
+        "utid": 1449,
+        "name": "Instrumentation",
+        "start_ts": 979731773000,
+        "end_ts": 984560354000
+      },
+      {
+        "tid": 4733,
+        "utid": 1460,
+        "name": "SharedPreferenc",
+        "start_ts": 980231628000,
+        "end_ts": 984509769000
+      }
+    ],
+    "states": [
+      {
+        "tid": 4506,
+        "name": "roidcontrol.app",
+        "state": "D",
+        "n": 18,
+        "ns": 934911000,
+        "start": 946395954000,
+        "end": 979772640000
+      },
+      {
+        "tid": 4506,
+        "name": "roidcontrol.app",
+        "state": "R",
+        "n": 92,
+        "ns": 14521029000,
+        "start": 946389974000,
+        "end": 983703874000
+      },
+      {
+        "tid": 4506,
+        "name": "roidcontrol.app",
+        "state": "R+",
+        "n": 59,
+        "ns": 14701882000,
+        "start": 946561160000,
+        "end": 984450394000
+      },
+      {
+        "tid": 4506,
+        "name": "roidcontrol.app",
+        "state": "Running",
+        "n": 151,
+        "ns": 1090032000,
+        "start": 946390835000,
+        "end": 984450705000
+      },
+      {
+        "tid": 4506,
+        "name": "roidcontrol.app",
+        "state": "S",
+        "n": 32,
+        "ns": 6812877000,
+        "start": 946842700000,
+        "end": 983703722000
+      },
+      {
+        "tid": 4508,
+        "name": "Signal Catcher",
+        "state": "D",
+        "n": 1,
+        "ns": 134805000,
+        "start": 978836631000,
+        "end": 978971436000
+      },
+      {
+        "tid": 4508,
+        "name": "Signal Catcher",
+        "state": "R",
+        "n": 33,
+        "ns": 3562384000,
+        "start": 946842551000,
+        "end": 984525190000
+      },
+      {
+        "tid": 4508,
+        "name": "Signal Catcher",
+        "state": "R+",
+        "n": 18,
+        "ns": 137824000,
+        "start": 976724294000,
+        "end": 984527085000
+      },
+      {
+        "tid": 4508,
+        "name": "Signal Catcher",
+        "state": "Running",
+        "n": 51,
+        "ns": 124591000,
+        "start": 946867280000,
+        "end": 984527313000
+      },
+      {
+        "tid": 4508,
+        "name": "Signal Catcher",
+        "state": "S",
+        "n": 19,
+        "ns": 33725158000,
+        "start": 946867894000,
+        "end": 984406968000
+      },
+      {
+        "tid": 4509,
+        "name": "perfetto_hprof_",
+        "state": "R",
+        "n": 4,
+        "ns": 238615000,
+        "start": 946874066000,
+        "end": 984524908000
+      },
+      {
+        "tid": 4509,
+        "name": "perfetto_hprof_",
+        "state": "Running",
+        "n": 4,
+        "ns": 1782000,
+        "start": 946885397000,
+        "end": 984525190000
+      },
+      {
+        "tid": 4509,
+        "name": "perfetto_hprof_",
+        "state": "S",
+        "n": 3,
+        "ns": 37410727000,
+        "start": 946885721000,
+        "end": 984407033000
+      },
+      {
+        "tid": 4510,
+        "name": "ADB-JDWP Connec",
+        "state": "R",
+        "n": 5,
+        "ns": 203962000,
+        "start": 946874940000,
+        "end": 984527313000
+      },
+      {
+        "tid": 4510,
+        "name": "ADB-JDWP Connec",
+        "state": "Running",
+        "n": 5,
+        "ns": 4019000,
+        "start": 946885721000,
+        "end": 984527573000
+      },
+      {
+        "tid": 4510,
+        "name": "ADB-JDWP Connec",
+        "state": "S",
+        "n": 3,
+        "ns": 37444652000,
+        "start": 946886374000,
+        "end": 984407110000
+      },
+      {
+        "tid": 4511,
+        "name": "Jit thread pool",
+        "state": "R",
+        "n": 17,
+        "ns": 16223021000,
+        "start": 946875651000,
+        "end": 984092009000
+      },
+      {
+        "tid": 4511,
+        "name": "Jit thread pool",
+        "state": "R+",
+        "n": 13,
+        "ns": 21726583000,
+        "start": 956929340000,
+        "end": 985704269000
+      },
+      {
+        "tid": 4511,
+        "name": "Jit thread pool",
+        "state": "Running",
+        "n": 30,
+        "ns": 242129000,
+        "start": 946906236000,
+        "end": 985704858000
+      },
+      {
+        "tid": 4511,
+        "name": "Jit thread pool",
+        "state": "S",
+        "n": 1,
+        "ns": 637474000,
+        "start": 973617939000,
+        "end": 974255413000
+      },
+      {
+        "tid": 4512,
+        "name": "HeapTaskDaemon",
+        "state": "R",
+        "n": 26,
+        "ns": 864936000,
+        "start": 946876048000,
+        "end": 984449950000
+      },
+      {
+        "tid": 4512,
+        "name": "HeapTaskDaemon",
+        "state": "R+",
+        "n": 3,
+        "ns": 823366000,
+        "start": 972821745000,
+        "end": 974254367000
+      },
+      {
+        "tid": 4512,
+        "name": "HeapTaskDaemon",
+        "state": "Running",
+        "n": 29,
+        "ns": 38673000,
+        "start": 946901085000,
+        "end": 984450181000
+      },
+      {
+        "tid": 4512,
+        "name": "HeapTaskDaemon",
+        "state": "S",
+        "n": 22,
+        "ns": 35847158000,
+        "start": 947043127000,
+        "end": 984407194000
+      },
+      {
+        "tid": 4513,
+        "name": "ReferenceQueueD",
+        "state": "R",
+        "n": 3,
+        "ns": 69878000,
+        "start": 946876320000,
+        "end": 984450181000
+      },
+      {
+        "tid": 4513,
+        "name": "ReferenceQueueD",
+        "state": "Running",
+        "n": 3,
+        "ns": 1010000,
+        "start": 946902990000,
+        "end": 984450394000
+      },
+      {
+        "tid": 4513,
+        "name": "ReferenceQueueD",
+        "state": "S",
+        "n": 2,
+        "ns": 37503186000,
+        "start": 946903373000,
+        "end": 984407261000
+      },
+      {
+        "tid": 4514,
+        "name": "FinalizerDaemon",
+        "state": "R",
+        "n": 3,
+        "ns": 69360000,
+        "start": 946876582000,
+        "end": 984449734000
+      },
+      {
+        "tid": 4514,
+        "name": "FinalizerDaemon",
+        "state": "Running",
+        "n": 3,
+        "ns": 891000,
+        "start": 946903373000,
+        "end": 984449950000
+      },
+      {
+        "tid": 4514,
+        "name": "FinalizerDaemon",
+        "state": "S",
+        "n": 2,
+        "ns": 37503117000,
+        "start": 946903665000,
+        "end": 984407328000
+      },
+      {
+        "tid": 4515,
+        "name": "FinalizerWatchd",
+        "state": "R",
+        "n": 3,
+        "ns": 69538000,
+        "start": 946876845000,
+        "end": 984449417000
+      },
+      {
+        "tid": 4515,
+        "name": "FinalizerWatchd",
+        "state": "Running",
+        "n": 3,
+        "ns": 772000,
+        "start": 946903665000,
+        "end": 984449734000
+      },
+      {
+        "tid": 4515,
+        "name": "FinalizerWatchd",
+        "state": "S",
+        "n": 2,
+        "ns": 37502579000,
+        "start": 946903962000,
+        "end": 984407406000
+      },
+      {
+        "tid": 4516,
+        "name": "binder:4506_1",
+        "state": "R",
+        "n": 9,
+        "ns": 383130000,
+        "start": 946881129000,
+        "end": 984477058000
+      },
+      {
+        "tid": 4516,
+        "name": "binder:4506_1",
+        "state": "Running",
+        "n": 9,
+        "ns": 10964000,
+        "start": 946903962000,
+        "end": 984477301000
+      },
+      {
+        "tid": 4516,
+        "name": "binder:4506_1",
+        "state": "S",
+        "n": 6,
+        "ns": 37202078000,
+        "start": 946904716000,
+        "end": 984407474000
+      },
+      {
+        "tid": 4517,
+        "name": "binder:4506_2",
+        "state": "R",
+        "n": 6,
+        "ns": 183720000,
+        "start": 946904534000,
+        "end": 984476778000
+      },
+      {
+        "tid": 4517,
+        "name": "binder:4506_2",
+        "state": "Running",
+        "n": 6,
+        "ns": 6360000,
+        "start": 946970252000,
+        "end": 984477058000
+      },
+      {
+        "tid": 4517,
+        "name": "binder:4506_2",
+        "state": "S",
+        "n": 5,
+        "ns": 37382444000,
+        "start": 946970671000,
+        "end": 984407539000
+      },
+      {
+        "tid": 4522,
+        "name": "binder:4506_3",
+        "state": "R",
+        "n": 6,
+        "ns": 197978000,
+        "start": 948012563000,
+        "end": 984476550000
+      },
+      {
+        "tid": 4522,
+        "name": "binder:4506_3",
+        "state": "Running",
+        "n": 6,
+        "ns": 2457000,
+        "start": 948092113000,
+        "end": 984476778000
+      },
+      {
+        "tid": 4522,
+        "name": "binder:4506_3",
+        "state": "S",
+        "n": 5,
+        "ns": 36263780000,
+        "start": 948092536000,
+        "end": 984407604000
+      },
+      {
+        "tid": 4597,
+        "name": "Profile Saver",
+        "state": "R",
+        "n": 10,
+        "ns": 1522969000,
+        "start": 960200992000,
+        "end": 984448257000
+      },
+      {
+        "tid": 4597,
+        "name": "Profile Saver",
+        "state": "Running",
+        "n": 10,
+        "ns": 5276000,
+        "start": 961508161000,
+        "end": 984448486000
+      },
+      {
+        "tid": 4597,
+        "name": "Profile Saver",
+        "state": "S",
+        "n": 8,
+        "ns": 22719249000,
+        "start": 961509495000,
+        "end": 984407670000
+      },
+      {
+        "tid": 4722,
+        "name": "Instrumentation",
+        "state": "R",
+        "n": 4,
+        "ns": 413212000,
+        "start": 979731773000,
+        "end": 984521755000
+      },
+      {
+        "tid": 4722,
+        "name": "Instrumentation",
+        "state": "Running",
+        "n": 4,
+        "ns": 6888000,
+        "start": 979970257000,
+        "end": 984522073000
+      },
+      {
+        "tid": 4722,
+        "name": "Instrumentation",
+        "state": "S",
+        "n": 3,
+        "ns": 4370200000,
+        "start": 979974963000,
+        "end": 984407735000
+      },
+      {
+        "tid": 4733,
+        "name": "SharedPreferenc",
+        "state": "R",
+        "n": 2,
+        "ns": 107143000,
+        "start": 980231628000,
+        "end": 984476296000
+      },
+      {
+        "tid": 4733,
+        "name": "SharedPreferenc",
+        "state": "R+",
+        "n": 2,
+        "ns": 116828000,
+        "start": 980270678000,
+        "end": 980388496000
+      },
+      {
+        "tid": 4733,
+        "name": "SharedPreferenc",
+        "state": "Running",
+        "n": 4,
+        "ns": 2571000,
+        "start": 980270276000,
+        "end": 984476550000
+      },
+      {
+        "tid": 4733,
+        "name": "SharedPreferenc",
+        "state": "S",
+        "n": 1,
+        "ns": 4018380000,
+        "start": 980389421000,
+        "end": 984407801000
+      }
+    ],
+    "top_cpu": [
+      {
+        "process": "/vendor/bin/hw/android.hardware.sensors-service.multihal",
+        "thread": "android.hardwar",
+        "tid": 386,
+        "ns": 2391343000
+      },
+      {
+        "process": "/system/bin/logcat",
+        "thread": "logcat",
+        "tid": 460,
+        "ns": 2328991000
+      },
+      {
+        "process": "com.google.android.apps.nexuslauncher",
+        "thread": "launcher-loader",
+        "tid": 3522,
+        "ns": 1547565000
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.graphics.composer3-service.ranchu",
+        "thread": "_thread",
+        "tid": 481,
+        "ns": 1466553000
+      },
+      {
+        "process": "jbd2/dm-46-8",
+        "thread": "jbd2/dm-46-8",
+        "tid": 192,
+        "ns": 1230073000
+      },
+      {
+        "process": "com.google.android.as",
+        "thread": "ogle.android.as",
+        "tid": 4364,
+        "ns": 1107184000
+      },
+      {
+        "process": "org.androidcontrol.app",
+        "thread": "roidcontrol.app",
+        "tid": 4506,
+        "ns": 1090032000
+      },
+      {
+        "process": "com.android.systemui",
+        "thread": "ndroid.systemui",
+        "tid": 3266,
+        "ns": 1052705000
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.graphics.composer3-service.ranchu",
+        "thread": "binder:392_2",
+        "tid": 392,
+        "ns": 958346000
+      },
+      {
+        "process": "system_server",
+        "thread": "CachedAppOptimi",
+        "tid": 3130,
+        "ns": 909704000
+      },
+      {
+        "process": "com.google.android.googlequicksearchbox:interactor",
+        "thread": "hbox:interactor",
+        "tid": 4615,
+        "ns": 900408000
+      },
+      {
+        "process": "/system/bin/traced_probes",
+        "thread": "traced_probes",
+        "tid": 452,
+        "ns": 820349000
+      },
+      {
+        "process": "com.google.android.gms.persistent",
+        "thread": ".gms.persistent",
+        "tid": 4536,
+        "ns": 637553000
+      },
+      {
+        "process": "system_server",
+        "thread": "android.ui",
+        "tid": 3046,
+        "ns": 620384000
+      },
+      {
+        "process": "kworker/0:2",
+        "thread": "kworker/0:2",
+        "tid": 155,
+        "ns": 583008000
+      },
+      {
+        "process": "com.google.android.googlequicksearchbox:search",
+        "thread": "earchbox:search",
+        "tid": 4288,
+        "ns": 567607000
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.sensors-service.multihal",
+        "thread": "android.hardwar",
+        "tid": 387,
+        "ns": 546719000
+      },
+      {
+        "process": "com.google.android.googlequicksearchbox:search",
+        "thread": "Lite Thread #0",
+        "tid": 4482,
+        "ns": 522059000
+      },
+      {
+        "process": "rcu_preempt",
+        "thread": "rcu_preempt",
+        "tid": 16,
+        "ns": 497231000
+      },
+      {
+        "process": "system_server",
+        "thread": "RoleControllerS",
+        "tid": 3381,
+        "ns": 481555000
+      }
+    ]
+  }
+}
