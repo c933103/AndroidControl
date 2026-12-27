@@ -1,4 +1,4 @@
-name: HVF one-vCPU original trace OFF post-idle ON crossover
+name: HVF matched one and two vCPU trace-control crossover
 'on':
   push:
     branches: [diagnostic/recorder32-hvf-guest-trace-20261223]
@@ -1383,7 +1383,7 @@ jobs:
           fi
           mkdir recorder-media-results
           printf '%s\n' '${{ steps.arm1.outcome }}' > pair/arm-1-off/action-outcome.txt
-      - name: Run fresh one-vCPU arm 2 trace ON after idle
+      - name: Run fresh two-vCPU arm 2 trace ON after idle
         id: arm2
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -1395,7 +1395,7 @@ jobs:
           arch: x86_64
           avd-name: recorder-crossover-2
           force-avd-creation: true
-          cores: 1
+          cores: 2
           disable-linux-hw-accel: true
           disable-animations: false
           disable-spellchecker: false
@@ -1409,8 +1409,8 @@ jobs:
           emulator-options: >-
             -accel on -no-window -gpu swiftshader -no-snapshot -noaudio
             -no-boot-anim -camera-back none -camera-front none
-            -qemu -smp cores=1
-          script: TRACE_ORIGINAL=1 bash "$RUNNER_TEMP/pair-test.sh" 1
+            -qemu -smp cores=2
+          script: TRACE_ORIGINAL=1 bash "$RUNNER_TEMP/pair-test.sh" 2
       - name: Retain arm 2 before the next fresh guest
         if: always()
         shell: bash
@@ -1465,7 +1465,7 @@ jobs:
           fi
           mkdir recorder-media-results
           printf '%s\n' '${{ steps.arm3.outcome }}' > pair/arm-3-on/action-outcome.txt
-      - name: Run fresh one-vCPU arm 4 trace OFF
+      - name: Run fresh two-vCPU arm 4 trace OFF
         id: arm4
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -1477,7 +1477,7 @@ jobs:
           arch: x86_64
           avd-name: recorder-crossover-4
           force-avd-creation: true
-          cores: 1
+          cores: 2
           disable-linux-hw-accel: true
           disable-animations: false
           disable-spellchecker: false
@@ -1491,8 +1491,8 @@ jobs:
           emulator-options: >-
             -accel on -no-window -gpu swiftshader -no-snapshot -noaudio
             -no-boot-anim -camera-back none -camera-front none
-            -qemu -smp cores=1
-          script: TRACE_ORIGINAL=0 bash "$RUNNER_TEMP/pair-test.sh" 1
+            -qemu -smp cores=2
+          script: TRACE_ORIGINAL=0 bash "$RUNNER_TEMP/pair-test.sh" 2
       - name: Retain arm 4 before the next fresh guest
         if: always()
         shell: bash
@@ -1518,13 +1518,13 @@ jobs:
           expected=json.loads((pair/'apk-identity.json').read_text())
           arms=('arm-1-off','arm-2-on','arm-3-on','arm-4-off')
           outcomes={}
-          for arm, mode in zip(arms, ('0','1','1','0')):
+          for arm, mode, cpus in zip(arms, ('0','1','1','0'), ('0','0-1','0','0-1')):
               folder=pair/arm
               result={'outcome':(folder/'action-outcome.txt').read_text().strip()}
               result['artifact_attested']=(
                   (folder/'apk-identity.json').exists()
                   and json.loads((folder/'apk-identity.json').read_text()) == expected
-                  and (folder/'guest-cpu-topology.txt').read_text().split() == ['0','0','0']
+                  and (folder/'guest-cpu-topology.txt').read_text().split() == [cpus]*3
                   and (folder/'trace-original-mode.txt').read_text().strip() == mode
               ) if all((folder/n).exists() for n in ('guest-cpu-topology.txt','trace-original-mode.txt')) else False
               result['original_exit']=(folder/'original-exit.txt').read_text().strip() if (folder/'original-exit.txt').exists() else None
@@ -1543,6 +1543,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: recorder-original-trace-abba-one-cpu-${{ github.sha }}
+          name: recorder-original-trace-matched-one-two-cpu-${{ github.sha }}
           path: pair/
           if-no-files-found: error
