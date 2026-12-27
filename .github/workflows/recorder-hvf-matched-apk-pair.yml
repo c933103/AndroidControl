@@ -1,4 +1,4 @@
-name: HVF one-vCPU default versus expanded guest memory crossover
+name: HVF recorder pre-instrumentation scheduler contrast
 'on':
   push:
     branches: [diagnostic/recorder32-hvf-guest-trace-20261223]
@@ -958,7 +958,7 @@ jobs:
           PY
           cat > "$RUNNER_TEMP/recorder-guest-trace.py" <<'GUESTTRACE'
           #!/usr/bin/env python3
-          """Bounded post-application-idle scheduler/Binder trace on qualified disposable guest only.
+          """Bounded pre-instrumentation scheduler/Binder trace on qualified disposable guest only.
           
           The exact existing instrumentation command is called once. The trace cannot
           convert its failure to a pass. No adb root, property change, or user device.
@@ -1079,49 +1079,43 @@ jobs:
                    'config_sha256':hashlib.sha256(CONFIG).hexdigest(),'host_start_monotonic_ns':None,
                    'trace_started':False,'trace_stop_verified':False,'pull_verified':False,
                    'original_command':command,'original_exit':None,'errors':[],
-                   'trigger':'completed application-idle + application/instrumentation identity',
+                   'trigger':'before launching the unchanged original instrumentation command',
+                   'trace_ready_before_original':False, 'terminal_identity':None,
                    'idle_gate':None,'idle_gate_matches_terminal_identity':False}
               (out/'guest-scheduler-binder.pbtxt').write_bytes(CONFIG)
               pid=None
               rc=2
               try:
-                  # Start the exact original command immediately. Before its idle marker,
-                  # the diagnostic only inspects the host-side output file, never the guest.
                   marker=out/'instrumentation.txt'
                   stale=marker.exists()
-                  rec['original_start_mono_ns']=time.monotonic_ns()
-                  child=subprocess.Popen(command)
+                  rec['host_start_monotonic_ns']=time.monotonic_ns()
                   try:
-                      deadline=time.monotonic()+180
-                      while not stale and child.poll() is None and time.monotonic()<deadline:
-                          try: ready=idle_gate(marker.read_bytes()) if marker.exists() else None
-                          except OSError:ready=None
-                          if ready is not None:
-                              rec['idle_gate']=ready
-                              rec['idle_gate_observed_mono_ns']=time.monotonic_ns()
-                              # No application pause, barrier, rerun or deadline reset.
-                              if child.poll() is None:
-                                  rec['host_start_monotonic_ns']=time.monotonic_ns()
-                                  try:
-                                      p=adb('shell','perfetto','--background-wait','--txt','-c','-','-o',remote,timeout=40,stdin=CONFIG)
-                                      pid=get_pid(p.stdout)
-                                      rec['trace_started']=process_state(pid,remote)=='owned'
-                                      if not rec['trace_started']:raise ValueError('trace daemon identity not verified')
-                                      rec['daemon_pid']=pid
-                                  except (ValueError,OSError,subprocess.SubprocessError) as e:
-                                      rec['errors'].append('start:'+type(e).__name__)
-                              break
-                          time.sleep(.1)
-                  finally:
-                      rc=child.wait()
-                      rec['original_exit']=rc
-                      rec['original_end_mono_ns']=time.monotonic_ns()
-                  if rec['idle_gate']:
-                      try:
-                          receipt=json.loads((out/'media-command.json').read_text())
-                          rec['idle_gate_matches_terminal_identity']=(receipt.get('pid')==rec['idle_gate']['pid'] and receipt.get('nonce')==rec['idle_gate']['nonce'] and receipt.get('exitCode')==rc)
-                      except (OSError,ValueError):pass
-                  else:rec['errors'].append('idle-gate-not-observed')
+                      if stale:raise ValueError('stale instrumentation marker')
+                      p=adb('shell','perfetto','--background-wait','--txt','-c','-','-o',remote,timeout=40,stdin=CONFIG)
+                      pid=get_pid(p.stdout)
+                      rec['trace_started']=process_state(pid,remote)=='owned'
+                      if not rec['trace_started']:raise ValueError('trace daemon identity not verified')
+                      rec['daemon_pid']=pid
+                      rec['trace_ready_monotonic_ns']=time.monotonic_ns()
+                  except (ValueError,OSError,subprocess.SubprocessError) as e:
+                      rec['errors'].append('start:'+type(e).__name__)
+                  # Never withhold, delay for a marker, rerun, or reset the original command's deadlines.
+                  rec['original_start_mono_ns']=time.monotonic_ns()
+                  rec['trace_ready_before_original']=(
+                      rec['trace_started'] and rec['trace_ready_monotonic_ns']<=rec['original_start_mono_ns'])
+                  child=subprocess.Popen(command)
+                  rc=child.wait()
+                  rec['original_exit']=rc
+                  rec['original_end_mono_ns']=time.monotonic_ns()
+                  try:
+                      receipt=json.loads((out/'media-command.json').read_text())
+                      pp=receipt.get('pid'); nn=receipt.get('nonce')
+                      if type(pp) is int and pp>0 and isinstance(nn,str) and re.fullmatch('[0-9a-f]{32}',nn) and receipt.get('exitCode')==rc:
+                          rec['terminal_identity']={'pid':pp,'nonce':nn,'exitCode':rc}
+                  except (OSError,ValueError):pass
+                  # Retain any valid partial identity even if application-idle never occurred.
+                  # Trace process lifetimes, data loss and in-guest event intervals require offline qualification.
+                  if rec['terminal_identity'] is None:rec['errors'].append('terminal-identity-not-bound')
               finally:
                   if pid is not None and rec['trace_started']:
                       try:
@@ -1147,7 +1141,7 @@ jobs:
                           else:rec['errors'].append('stop-not-verified')
                       except (ValueError,OSError,subprocess.SubprocessError) as e:
                           rec['errors'].append('stop/pull:'+type(e).__name__)
-                  rec['outcome']='capture-collected-not-yet-qualified' if rec['pull_verified'] and rec['idle_gate_matches_terminal_identity'] else 'capture-incomplete'
+                  rec['outcome']='preinstrumentation-capture-not-yet-qualified' if rec['pull_verified'] and rec['trace_ready_before_original'] else 'capture-incomplete'
                   (out/'guest-scheduler-binder.json').write_text(json.dumps(rec,indent=2)+'\n')
               return rc if os.environ.get("RECORDER_TRACE_ORIGINAL")=="1" else (rc if rc else (0 if rec['pull_verified'] else 2))
           
@@ -1177,11 +1171,43 @@ jobs:
                               fixture.replace(b'recorder_media_stage=created\n',b'recorder_media_stage=created\nINSTRUMENTATION_STATUS: recorder_media_pid=1\n')):
                       assert idle_gate(bad) is None
                   print('Post-idle gate controls passed')
+                  from unittest.mock import patch
+                  import tempfile
+                  class Child:
+                      def wait(self):return 17
+                  class P:
+                      stdout=b'123\n';returncode=0
+                  for fail in (False,True):
+                      calls=[]
+                      def fake_adb(*a,**k):
+                          if a[1:2]==('perfetto',):
+                              calls.append('perfetto')
+                              if fail:raise OSError('fixture start failure')
+                          elif a[0]=='pull':Path(a[2]).write_bytes(b'fixture')
+                          return P()
+                      def fake_child(cmd):
+                          calls.append('original');return Child()
+                      old_cwd=os.getcwd()
+                      with tempfile.TemporaryDirectory() as directory:
+                          os.chdir(directory)
+                          try:
+                              states=iter(('owned','owned','absent'))
+                              cmd=['python3','tests/recorder-command.py','org.androidcontrol.app','integration','org.androidcontrol.app.test/org.androidcontrol.app.regression.RecorderMediaInstrumentation']
+                              with patch.dict(os.environ,{'RECORDER_TRACE_ORIGINAL':'1'}),patch.object(sys.modules[__name__],'safe_start'),patch.object(sys.modules[__name__],'adb',side_effect=fake_adb),patch.object(sys.modules[__name__],'process_state',side_effect=lambda *a:next(states)),patch.object(subprocess,'Popen',side_effect=fake_child):
+                                  assert run(cmd)==17
+                              receipt=json.loads(Path('recorder-media-results/guest-scheduler-binder.json').read_text())
+                              assert calls==['perfetto','original']
+                              assert receipt['trace_ready_before_original']==(not fail)
+                              assert receipt['pull_verified']==(not fail)
+                              assert receipt['original_exit']==17 and receipt['terminal_identity'] is None
+                          finally:os.chdir(old_cwd)
+                  print('Pre-instrumentation order and trace-failure isolation controls passed')
+          
           
               elif sys.argv[1:2]==['--']:sys.exit(run(sys.argv[2:]))
               else:sys.exit(2)
           GUESTTRACE
-          test "$(shasum -a 256 "$RUNNER_TEMP/recorder-guest-trace.py" | cut -d' ' -f1)" = be17503177d3dc42a085825e092d8c7303c566319411bacb66542600b3adde36
+          test "$(shasum -a 256 "$RUNNER_TEMP/recorder-guest-trace.py" | cut -d' ' -f1)" = f3622e7357ba3fb3257c0541b5fbbb0bb01f34aef2066046239f068a85bdd228
           python3 "$RUNNER_TEMP/recorder-guest-trace.py" --self-test
           cat > "$RUNNER_TEMP/recorder-post-replay-trace.py" <<'POSTREPLAY'
           #!/usr/bin/env python3
@@ -1312,7 +1338,7 @@ jobs:
           cat > "$RUNNER_TEMP/pair-test.sh" <<'RUN'
           set -euo pipefail
           cores="$1"
-          [[ "$cores" == 1 && "${RAM_PROFILE:-}" =~ ^(default|expanded)$ ]]
+          [[ "$cores" =~ ^[12]$ && "${RAM_PROFILE:-}" == default ]]
           printf '%s\n' "$RAM_PROFILE" > recorder-media-results/ram-profile.txt
           python3 - <<'PY'
           import json,hashlib
@@ -1349,7 +1375,7 @@ jobs:
           exit "$status"
           RUN
           bash -n "$RUNNER_TEMP/pair-test.sh"
-      - name: Run fresh one-vCPU arm 1 default RAM trace ON
+      - name: Run fresh arm 1 control-1cpu-off
         id: arm1
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -1376,7 +1402,7 @@ jobs:
             -accel on -no-window -gpu swiftshader -no-snapshot -noaudio
             -no-boot-anim -camera-back none -camera-front none
             -qemu -smp cores=1
-          script: RAM_PROFILE=default TRACE_ORIGINAL=1 bash "$RUNNER_TEMP/pair-test.sh" 1
+          script: RAM_PROFILE=default TRACE_ORIGINAL=0 bash "$RUNNER_TEMP/pair-test.sh" 1
       - name: Retain arm 1 before the next fresh guest
         if: always()
         shell: bash
@@ -1384,13 +1410,13 @@ jobs:
           set -euo pipefail
           mkdir -p pair
           if [[ -d recorder-media-results ]]; then
-            mv recorder-media-results pair/arm-1-default
+            mv recorder-media-results pair/arm-1-control-1cpu-off
           else
-            mkdir pair/arm-1-default
+            mkdir pair/arm-1-control-1cpu-off
           fi
           mkdir recorder-media-results
-          printf '%s\n' '${{ steps.arm1.outcome }}' > pair/arm-1-default/action-outcome.txt
-      - name: Run fresh one-vCPU arm 2 4096 MB RAM trace ON
+          printf '%s\n' '${{ steps.arm1.outcome }}' > pair/arm-1-control-1cpu-off/action-outcome.txt
+      - name: Run fresh arm 2 pretrace-1cpu
         id: arm2
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -1416,8 +1442,8 @@ jobs:
           emulator-options: >-
             -accel on -no-window -gpu swiftshader -no-snapshot -noaudio
             -no-boot-anim -camera-back none -camera-front none
-            -memory 4096 -qemu -smp cores=1
-          script: RAM_PROFILE=expanded TRACE_ORIGINAL=1 bash "$RUNNER_TEMP/pair-test.sh" 1
+            -qemu -smp cores=1
+          script: RAM_PROFILE=default TRACE_ORIGINAL=1 bash "$RUNNER_TEMP/pair-test.sh" 1
       - name: Retain arm 2 before the next fresh guest
         if: always()
         shell: bash
@@ -1425,13 +1451,13 @@ jobs:
           set -euo pipefail
           mkdir -p pair
           if [[ -d recorder-media-results ]]; then
-            mv recorder-media-results pair/arm-2-expanded
+            mv recorder-media-results pair/arm-2-pretrace-1cpu
           else
-            mkdir pair/arm-2-expanded
+            mkdir pair/arm-2-pretrace-1cpu
           fi
           mkdir recorder-media-results
-          printf '%s\n' '${{ steps.arm2.outcome }}' > pair/arm-2-expanded/action-outcome.txt
-      - name: Run fresh one-vCPU arm 3 4096 MB RAM trace ON
+          printf '%s\n' '${{ steps.arm2.outcome }}' > pair/arm-2-pretrace-1cpu/action-outcome.txt
+      - name: Run fresh arm 3 pretrace-2cpu
         id: arm3
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -1443,7 +1469,7 @@ jobs:
           arch: x86_64
           avd-name: recorder-crossover-3
           force-avd-creation: true
-          cores: 1
+          cores: 2
           disable-linux-hw-accel: true
           disable-animations: false
           disable-spellchecker: false
@@ -1457,8 +1483,8 @@ jobs:
           emulator-options: >-
             -accel on -no-window -gpu swiftshader -no-snapshot -noaudio
             -no-boot-anim -camera-back none -camera-front none
-            -memory 4096 -qemu -smp cores=1
-          script: RAM_PROFILE=expanded TRACE_ORIGINAL=1 bash "$RUNNER_TEMP/pair-test.sh" 1
+            -qemu -smp cores=2
+          script: RAM_PROFILE=default TRACE_ORIGINAL=1 bash "$RUNNER_TEMP/pair-test.sh" 2
       - name: Retain arm 3 before the next fresh guest
         if: always()
         shell: bash
@@ -1466,13 +1492,13 @@ jobs:
           set -euo pipefail
           mkdir -p pair
           if [[ -d recorder-media-results ]]; then
-            mv recorder-media-results pair/arm-3-expanded
+            mv recorder-media-results pair/arm-3-pretrace-2cpu
           else
-            mkdir pair/arm-3-expanded
+            mkdir pair/arm-3-pretrace-2cpu
           fi
           mkdir recorder-media-results
-          printf '%s\n' '${{ steps.arm3.outcome }}' > pair/arm-3-expanded/action-outcome.txt
-      - name: Run fresh one-vCPU arm 4 default RAM trace ON
+          printf '%s\n' '${{ steps.arm3.outcome }}' > pair/arm-3-pretrace-2cpu/action-outcome.txt
+      - name: Run fresh arm 4 repeat-control-1cpu-off
         id: arm4
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -1499,7 +1525,7 @@ jobs:
             -accel on -no-window -gpu swiftshader -no-snapshot -noaudio
             -no-boot-anim -camera-back none -camera-front none
             -qemu -smp cores=1
-          script: RAM_PROFILE=default TRACE_ORIGINAL=1 bash "$RUNNER_TEMP/pair-test.sh" 1
+          script: RAM_PROFILE=default TRACE_ORIGINAL=0 bash "$RUNNER_TEMP/pair-test.sh" 1
       - name: Retain arm 4 before the next fresh guest
         if: always()
         shell: bash
@@ -1507,13 +1533,13 @@ jobs:
           set -euo pipefail
           mkdir -p pair
           if [[ -d recorder-media-results ]]; then
-            mv recorder-media-results pair/arm-4-default
+            mv recorder-media-results pair/arm-4-repeat-control-1cpu-off
           else
-            mkdir pair/arm-4-default
+            mkdir pair/arm-4-repeat-control-1cpu-off
           fi
           mkdir recorder-media-results
-          printf '%s\n' '${{ steps.arm4.outcome }}' > pair/arm-4-default/action-outcome.txt
-      - name: Require every original media gate and verify the matched four-arm crossover
+          printf '%s\n' '${{ steps.arm4.outcome }}' > pair/arm-4-repeat-control-1cpu-off/action-outcome.txt
+      - name: Require every original media gate and verify the matched startup contrast
         if: always()
         shell: bash
         run: |
@@ -1523,9 +1549,9 @@ jobs:
           from pathlib import Path
           pair=Path('pair')
           expected=json.loads((pair/'apk-identity.json').read_text())
-          arms=('arm-1-default','arm-2-expanded','arm-3-expanded','arm-4-default')
+          arms=('arm-1-control-1cpu-off','arm-2-pretrace-1cpu','arm-3-pretrace-2cpu','arm-4-repeat-control-1cpu-off')
           outcomes={}
-          for arm, mode, cpus, profile in zip(arms, ('1','1','1','1'), ('0','0','0','0'), ('default','expanded','expanded','default')):
+          for arm, mode, cpus, profile in zip(arms, ('0','1','1','0'), ('0','0','0-1','0'), ('default',)*4):
               folder=pair/arm
               result={'outcome':(folder/'action-outcome.txt').read_text().strip()}
               result['artifact_attested']=(
@@ -1556,18 +1582,30 @@ jobs:
                   and all(row['callerScheduler']['status'] in ('observed','unavailable') for row in observations)
               )
               result['passed']=result['artifact_attested'] and result['outcome']=='success' and result['original_exit']=='0' and result['encoder_gate']
+              # trace ON arms require byte integrity and before-start receipt for diagnostic qualification.
+              result['pretrace_receipt_verified']=None
+              if mode=='1':
+                  try:
+                      import hashlib
+                      trace=json.loads((folder/'guest-scheduler-binder.json').read_text())
+                      raw=(folder/'guest-scheduler-binder.pftrace').read_bytes()
+                      result['pretrace_receipt_verified']=(
+                          trace['trace_ready_before_original'] and trace['trace_stop_verified'] and trace['pull_verified']
+                          and trace['trace_ready_monotonic_ns'] <= trace['original_start_mono_ns'] <= trace['original_end_mono_ns']
+                          and len(raw)==trace['trace_bytes'] and hashlib.sha256(raw).hexdigest()==trace['trace_sha256'])
+                  except (OSError,KeyError,TypeError,ValueError):result['pretrace_receipt_verified']=False
               outcomes[arm]=result
-          baseline=[v['memtotal_kib'][0] for v in outcomes.values() if v['profile_observed'] and v['memory_profile']=='default']
-          expanded=[v['memtotal_kib'][0] for v in outcomes.values() if v['profile_observed'] and v['memory_profile']=='expanded']
-          qualified=(len(baseline)==len(expanded)==2 and min(expanded)-max(baseline)>=512*1024
-                     and min(expanded)>=3500*1024 and max(expanded)<=4096*1024
-                     and len(set(baseline))==len(set(expanded))==1)
-          (pair/'crossover-outcomes.json').write_text(json.dumps({'profiles_verified':qualified,'arms':outcomes},indent=2)+'\n')
+          observed=[v['memtotal_kib'][0] for v in outcomes.values() if v['profile_observed']]
+          # Vary CPU and pre-instrumentation trace only; do not require the two topologies
+          # to report identical reserved memory. All arms use the same default RAM request.
+          qualified=len(observed)==4 and max(observed)-min(observed)<256*1024
+          (pair/'startup-contrast-outcomes.json').write_text(json.dumps({'profiles_verified':qualified,'arms':outcomes},indent=2)+'\n')
           assert qualified and all(value['passed'] for value in outcomes.values()),outcomes
+          assert all(value['pretrace_receipt_verified'] is not False for value in outcomes.values()),outcomes
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: recorder-one-cpu-memory-crossover-${{ github.sha }}
+          name: recorder-preinstrumentation-contrast-${{ github.sha }}
           path: pair/
           if-no-files-found: error
