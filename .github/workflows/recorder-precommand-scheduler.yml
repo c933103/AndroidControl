@@ -1,4 +1,4 @@
-name: Recorder API35 macOS 15 pre-command scheduler contrast
+name: Recorder API35 macOS 26 Intel pre-command scheduler contrast
 'on':
   push:
     branches:
@@ -1617,7 +1617,7 @@ jobs:
       fail-fast: false
       matrix:
         runner:
-        - macos-15-intel
+        - macos-26-intel
         cpu:
         - 1
         - 2
