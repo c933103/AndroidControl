@@ -734,6 +734,10 @@ jobs:
         github-token: ${{ github.token }}
         repository: c933103/AndroidControl
         run-id: '52213925584'
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '21'
     - name: Verify all six artifact files and stage exact signed APK bytes
       shell: bash
       run: |
@@ -742,7 +746,8 @@ jobs:
         python3 - <<'PYCODE'
         import hashlib,json,shutil
         from pathlib import Path
-        p=Path('matched-apk-pair')
+        outer=Path('matched-apk-pair');p=outer/'recorder-matched-apk-pair-04f62a258f5aae0b2c0172cf43db7d0f8caca9c8'
+        assert list(outer.iterdir())==[p] and p.is_dir() and not p.is_symlink()
         expected={'test.apk': '95ab7bcc98d77df39106fed0bca6863e98698b3fe562c5750196c24b0cc68485', 'matched-apk-manifest.json': '2a78bfae8015a30bc6811bdbada18a4c70be2270c057b2135f8df689623eb0db', 'integration-source.txt': '527fae897f495dcb30a11adc0e8c22f50003f204a714ac886d567766b284bab1', 'apk-identity.json': '51ad12e19976d49158790531a5b00b8db582e1ce25bda3c4f16863d0b5db9c2b', 'diagnostic-source.txt': 'b45d25cd70e314977b89c050c040b4cb3d0df414ab376b437a479daec133e230', 'build-host.json': '143046051d32bdbe5d69444e32df667cecc369eadef48a99b75fc6f1a152365a', 'app.apk': '35e3d941e3d557a82e06a577b595953bbf82cad33e4707a07de7db4315a1e86b'}
         assert set(q.name for q in p.iterdir())==set(expected)
         for q in p.iterdir():
@@ -1469,6 +1474,7 @@ jobs:
         done
         test -f "$RUNNER_TEMP/recorder32-acl-observer.ready"
         python3 tests/recorder-kvm-scoped-acl.py setup
+      id: aclsetup
     - name: Run one matched fresh guest
       id: arm
       uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -1514,10 +1520,10 @@ jobs:
           if [ "$result" != 0 ]; then exit "$result"; fi
           exit "$observe"
     - name: Restore and verify original ACL even after media failure
-      if: always() && runner.environment == 'github-hosted'
+      if: always() && runner.environment == 'github-hosted' && steps.aclsetup.outcome != 'skipped'
       run: python3 tests/recorder-kvm-scoped-acl.py restore
     - name: Stop bounded read-only observer
-      if: always() && runner.environment == 'github-hosted'
+      if: always() && runner.environment == 'github-hosted' && steps.aclsetup.outcome != 'skipped'
       run: |
         touch "$RUNNER_TEMP/recorder32-acl-observer.stop"
         for attempt in $(seq 1 24); do
@@ -1535,6 +1541,7 @@ jobs:
         mkdir -p pair/arm
         if [[ -d recorder-media-results ]]; then cp -a recorder-media-results/. pair/arm/; fi
         printf '%s\n' '${{ steps.arm.outcome }}' > pair/arm/action-outcome.txt
+        if [[ ! -s pair/apk-identity.json ]]; then printf '%s\n' '{"qualified":false,"reason":"artifact-preflight-failed"}' > pair/quiet-trace-contrast-outcomes.json; exit 1; fi
         python3 - <<'PY'
         import json
         from pathlib import Path
