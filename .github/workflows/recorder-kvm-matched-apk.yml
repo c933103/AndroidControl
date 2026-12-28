@@ -1475,6 +1475,42 @@ jobs:
         test -f "$RUNNER_TEMP/recorder32-acl-observer.ready"
         python3 tests/recorder-kvm-scoped-acl.py setup
       id: aclsetup
+    - name: Stage complete fail-closed emulator hooks
+      shell: bash
+      run: |
+        set -euo pipefail
+        cat > "$RUNNER_TEMP/kvm-matched-prelaunch.sh" <<'PREHOOK'
+        set -eu
+        mkdir -p recorder-media-results
+        date +%s > recorder-media-results/emulator-launch-start.txt
+        python3 tests/recorder-kvm-scoped-acl.py pre-launch
+        python3 tests/check-recorder-kvm-access.py
+        python3 tests/check-recorder-acceleration.py 35 kvm
+        lscpu -p=CPU,CORE,SOCKET > recorder-media-results/host-topology.txt
+        PREHOOK
+        cat > "$RUNNER_TEMP/kvm-matched-media.sh" <<'MEDIAHOOK'
+        set -eu
+        python3 tests/recorder-kvm-scoped-acl.py media-entry
+        python3 - <<'PYCODE'
+        import os,subprocess,sys
+        from pathlib import Path
+        sys.path.insert(0,'tests')
+        from importlib import import_module
+        revision=import_module('recorder-runtime-identity').revision
+        root=Path(os.environ['ANDROID_HOME'])
+        assert revision(root/'emulator/source.properties')=='37.3.10'
+        assert revision(root/'system-images/android-35/google_apis/x86_64/source.properties')=='9'
+        assert subprocess.check_output(['adb','shell','getprop','ro.build.fingerprint'],text=True).strip()=='google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys'
+        PYCODE
+        result=0
+        RAM_PROFILE=default TRACE_ORIGINAL=${{ matrix.trace }} SAMPLER_DURING_MEDIA=0 bash "$RUNNER_TEMP/pair-test.sh" ${{ matrix.cpu }} || result=$?
+        observe=0
+        python3 tests/recorder-kvm-scoped-acl.py media-exit || observe=$?
+        if [ "$result" != 0 ]; then exit "$result"; fi
+        exit "$observe"
+        MEDIAHOOK
+        bash -n "$RUNNER_TEMP/kvm-matched-prelaunch.sh"
+        bash -n "$RUNNER_TEMP/kvm-matched-media.sh"
     - name: Run one matched fresh guest
       id: arm
       uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -1492,35 +1528,9 @@ jobs:
         disable-spellchecker: false
         enable-hw-keyboard: false
         emulator-boot-timeout: 1200
-        pre-emulator-launch-script: |
-          set -eu
-          mkdir -p recorder-media-results
-          date +%s > recorder-media-results/emulator-launch-start.txt
-          python3 tests/recorder-kvm-scoped-acl.py pre-launch
-          python3 tests/check-recorder-kvm-access.py
-          python3 tests/check-recorder-acceleration.py 35 kvm
-          lscpu -p=CPU,CORE,SOCKET > recorder-media-results/host-topology.txt
+        pre-emulator-launch-script: bash "$RUNNER_TEMP/kvm-matched-prelaunch.sh"
         emulator-options: -accel on -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none -qemu -smp cores=${{ matrix.cpu }}
-        script: |
-          set -eu
-          python3 tests/recorder-kvm-scoped-acl.py media-entry
-          python3 - <<'PYCODE'
-          import os,subprocess,sys
-          from pathlib import Path
-          sys.path.insert(0,'tests')
-          from importlib import import_module
-          revision=import_module('recorder-runtime-identity').revision
-          root=Path(os.environ['ANDROID_HOME'])
-          assert revision(root/'emulator/source.properties')=='37.3.10'
-          assert revision(root/'system-images/android-35/google_apis/x86_64/source.properties')=='9'
-          assert subprocess.check_output(['adb','shell','getprop','ro.build.fingerprint'],text=True).strip()=='google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys'
-          PYCODE
-          result=0
-          RAM_PROFILE=default TRACE_ORIGINAL=${{ matrix.trace }} SAMPLER_DURING_MEDIA=0 bash "$RUNNER_TEMP/pair-test.sh" ${{ matrix.cpu }} || result=$?
-          observe=0
-          python3 tests/recorder-kvm-scoped-acl.py media-exit || observe=$?
-          if [ "$result" != 0 ]; then exit "$result"; fi
-          exit "$observe"
+        script: bash "$RUNNER_TEMP/kvm-matched-media.sh"
     - name: Restore and verify original ACL even after media failure
       if: always() && runner.environment == 'github-hosted' && steps.aclsetup.outcome != 'skipped'
       run: python3 tests/recorder-kvm-scoped-acl.py restore
