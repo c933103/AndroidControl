@@ -1,4 +1,4 @@
-name: Recorder API35 matched pre-command scheduler contrast
+name: Recorder API35 macOS 15 pre-command scheduler contrast
 'on':
   push:
     branches:
@@ -1617,13 +1617,11 @@ jobs:
       fail-fast: false
       matrix:
         runner:
-        - ubuntu-24.04
-        - macos-26-intel
+        - macos-15-intel
         cpu:
         - 1
         - 2
         trace:
-        - '0'
         - '1'
     env:
       RECORDER_KVM_ACL_SCOPE: recorder32-standard-ubuntu24
