@@ -1493,14 +1493,16 @@ jobs:
         enable-hw-keyboard: false
         emulator-boot-timeout: 1200
         pre-emulator-launch-script: |
-          set -euo pipefail
+          set -eu
           mkdir -p recorder-media-results
           date +%s > recorder-media-results/emulator-launch-start.txt
-          python3 tests/recorder-kvm-scoped-acl.py pre-launch && python3 tests/check-recorder-kvm-access.py && python3 tests/check-recorder-acceleration.py 35 kvm
+          python3 tests/recorder-kvm-scoped-acl.py pre-launch
+          python3 tests/check-recorder-kvm-access.py
+          python3 tests/check-recorder-acceleration.py 35 kvm
           lscpu -p=CPU,CORE,SOCKET > recorder-media-results/host-topology.txt
         emulator-options: -accel on -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none -qemu -smp cores=${{ matrix.cpu }}
         script: |
-          set -euo pipefail
+          set -eu
           python3 tests/recorder-kvm-scoped-acl.py media-entry
           python3 - <<'PYCODE'
           import os,subprocess,sys
