@@ -1404,6 +1404,47 @@ jobs:
           exit "$status"
           RUN
           bash -n "$RUNNER_TEMP/pair-test.sh"
+      - name: Preserve the exact synthetic APK pair before any emulator starts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, shutil
+          from pathlib import Path
+          pair=Path('pair')
+          identity=json.loads((pair/'apk-identity.json').read_text())
+          assert set(identity)=={'app','test'}
+          selected={}
+          for key,directory in [('app','manager/build/outputs/apk/debug'),('test','manager/build/outputs/apk/androidTest/debug')]:
+              candidates=list(Path(directory).glob('*.apk'))
+              assert len(candidates)==1 and not candidates[0].is_symlink()
+              path=candidates[0]
+              assert str(path)==identity[key]['path']
+              payload=path.read_bytes()
+              assert len(payload)==identity[key]['bytes'] and hashlib.sha256(payload).hexdigest()==identity[key]['sha256']
+              selected[key]=(path,identity[key])
+          destination=Path('matched-apk-pair')
+          destination.mkdir(exist_ok=False)
+          manifest={}
+          for key,(original,expected) in selected.items():
+              target=destination/f'{key}.apk'
+              shutil.copyfile(original,target)
+              contents=target.read_bytes()
+              assert len(contents)==expected['bytes'] and hashlib.sha256(contents).hexdigest()==expected['sha256']
+              manifest[key]={'file':target.name,'bytes':len(contents),'sha256':expected['sha256']}
+          for name in ('apk-identity.json','integration-source.txt','diagnostic-source.txt','build-host.json'):
+              source=pair/name
+              assert source.is_file() and not source.is_symlink()
+              shutil.copyfile(source,destination/name)
+          (destination/'matched-apk-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+          PY
+      - name: Upload the immutable matched diagnostic APK pair
+        uses: actions/upload-artifact@v4
+        with:
+          name: recorder-matched-apk-pair-${{ github.sha }}
+          path: matched-apk-pair/
+          if-no-files-found: error
+          compression-level: 0
       - name: Run fresh arm 1 traced-quiet-1cpu
         id: arm1
         continue-on-error: true
