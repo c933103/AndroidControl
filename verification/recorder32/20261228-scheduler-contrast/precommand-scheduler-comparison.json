@@ -1,0 +1,1546 @@
+[
+  {
+    "arm": "HVF1",
+    "artifact": "18028078670",
+    "phase": "precommand",
+    "window_ms": 10100.0,
+    "bounds": {
+      "start_ts": "1232184613000",
+      "end_ts": "1284467495000"
+    },
+    "cpu": [
+      {
+        "cpu": "0",
+        "covered_ms": "10100.000000",
+        "idle_ms": "0.000000"
+      }
+    ],
+    "top": [
+      {
+        "process": "system_server",
+        "ms": "3375.116000"
+      },
+      {
+        "process": "com.google.android.tts",
+        "ms": "1329.993000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.sensors-service.multihal",
+        "ms": "532.661000"
+      },
+      {
+        "process": "com.google.android.gms.persistent",
+        "ms": "441.718000"
+      },
+      {
+        "process": "crash_dump64",
+        "ms": "378.361000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.graphics.composer3-service.ranchu",
+        "ms": "373.138000"
+      },
+      {
+        "process": "com.google.android.gms",
+        "ms": "275.605000"
+      },
+      {
+        "process": "/system/bin/logd",
+        "ms": "267.700000"
+      },
+      {
+        "process": "/system/bin/logcat",
+        "ms": "250.697000"
+      },
+      {
+        "process": "com.android.phone",
+        "ms": "230.690000"
+      },
+      {
+        "process": "/system/bin/surfaceflinger",
+        "ms": "211.416000"
+      },
+      {
+        "process": "com.google.android.apps.wellbeing",
+        "ms": "198.463000"
+      },
+      {
+        "process": "jbd2/dm-46-8",
+        "ms": "178.415000"
+      },
+      {
+        "process": "/apex/com.android.os.statsd/bin/statsd",
+        "ms": "172.828000"
+      },
+      {
+        "process": "com.android.systemui",
+        "ms": "170.253000"
+      }
+    ],
+    "caller_tid": 5308,
+    "caller_states": [],
+    "binder": [],
+    "stats": []
+  },
+  {
+    "arm": "HVF1",
+    "artifact": "18028078670",
+    "phase": "create",
+    "window_ms": 4573.0,
+    "bounds": {
+      "start_ts": "1232184613000",
+      "end_ts": "1284467495000"
+    },
+    "cpu": [
+      {
+        "cpu": "0",
+        "covered_ms": "4573.000000",
+        "idle_ms": "0.000000"
+      }
+    ],
+    "top": [
+      {
+        "process": "system_server",
+        "ms": "1145.447000"
+      },
+      {
+        "process": "com.android.settings",
+        "ms": "335.623000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.sensors-service.multihal",
+        "ms": "272.332000"
+      },
+      {
+        "process": "/system/bin/logcat",
+        "ms": "260.192000"
+      },
+      {
+        "process": "com.google.android.bluetooth",
+        "ms": "240.418000"
+      },
+      {
+        "process": "com.google.android.settings.intelligence",
+        "ms": "191.881000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.graphics.composer3-service.ranchu",
+        "ms": "174.291000"
+      },
+      {
+        "process": "com.google.android.cellbroadcastreceiver",
+        "ms": "147.035000"
+      },
+      {
+        "process": "com.google.android.apps.wellbeing",
+        "ms": "136.754000"
+      },
+      {
+        "process": "/system/bin/logd",
+        "ms": "127.471000"
+      },
+      {
+        "process": "com.google.android.gms.persistent",
+        "ms": "111.014000"
+      },
+      {
+        "process": "org.androidcontrol.app",
+        "ms": "93.803000"
+      },
+      {
+        "process": "/system/bin/surfaceflinger",
+        "ms": "93.100000"
+      },
+      {
+        "process": "com.android.chrome",
+        "ms": "88.626000"
+      },
+      {
+        "process": "kworker/u2:1",
+        "ms": "86.316000"
+      }
+    ],
+    "caller_tid": 5308,
+    "caller_states": [
+      {
+        "state": "S",
+        "ms": "4220.516000"
+      },
+      {
+        "state": "R",
+        "ms": "340.505000"
+      },
+      {
+        "state": "Running",
+        "ms": "11.495000"
+      },
+      {
+        "state": "R+",
+        "ms": "0.484000"
+      }
+    ],
+    "binder": [
+      {
+        "name": "binder transaction",
+        "overlap_ms": "493.319000",
+        "n": "11"
+      }
+    ],
+    "stats": []
+  },
+  {
+    "arm": "HVF1",
+    "artifact": "18028078670",
+    "phase": "configure",
+    "window_ms": 3846.0,
+    "bounds": {
+      "start_ts": "1232184613000",
+      "end_ts": "1284467495000"
+    },
+    "cpu": [
+      {
+        "cpu": "0",
+        "covered_ms": "3846.000000",
+        "idle_ms": "0.000000"
+      }
+    ],
+    "top": [
+      {
+        "process": "system_server",
+        "ms": "760.362000"
+      },
+      {
+        "process": "com.android.settings",
+        "ms": "754.280000"
+      },
+      {
+        "process": "com.android.chrome",
+        "ms": "336.104000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.sensors-service.multihal",
+        "ms": "231.762000"
+      },
+      {
+        "process": "com.google.android.bluetooth",
+        "ms": "181.915000"
+      },
+      {
+        "process": "/system/bin/logcat",
+        "ms": "177.645000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.graphics.composer3-service.ranchu",
+        "ms": "141.474000"
+      },
+      {
+        "process": "com.google.android.gms.persistent",
+        "ms": "133.033000"
+      },
+      {
+        "process": "/system/bin/logd",
+        "ms": "116.385000"
+      },
+      {
+        "process": "com.google.android.gms",
+        "ms": "94.523000"
+      },
+      {
+        "process": "org.androidcontrol.app",
+        "ms": "81.675000"
+      },
+      {
+        "process": "/system/bin/surfaceflinger",
+        "ms": "81.552000"
+      },
+      {
+        "process": "/system/bin/traced_probes",
+        "ms": "74.662000"
+      },
+      {
+        "process": "com.google.android.settings.intelligence",
+        "ms": "74.442000"
+      },
+      {
+        "process": "com.android.systemui",
+        "ms": "66.804000"
+      }
+    ],
+    "caller_tid": 5308,
+    "caller_states": [
+      {
+        "state": "R",
+        "ms": "2492.490000"
+      },
+      {
+        "state": "R+",
+        "ms": "682.002000"
+      },
+      {
+        "state": "D",
+        "ms": "542.385000"
+      },
+      {
+        "state": "Running",
+        "ms": "72.434000"
+      },
+      {
+        "state": "S",
+        "ms": "56.689000"
+      }
+    ],
+    "binder": [
+      {
+        "name": "binder transaction",
+        "overlap_ms": "19.817000",
+        "n": "5"
+      }
+    ],
+    "stats": []
+  },
+  {
+    "arm": "HVF2",
+    "artifact": "18027648243",
+    "phase": "precommand",
+    "window_ms": 10100.0,
+    "bounds": {
+      "start_ts": "674330331000",
+      "end_ts": "760935337000"
+    },
+    "cpu": [
+      {
+        "cpu": "0",
+        "covered_ms": "10100.000000",
+        "idle_ms": "0.000000"
+      },
+      {
+        "cpu": "1",
+        "covered_ms": "10100.000000",
+        "idle_ms": "0.000000"
+      }
+    ],
+    "top": [
+      {
+        "process": "system_server",
+        "ms": "6595.448000"
+      },
+      {
+        "process": "com.google.android.gms.persistent",
+        "ms": "1871.561000"
+      },
+      {
+        "process": "com.google.android.apps.messaging",
+        "ms": "1493.521000"
+      },
+      {
+        "process": "com.google.android.apps.messaging:rcs",
+        "ms": "1149.556000"
+      },
+      {
+        "process": "com.android.phone",
+        "ms": "834.096000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.sensors-service.multihal",
+        "ms": "695.527000"
+      },
+      {
+        "process": "com.google.android.apps.wellbeing",
+        "ms": "551.616000"
+      },
+      {
+        "process": "com.google.android.gms",
+        "ms": "540.255000"
+      },
+      {
+        "process": "/system/bin/logd",
+        "ms": "526.461000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.graphics.composer3-service.ranchu",
+        "ms": "513.301000"
+      },
+      {
+        "process": "/system/bin/logcat",
+        "ms": "416.476000"
+      },
+      {
+        "process": "jbd2/dm-46-8",
+        "ms": "377.456000"
+      },
+      {
+        "process": "com.android.settings",
+        "ms": "352.330000"
+      },
+      {
+        "process": "/apex/com.android.os.statsd/bin/statsd",
+        "ms": "322.243000"
+      },
+      {
+        "process": "com.google.android.as",
+        "ms": "304.804000"
+      }
+    ],
+    "caller_tid": 5282,
+    "caller_states": [],
+    "binder": [],
+    "stats": []
+  },
+  {
+    "arm": "HVF2",
+    "artifact": "18027648243",
+    "phase": "create",
+    "window_ms": 3247.0,
+    "bounds": {
+      "start_ts": "674330331000",
+      "end_ts": "760935337000"
+    },
+    "cpu": [
+      {
+        "cpu": "0",
+        "covered_ms": "3247.000000",
+        "idle_ms": "0.000000"
+      },
+      {
+        "cpu": "1",
+        "covered_ms": "3247.000000",
+        "idle_ms": "0.000000"
+      }
+    ],
+    "top": [
+      {
+        "process": "system_server",
+        "ms": "2012.985000"
+      },
+      {
+        "process": "com.google.android.gms.persistent",
+        "ms": "390.917000"
+      },
+      {
+        "process": "kswapd0",
+        "ms": "368.973000"
+      },
+      {
+        "process": "org.androidcontrol.app",
+        "ms": "305.280000"
+      },
+      {
+        "process": "com.google.android.apps.messaging",
+        "ms": "281.225000"
+      },
+      {
+        "process": "com.google.android.apps.wellbeing",
+        "ms": "238.470000"
+      },
+      {
+        "process": "com.google.android.gms.unstable",
+        "ms": "235.963000"
+      },
+      {
+        "process": "com.google.android.bluetooth",
+        "ms": "210.920000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.sensors-service.multihal",
+        "ms": "200.536000"
+      },
+      {
+        "process": "com.android.phone",
+        "ms": "158.653000"
+      },
+      {
+        "process": "com.google.android.apps.messaging:rcs",
+        "ms": "153.459000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.graphics.composer3-service.ranchu",
+        "ms": "151.313000"
+      },
+      {
+        "process": "/system/bin/logd",
+        "ms": "130.039000"
+      },
+      {
+        "process": "/system/bin/logcat",
+        "ms": "114.449000"
+      },
+      {
+        "process": "kworker/u4:3",
+        "ms": "100.206000"
+      }
+    ],
+    "caller_tid": 5282,
+    "caller_states": [
+      {
+        "state": "S",
+        "ms": "2938.556000"
+      },
+      {
+        "state": "R",
+        "ms": "232.993000"
+      },
+      {
+        "state": "R+",
+        "ms": "61.391000"
+      },
+      {
+        "state": "Running",
+        "ms": "14.060000"
+      }
+    ],
+    "binder": [
+      {
+        "name": "binder transaction",
+        "overlap_ms": "314.208000",
+        "n": "11"
+      }
+    ],
+    "stats": []
+  },
+  {
+    "arm": "HVF2",
+    "artifact": "18027648243",
+    "phase": "configure",
+    "window_ms": 640.0,
+    "bounds": {
+      "start_ts": "674330331000",
+      "end_ts": "760935337000"
+    },
+    "cpu": [
+      {
+        "cpu": "0",
+        "covered_ms": "640.000000",
+        "idle_ms": "0.000000"
+      },
+      {
+        "cpu": "1",
+        "covered_ms": "640.000000",
+        "idle_ms": "0.000000"
+      }
+    ],
+    "top": [
+      {
+        "process": "system_server",
+        "ms": "588.723000"
+      },
+      {
+        "process": "com.google.android.apps.wellbeing",
+        "ms": "115.411000"
+      },
+      {
+        "process": "org.androidcontrol.app",
+        "ms": "67.996000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.sensors-service.multihal",
+        "ms": "48.022000"
+      },
+      {
+        "process": "kworker/u4:3",
+        "ms": "41.486000"
+      },
+      {
+        "process": "com.google.android.apps.messaging",
+        "ms": "41.304000"
+      },
+      {
+        "process": "/system/bin/logcat",
+        "ms": "41.053000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.graphics.composer3-service.ranchu",
+        "ms": "29.707000"
+      },
+      {
+        "process": "/system/bin/logd",
+        "ms": "26.932000"
+      },
+      {
+        "process": "kworker/u5:2",
+        "ms": "23.184000"
+      },
+      {
+        "process": "kworker/1:3H",
+        "ms": "18.613000"
+      },
+      {
+        "process": "kworker/1:2",
+        "ms": "15.718000"
+      },
+      {
+        "process": "com.google.android.cellbroadcastreceiver",
+        "ms": "15.469000"
+      },
+      {
+        "process": "ksoftirqd/1",
+        "ms": "15.189000"
+      },
+      {
+        "process": "com.google.android.gms.persistent",
+        "ms": "15.112000"
+      }
+    ],
+    "caller_tid": 5282,
+    "caller_states": [
+      {
+        "state": "S",
+        "ms": "337.032000"
+      },
+      {
+        "state": "R",
+        "ms": "128.489000"
+      },
+      {
+        "state": "R+",
+        "ms": "78.777000"
+      },
+      {
+        "state": "D",
+        "ms": "53.701000"
+      },
+      {
+        "state": "Running",
+        "ms": "42.001000"
+      }
+    ],
+    "binder": [
+      {
+        "name": "binder transaction",
+        "overlap_ms": "100.625000",
+        "n": "5"
+      }
+    ],
+    "stats": []
+  },
+  {
+    "arm": "HVF2",
+    "artifact": "18027648243",
+    "phase": "encode",
+    "window_ms": 6935.0,
+    "bounds": {
+      "start_ts": "674330331000",
+      "end_ts": "760935337000"
+    },
+    "cpu": [
+      {
+        "cpu": "0",
+        "covered_ms": "6935.000000",
+        "idle_ms": "0.000000"
+      },
+      {
+        "cpu": "1",
+        "covered_ms": "6935.000000",
+        "idle_ms": "0.000000"
+      }
+    ],
+    "top": [
+      {
+        "process": "system_server",
+        "ms": "4293.028000"
+      },
+      {
+        "process": "org.androidcontrol.app",
+        "ms": "1616.523000"
+      },
+      {
+        "process": "com.google.android.apps.wellbeing",
+        "ms": "874.246000"
+      },
+      {
+        "process": "com.google.android.apps.messaging",
+        "ms": "788.071000"
+      },
+      {
+        "process": "com.google.android.gms.persistent",
+        "ms": "652.224000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.sensors-service.multihal",
+        "ms": "461.385000"
+      },
+      {
+        "process": "com.android.phone",
+        "ms": "412.857000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.graphics.composer3-service.ranchu",
+        "ms": "333.209000"
+      },
+      {
+        "process": "com.google.android.gms",
+        "ms": "325.445000"
+      },
+      {
+        "process": "/system/bin/logd",
+        "ms": "271.353000"
+      },
+      {
+        "process": "kswapd0",
+        "ms": "260.787000"
+      },
+      {
+        "process": "com.google.android.googlequicksearchbox:search",
+        "ms": "243.583000"
+      },
+      {
+        "process": "/system/bin/surfaceflinger",
+        "ms": "243.033000"
+      },
+      {
+        "process": "jbd2/dm-46-8",
+        "ms": "212.451000"
+      },
+      {
+        "process": "com.google.android.gms.unstable",
+        "ms": "191.487000"
+      }
+    ],
+    "caller_tid": 5282,
+    "caller_states": [
+      {
+        "state": "S",
+        "ms": "2659.706000"
+      },
+      {
+        "state": "R+",
+        "ms": "1981.648000"
+      },
+      {
+        "state": "R",
+        "ms": "1516.194000"
+      },
+      {
+        "state": "Running",
+        "ms": "777.452000"
+      }
+    ],
+    "binder": [],
+    "stats": []
+  },
+  {
+    "arm": "KVM1",
+    "artifact": "18027532644",
+    "phase": "precommand",
+    "window_ms": 10010.0,
+    "bounds": {
+      "start_ts": "284865364117",
+      "end_ts": "297254801254"
+    },
+    "cpu": [
+      {
+        "cpu": "0",
+        "covered_ms": "10010.000000",
+        "idle_ms": "9202.705000"
+      }
+    ],
+    "top": [
+      {
+        "process": "system_server",
+        "ms": "272.963000"
+      },
+      {
+        "process": "kworker/0:2",
+        "ms": "99.116000"
+      },
+      {
+        "process": "com.google.android.gms",
+        "ms": "82.358000"
+      },
+      {
+        "process": "com.google.android.apps.wellbeing",
+        "ms": "74.588000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.sensors-service.multihal",
+        "ms": "63.662000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.graphics.composer3-service.ranchu",
+        "ms": "31.342000"
+      },
+      {
+        "process": "/system/bin/surfaceflinger",
+        "ms": "24.499000"
+      },
+      {
+        "process": "kcompactd0",
+        "ms": "21.202000"
+      },
+      {
+        "process": "com.google.android.googlequicksearchbox:interactor",
+        "ms": "20.515000"
+      },
+      {
+        "process": "com.google.android.as",
+        "ms": "18.153000"
+      },
+      {
+        "process": "/system/bin/traced_probes",
+        "ms": "12.279000"
+      },
+      {
+        "process": "com.google.android.permissioncontroller",
+        "ms": "10.563000"
+      },
+      {
+        "process": "com.google.android.gms.persistent",
+        "ms": "8.300000"
+      },
+      {
+        "process": "kworker/0:5H",
+        "ms": "7.964000"
+      },
+      {
+        "process": "/system/bin/logcat",
+        "ms": "7.842000"
+      }
+    ],
+    "caller_tid": 4437,
+    "caller_states": [],
+    "binder": [],
+    "stats": []
+  },
+  {
+    "arm": "KVM1",
+    "artifact": "18027532644",
+    "phase": "create",
+    "window_ms": 94.0,
+    "bounds": {
+      "start_ts": "284865364117",
+      "end_ts": "297254801254"
+    },
+    "cpu": [
+      {
+        "cpu": "0",
+        "covered_ms": "94.000000",
+        "idle_ms": "0.000000"
+      }
+    ],
+    "top": [
+      {
+        "process": "org.androidcontrol.app",
+        "ms": "33.761000"
+      },
+      {
+        "process": "kworker/0:7H",
+        "ms": "29.290000"
+      },
+      {
+        "process": "kswapd0",
+        "ms": "5.688000"
+      },
+      {
+        "process": "media.swcodec",
+        "ms": "5.518000"
+      },
+      {
+        "process": "/system/bin/logcat",
+        "ms": "4.744000"
+      },
+      {
+        "process": "kworker/u2:2",
+        "ms": "3.058000"
+      },
+      {
+        "process": "kworker/u3:0",
+        "ms": "1.955000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.media.c2@1.0-service-goldfish",
+        "ms": "1.720000"
+      },
+      {
+        "process": "system_server",
+        "ms": "1.566000"
+      },
+      {
+        "process": "com.google.android.inputmethod.latin",
+        "ms": "1.357000"
+      },
+      {
+        "process": "kworker/0:2",
+        "ms": "0.911000"
+      },
+      {
+        "process": "/system/bin/mediaserver",
+        "ms": "0.847000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.sensors-service.multihal",
+        "ms": "0.507000"
+      },
+      {
+        "process": "/system/bin/traced_probes",
+        "ms": "0.455000"
+      },
+      {
+        "process": "/system/system_ext/bin/hwservicemanager",
+        "ms": "0.398000"
+      }
+    ],
+    "caller_tid": 4437,
+    "caller_states": [
+      {
+        "state": "S",
+        "ms": "81.087000"
+      },
+      {
+        "state": "R+",
+        "ms": "5.580000"
+      },
+      {
+        "state": "Running",
+        "ms": "3.220000"
+      },
+      {
+        "state": "D",
+        "ms": "3.193000"
+      },
+      {
+        "state": "R",
+        "ms": "0.920000"
+      }
+    ],
+    "binder": [
+      {
+        "name": "binder transaction",
+        "overlap_ms": "1.959000",
+        "n": "10"
+      }
+    ],
+    "stats": []
+  },
+  {
+    "arm": "KVM1",
+    "artifact": "18027532644",
+    "phase": "configure",
+    "window_ms": 25.0,
+    "bounds": {
+      "start_ts": "284865364117",
+      "end_ts": "297254801254"
+    },
+    "cpu": [
+      {
+        "cpu": "0",
+        "covered_ms": "25.000000",
+        "idle_ms": "0.000000"
+      }
+    ],
+    "top": [
+      {
+        "process": "org.androidcontrol.app",
+        "ms": "12.847000"
+      },
+      {
+        "process": "kworker/0:7H",
+        "ms": "7.565000"
+      },
+      {
+        "process": "/system/bin/logcat",
+        "ms": "1.433000"
+      },
+      {
+        "process": "kworker/u2:2",
+        "ms": "1.416000"
+      },
+      {
+        "process": "kworker/u3:0",
+        "ms": "0.601000"
+      },
+      {
+        "process": "kworker/0:2",
+        "ms": "0.232000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.sensors-service.multihal",
+        "ms": "0.147000"
+      },
+      {
+        "process": "ksoftirqd/0",
+        "ms": "0.137000"
+      },
+      {
+        "process": "system_server",
+        "ms": "0.134000"
+      },
+      {
+        "process": "/system/bin/servicemanager",
+        "ms": "0.119000"
+      },
+      {
+        "process": "media.swcodec",
+        "ms": "0.114000"
+      },
+      {
+        "process": "/system/bin/logd",
+        "ms": "0.086000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.graphics.composer3-service.ranchu",
+        "ms": "0.070000"
+      },
+      {
+        "process": "rcu_preempt",
+        "ms": "0.048000"
+      },
+      {
+        "process": "/system/bin/surfaceflinger",
+        "ms": "0.038000"
+      }
+    ],
+    "caller_tid": 4437,
+    "caller_states": [
+      {
+        "state": "D",
+        "ms": "13.088000"
+      },
+      {
+        "state": "R+",
+        "ms": "4.492000"
+      },
+      {
+        "state": "Running",
+        "ms": "4.359000"
+      },
+      {
+        "state": "R",
+        "ms": "2.398000"
+      },
+      {
+        "state": "S",
+        "ms": "0.663000"
+      }
+    ],
+    "binder": [
+      {
+        "name": "binder transaction",
+        "overlap_ms": "0.275000",
+        "n": "5"
+      }
+    ],
+    "stats": []
+  },
+  {
+    "arm": "KVM1",
+    "artifact": "18027532644",
+    "phase": "encode",
+    "window_ms": 141.0,
+    "bounds": {
+      "start_ts": "284865364117",
+      "end_ts": "297254801254"
+    },
+    "cpu": [
+      {
+        "cpu": "0",
+        "covered_ms": "141.000000",
+        "idle_ms": "0.000000"
+      }
+    ],
+    "top": [
+      {
+        "process": "org.androidcontrol.app",
+        "ms": "102.142000"
+      },
+      {
+        "process": "/system/bin/logcat",
+        "ms": "15.615000"
+      },
+      {
+        "process": "media.swcodec",
+        "ms": "8.589000"
+      },
+      {
+        "process": "kswapd0",
+        "ms": "7.412000"
+      },
+      {
+        "process": "system_server",
+        "ms": "1.995000"
+      },
+      {
+        "process": "kworker/0:2",
+        "ms": "1.192000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.sensors-service.multihal",
+        "ms": "0.767000"
+      },
+      {
+        "process": "kworker/0:7H",
+        "ms": "0.519000"
+      },
+      {
+        "process": "/system/bin/traced_probes",
+        "ms": "0.420000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.graphics.composer3-service.ranchu",
+        "ms": "0.348000"
+      },
+      {
+        "process": "/system/bin/surfaceflinger",
+        "ms": "0.343000"
+      },
+      {
+        "process": "/system/bin/logd",
+        "ms": "0.266000"
+      },
+      {
+        "process": "/system/bin/lmkd",
+        "ms": "0.251000"
+      },
+      {
+        "process": "ksoftirqd/0",
+        "ms": "0.238000"
+      },
+      {
+        "process": "kworker/u2:2",
+        "ms": "0.197000"
+      }
+    ],
+    "caller_tid": 4437,
+    "caller_states": [
+      {
+        "state": "Running",
+        "ms": "78.269000"
+      },
+      {
+        "state": "S",
+        "ms": "26.328000"
+      },
+      {
+        "state": "R",
+        "ms": "22.071000"
+      },
+      {
+        "state": "R+",
+        "ms": "14.332000"
+      }
+    ],
+    "binder": [],
+    "stats": []
+  },
+  {
+    "arm": "KVM2",
+    "artifact": "18028282050",
+    "phase": "precommand",
+    "window_ms": 10010.0,
+    "bounds": {
+      "start_ts": "276375437227",
+      "end_ts": "288313970290"
+    },
+    "cpu": [
+      {
+        "cpu": "0",
+        "covered_ms": "10010.000000",
+        "idle_ms": "9700.608000"
+      },
+      {
+        "cpu": "1",
+        "covered_ms": "10010.000000",
+        "idle_ms": "9675.004000"
+      }
+    ],
+    "top": [
+      {
+        "process": "system_server",
+        "ms": "306.252000"
+      },
+      {
+        "process": "com.google.android.apps.wellbeing",
+        "ms": "88.292000"
+      },
+      {
+        "process": "com.google.android.gms",
+        "ms": "44.600000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.graphics.composer3-service.ranchu",
+        "ms": "19.051000"
+      },
+      {
+        "process": "kworker/1:0",
+        "ms": "18.913000"
+      },
+      {
+        "process": "kworker/1:3H",
+        "ms": "18.643000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.sensors-service.multihal",
+        "ms": "15.018000"
+      },
+      {
+        "process": "/system/bin/surfaceflinger",
+        "ms": "12.463000"
+      },
+      {
+        "process": "kcompactd0",
+        "ms": "11.583000"
+      },
+      {
+        "process": "kswapd0",
+        "ms": "10.895000"
+      },
+      {
+        "process": "/system/bin/traced_probes",
+        "ms": "9.200000"
+      },
+      {
+        "process": "kworker/0:0H",
+        "ms": "7.567000"
+      },
+      {
+        "process": "kworker/u4:1",
+        "ms": "5.867000"
+      },
+      {
+        "process": "kworker/0:1",
+        "ms": "5.769000"
+      },
+      {
+        "process": "com.google.android.gms.persistent",
+        "ms": "5.423000"
+      }
+    ],
+    "caller_tid": 4533,
+    "caller_states": [],
+    "binder": [],
+    "stats": []
+  },
+  {
+    "arm": "KVM2",
+    "artifact": "18028282050",
+    "phase": "create",
+    "window_ms": 74.0,
+    "bounds": {
+      "start_ts": "276375437227",
+      "end_ts": "288313970290"
+    },
+    "cpu": [
+      {
+        "cpu": "0",
+        "covered_ms": "74.000000",
+        "idle_ms": "15.861000"
+      },
+      {
+        "cpu": "1",
+        "covered_ms": "74.000000",
+        "idle_ms": "38.026000"
+      }
+    ],
+    "top": [
+      {
+        "process": "org.androidcontrol.app",
+        "ms": "26.779000"
+      },
+      {
+        "process": "kworker/0:0H",
+        "ms": "26.315000"
+      },
+      {
+        "process": "kworker/1:2H",
+        "ms": "12.665000"
+      },
+      {
+        "process": "media.swcodec",
+        "ms": "6.648000"
+      },
+      {
+        "process": "kworker/u4:1",
+        "ms": "3.448000"
+      },
+      {
+        "process": "/system/bin/logcat",
+        "ms": "3.255000"
+      },
+      {
+        "process": "system_server",
+        "ms": "2.803000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.media.c2@1.0-service-goldfish",
+        "ms": "2.692000"
+      },
+      {
+        "process": "kswapd0",
+        "ms": "2.249000"
+      },
+      {
+        "process": "kworker/u5:2",
+        "ms": "2.119000"
+      },
+      {
+        "process": "/system/bin/mediaserver",
+        "ms": "1.104000"
+      },
+      {
+        "process": "/system/system_ext/bin/hwservicemanager",
+        "ms": "1.051000"
+      },
+      {
+        "process": "/system/bin/logd",
+        "ms": "0.729000"
+      },
+      {
+        "process": "com.android.systemui",
+        "ms": "0.512000"
+      },
+      {
+        "process": "/system/bin/traced_probes",
+        "ms": "0.351000"
+      }
+    ],
+    "caller_tid": 4533,
+    "caller_states": [
+      {
+        "state": "S",
+        "ms": "60.370000"
+      },
+      {
+        "state": "D",
+        "ms": "6.385000"
+      },
+      {
+        "state": "Running",
+        "ms": "3.775000"
+      },
+      {
+        "state": "R+",
+        "ms": "2.972000"
+      },
+      {
+        "state": "R",
+        "ms": "0.497000"
+      }
+    ],
+    "binder": [
+      {
+        "name": "binder transaction",
+        "overlap_ms": "2.979000",
+        "n": "11"
+      }
+    ],
+    "stats": []
+  },
+  {
+    "arm": "KVM2",
+    "artifact": "18028282050",
+    "phase": "configure",
+    "window_ms": 18.0,
+    "bounds": {
+      "start_ts": "276375437227",
+      "end_ts": "288313970290"
+    },
+    "cpu": [
+      {
+        "cpu": "0",
+        "covered_ms": "18.000000",
+        "idle_ms": "14.765000"
+      },
+      {
+        "cpu": "1",
+        "covered_ms": "18.000000",
+        "idle_ms": "1.540000"
+      }
+    ],
+    "top": [
+      {
+        "process": "kworker/1:2H",
+        "ms": "8.901000"
+      },
+      {
+        "process": "org.androidcontrol.app",
+        "ms": "7.142000"
+      },
+      {
+        "process": "kworker/u4:1",
+        "ms": "1.472000"
+      },
+      {
+        "process": "kworker/u5:2",
+        "ms": "0.708000"
+      },
+      {
+        "process": "system_server",
+        "ms": "0.280000"
+      },
+      {
+        "process": "/system/bin/logcat",
+        "ms": "0.236000"
+      },
+      {
+        "process": "media.swcodec",
+        "ms": "0.221000"
+      },
+      {
+        "process": "/system/bin/logd",
+        "ms": "0.153000"
+      },
+      {
+        "process": "/system/bin/servicemanager",
+        "ms": "0.134000"
+      },
+      {
+        "process": "ksoftirqd/1",
+        "ms": "0.132000"
+      },
+      {
+        "process": "ksoftirqd/0",
+        "ms": "0.089000"
+      },
+      {
+        "process": "kworker/u5:0",
+        "ms": "0.064000"
+      },
+      {
+        "process": "kworker/1:0",
+        "ms": "0.051000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.graphics.composer3-service.ranchu",
+        "ms": "0.050000"
+      },
+      {
+        "process": "/system/bin/surfaceflinger",
+        "ms": "0.032000"
+      }
+    ],
+    "caller_tid": 4533,
+    "caller_states": [
+      {
+        "state": "D",
+        "ms": "8.289000"
+      },
+      {
+        "state": "Running",
+        "ms": "4.245000"
+      },
+      {
+        "state": "R",
+        "ms": "2.486000"
+      },
+      {
+        "state": "R+",
+        "ms": "1.733000"
+      },
+      {
+        "state": "S",
+        "ms": "1.248000"
+      }
+    ],
+    "binder": [
+      {
+        "name": "binder transaction",
+        "overlap_ms": "0.629000",
+        "n": "5"
+      }
+    ],
+    "stats": []
+  },
+  {
+    "arm": "KVM2",
+    "artifact": "18028282050",
+    "phase": "encode",
+    "window_ms": 106.0,
+    "bounds": {
+      "start_ts": "276375437227",
+      "end_ts": "288313970290"
+    },
+    "cpu": [
+      {
+        "cpu": "0",
+        "covered_ms": "106.000000",
+        "idle_ms": "22.087000"
+      },
+      {
+        "cpu": "1",
+        "covered_ms": "106.000000",
+        "idle_ms": "48.006000"
+      }
+    ],
+    "top": [
+      {
+        "process": "org.androidcontrol.app",
+        "ms": "126.492000"
+      },
+      {
+        "process": "media.swcodec",
+        "ms": "9.967000"
+      },
+      {
+        "process": "kswapd0",
+        "ms": "1.851000"
+      },
+      {
+        "process": "/system/bin/traced_probes",
+        "ms": "1.045000"
+      },
+      {
+        "process": "kworker/1:2H",
+        "ms": "0.492000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.graphics.composer3-service.ranchu",
+        "ms": "0.345000"
+      },
+      {
+        "process": "/system/bin/surfaceflinger",
+        "ms": "0.217000"
+      },
+      {
+        "process": "/system/bin/logcat",
+        "ms": "0.203000"
+      },
+      {
+        "process": "system_server",
+        "ms": "0.184000"
+      },
+      {
+        "process": "kworker/1:0",
+        "ms": "0.145000"
+      },
+      {
+        "process": "/system/bin/traced",
+        "ms": "0.144000"
+      },
+      {
+        "process": "kworker/u4:1",
+        "ms": "0.143000"
+      },
+      {
+        "process": "/system/bin/mediaserver",
+        "ms": "0.131000"
+      },
+      {
+        "process": "/vendor/bin/hw/android.hardware.sensors-service.multihal",
+        "ms": "0.118000"
+      },
+      {
+        "process": "rcu_preempt",
+        "ms": "0.090000"
+      }
+    ],
+    "caller_tid": 4533,
+    "caller_states": [
+      {
+        "state": "Running",
+        "ms": "62.980000"
+      },
+      {
+        "state": "S",
+        "ms": "31.437000"
+      },
+      {
+        "state": "R+",
+        "ms": "9.074000"
+      },
+      {
+        "state": "R",
+        "ms": "2.509000"
+      }
+    ],
+    "binder": [],
+    "stats": []
+  }
+]
