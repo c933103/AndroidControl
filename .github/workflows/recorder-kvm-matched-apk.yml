@@ -1,0 +1,1643 @@
+name: Recorder API35 matched HVF APKs on KVM
+'on':
+  push:
+    branches:
+    - diagnostic/recorder32-kvm-matched-20261228
+    paths:
+    - .github/workflows/recorder-kvm-matched-apk.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  paired:
+    if: github.repository == 'c933103/AndroidControl' && github.event_name == 'push' && github.ref == 'refs/heads/diagnostic/recorder32-kvm-matched-20261228'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+    - name: Require disposable hosted runner
+      if: runner.environment != 'github-hosted'
+      run: exit 2
+    - uses: actions/checkout@v4
+      with:
+        ref: 6f5d142ecfe6601a9f8f587c696be4cef63143f7
+        submodules: recursive
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Pin original integration, test and command
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$(git rev-parse HEAD)" = 6f5d142ecfe6601a9f8f587c696be4cef63143f7
+        test "$(git rev-parse 'HEAD^{tree}')" = 137ebe8cb132b517a16fb2cc66001ee88a41e453
+        test "$(git hash-object tests/run-recorder-media-checks.sh)" = 8888841513400959c98a63a84ccb01b49ee7058b
+        test "$(git hash-object manager/src/androidTest/java/org/androidcontrol/app/regression/RecorderMediaChecks.kt)" = 3cf4e08f205cae09733bc597baf1dd7fb3e76f40
+        test "$(git hash-object manager/build.gradle)" = 4a80038676bc2bb5d131c322b3bb9e8e2ed7b54e
+        git diff --exit-code
+    - name: Apply bounded test-only encoder scheduler instrumentation
+      shell: bash
+      run: |
+        set -euo pipefail
+        testfile=manager/src/androidTest/java/org/androidcontrol/app/regression/RecorderMediaChecks.kt
+        cat > "$RUNNER_TEMP/encoder-scheduler.patch" <<'PATCH'
+        --- a/manager/src/androidTest/java/org/androidcontrol/app/regression/RecorderMediaChecks.kt
+        +++ b/manager/src/androidTest/java/org/androidcontrol/app/regression/RecorderMediaChecks.kt
+        @@ -88,7 +88,7 @@
+                 evidenceFile = File(directory, "report.json")
+                 checkpoint("run-start")
+                 val cases = JSONArray()
+        -        report.put("cases", cases)
+        +        report.put("cases", cases).put("encoderObservations", JSONArray())
+                 try {
+                     for (codec in listOf(ScrcpyAudioCodec.AAC, ScrcpyAudioCodec.OPUS)) {
+                         val encoded = encode(codec)
+        @@ -164,6 +164,30 @@
+                 val packets = mutableListOf<Packet>()
+                 val progress = RecorderEncodeProgress()
+                 var primaryFailure: Throwable? = null
+        +        val callerTid = android.os.Process.myTid()
+        +        var callerStart: LongArray? = null
+        +        var loopStartNs = -1L
+        +        var capturedScheduler = false
+        +        // Only two bounded reads of this synthetic caller thread. Do not
+        +        // sample every buffer operation or alter the media watchdog.
+        +        fun captureScheduler() {
+        +            if (capturedScheduler) return
+        +            capturedScheduler = true
+        +            if (loopStartNs < 0) return
+        +            runCatching {
+        +                val callerEnd = callerSchedstat(callerTid)
+        +                val endNs = SystemClock.elapsedRealtimeNanos()
+        +                progress.scheduler(callerStart, callerEnd, callerTid, endNs - loopStartNs)
+        +            }
+        +        }
+        +        fun retainEncoderResult(outcome: String) {
+        +            captureScheduler()
+        +            progress.snapshot { snapshot ->
+        +                val entry = JSONObject(snapshot).put("codec", identity).put("outcome", outcome)
+        +                evidence.getJSONArray("encoderObservations").put(entry)
+        +                if (outcome == "failure") evidence.put("encoderFailure", entry)
+        +            }
+        +        }
+                 try {
+                     val format = MediaFormat.createAudioFormat(codec.mimeType, RATE, CHANNELS).apply {
+                         setInteger(MediaFormat.KEY_BIT_RATE, codec.defaultBitRate)
+        @@ -178,6 +202,8 @@
+                     var supplied = 0
+                     var inputEnded = false
+                     var outputEnded = false
+        +            loopStartNs = SystemClock.elapsedRealtimeNanos()
+        +            callerStart = callerSchedstat(callerTid)
+                     val deadline = SystemClock.elapsedRealtime() + TIMEOUT_MS
+                     val info = MediaCodec.BufferInfo()
+                     while (!outputEnded) {
+        @@ -240,19 +266,19 @@
+                             }
+                         }
+                     }
+        +            captureScheduler()
+                     check(packets.firstOrNull()?.config == true) { "Encoder did not emit initial CSD: $name" }
+                     check(packets.filter { !it.config }.all { it.pts >= 0 })
+                     val packetDigest = MessageDigest.getInstance("SHA-256")
+                     packets.forEach { packetDigest.update(it.bytes) }
+                     val payloadHash = packetDigest.digest().joinToString("") { "%02x".format(it) }
+        +            retainEncoderResult("success")
+                     checkpoint("encoder-output", "$identity packets=${packets.size} payloadSha256=$payloadHash")
+                     return Encoded(name, packets)
+                 } catch (failure: Throwable) {
+                     primaryFailure = failure
+        -            progress.onFailure { snapshot ->
+        -                evidence.put("encoderFailure", JSONObject(snapshot).put("codec", identity))
+        -                checkpoint("encoder-failure-progress", identity)
+        -            }
+        +            retainEncoderResult("failure")
+        +            runCatching { checkpoint("encoder-failure-progress", identity) }
+                     throw failure
+                 } finally {
+                     finishRecorderEncoder(primaryFailure) {
+        @@ -735,9 +761,20 @@
+                 }
+                 if (eos) outputEos = true
+             }
+        -    fun onFailure(publish: (Map<String, Any>) -> Unit) {
+        +    private var callerScheduler: Map<String, Any> = mapOf("status" to "not-started")
+        +    fun scheduler(start: LongArray?, end: LongArray?, tid: Int, windowWallNs: Long) {
+        +        callerScheduler = if (start == null || end == null || start.size != 3 || end.size != 3 ||
+        +            windowWallNs < 0 || start.indices.any { start[it] < 0 || end[it] < start[it] }) {
+        +            mapOf("status" to "unavailable", "callerTid" to tid)
+        +        } else mapOf("status" to "observed", "callerTid" to tid,
+        +            "cpuNs" to end[0] - start[0], "runqueueWaitNs" to end[1] - start[1],
+        +            "timeslices" to end[2] - start[2], "windowWallNs" to windowWallNs)
+        +    }
+        +    fun onFailure(publish: (Map<String, Any>) -> Unit) = snapshot(publish)
+        +    fun snapshot(publish: (Map<String, Any>) -> Unit) {
+                 runCatching {
+                     publish(mapOf(
+        +                "callerScheduler" to callerScheduler,
+                         "queuedInputs" to queuedInputs, "queuedFrames" to queuedFrames, "inputEos" to inputEos,
+                         "outputBuffers" to outputBuffers, "configPackets" to configPackets, "mediaPackets" to mediaPackets,
+                         "encodedBytes" to encodedBytes, "outputEos" to outputEos,
+        PATCH
+        git apply --check "$RUNNER_TEMP/encoder-scheduler.patch"
+        git apply "$RUNNER_TEMP/encoder-scheduler.patch"
+        test "$(git hash-object "$testfile")" = 157a6589751a1689c1ad67bdb63f5a7cc5d0d2f4
+        test "$(git diff --name-only)" = "$testfile"
+        mkdir -p pair
+        printf '%s\n' 'diagnostic-only; original watchdog and 11 checks unchanged' 'base test blob 3cf4e08f205cae09733bc597baf1dd7fb3e76f40' 'diagnostic test blob 157a6589751a1689c1ad67bdb63f5a7cc5d0d2f4 ' > pair/diagnostic-source.txt
+        test "$(git hash-object tests/run-recorder-media-checks.sh)" = 8888841513400959c98a63a84ccb01b49ee7058b
+        test "$(git hash-object manager/build.gradle)" = 4a80038676bc2bb5d131c322b3bb9e8e2ed7b54e
+    - name: Bind ANR evidence to its original dump snapshot
+      shell: bash
+      run: |
+        set -euo pipefail
+        directory=manager/src/androidTest/java/org/androidcontrol/app/regression
+        test "$(git hash-object "$directory/RecorderAnrThreads.kt")" = 13de378f282616b7b272272087a01a8496f0b535
+        test "$(git hash-object "$directory/RecorderAnrTrace.kt")" = 3186ec9b55b6f0abba4d360f846d2e1b8e1995d6
+        cat > "$RUNNER_TEMP/anr-snapshot.patch" <<'ANR_PATCH'
+        --- a/manager/src/androidTest/java/org/androidcontrol/app/regression/RecorderAnrThreads.kt
+        +++ b/manager/src/androidTest/java/org/androidcontrol/app/regression/RecorderAnrThreads.kt
+        @@ -37,4 +37,52 @@
+                 }
+                 return result
+             }
+        +
+        +    /** Timestamp belongs to a dump, not the later process-death record.
+        +     * Accept only a bounded ISO-shaped time field; never retain other headers.
+        +     */
+        +    data class Snapshot(val capturedAt: String?, val complete: Boolean, val threads: List<String>)
+        +    data class Selection(val snapshots: List<Snapshot>, val overflow: Boolean)
+        +    private val header = Regex("""----- pid ([1-9][0-9]{0,9}) at (.{1,80}) -----""")
+        +    private val captureTime = Regex("""[0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,9})?(?: ?(?:[+-][0-9]{2}:?[0-9]{2}|Z))?""")
+        +    private const val MAX_SNAPSHOTS = 4
+        +    fun selectSnapshots(trace: String, pid: Int): Selection {
+        +        require(pid > 0 && trace.toByteArray(Charsets.UTF_8).size <= MAX_BYTES)
+        +        val snapshots = mutableListOf<Snapshot>()
+        +        var overflow = false
+        +        var block: MutableList<String>? = null
+        +        var capturedAt: String? = null
+        +        var packageSeen = false
+        +        var conflictingPackage = false
+        +        fun closeBlock(complete: Boolean) {
+        +            val previous = block
+        +            if (previous != null && packageSeen && !conflictingPackage) {
+        +                if (snapshots.size < MAX_SNAPSHOTS) {
+        +                    // select() keeps its original exact process/thread allowlist.
+        +                    snapshots.add(Snapshot(capturedAt, complete, select(previous.joinToString("\n"), pid)))
+        +                } else overflow = true
+        +            }
+        +            block = null; capturedAt = null; packageSeen = false; conflictingPackage = false
+        +        }
+        +        for (line in trace.lineSequence()) {
+        +            if (line.startsWith("----- pid ")) {
+        +                closeBlock(false)
+        +                val parsed = header.matchEntire(line)
+        +                if (parsed != null && parsed.groupValues[1].toIntOrNull() == pid) {
+        +                    capturedAt = parsed.groupValues[2].takeIf { captureTime.matches(it) }
+        +                    block = mutableListOf(line)
+        +                }
+        +            } else if (line.startsWith("----- end ")) {
+        +                closeBlock(line == "----- end $pid -----")
+        +            } else if (block != null) {
+        +                if (line.startsWith("Cmd line: ")) {
+        +                    if (line == "Cmd line: $PACKAGE" && !packageSeen) packageSeen = true
+        +                    else conflictingPackage = true
+        +                }
+        +                block?.add(line)
+        +            }
+        +        }
+        +        closeBlock(false)
+        +        return Selection(snapshots, overflow)
+        +    }
+         }
+        --- a/manager/src/androidTest/java/org/androidcontrol/app/regression/RecorderAnrTrace.kt
+        +++ b/manager/src/androidTest/java/org/androidcontrol/app/regression/RecorderAnrTrace.kt
+        @@ -42,9 +42,23 @@
+                             }
+                             bytes.toString("UTF-8")
+                         }
+        -                val threads = trace?.let { RecorderAnrThreads.select(it, pid) }.orEmpty()
+        -                report.put("result", if (threads.isEmpty()) "target-threads-unavailable" else "matched")
+        -                    .put("threads", JSONArray(threads))
+        +                val selection = trace?.let { RecorderAnrThreads.selectSnapshots(it, pid) }
+        +                val snapshots = selection?.snapshots.orEmpty()
+        +                val single = snapshots.singleOrNull()?.takeUnless { selection?.overflow == true }
+        +                val threads = single?.threads.orEmpty()
+        +                val result = when {
+        +                    selection?.overflow == true || snapshots.size > 1 -> "multiple-target-snapshots"
+        +                    threads.isEmpty() -> "target-threads-unavailable"
+        +                    else -> "matched"
+        +                }
+        +                report.put("result", result).put("threads", JSONArray(threads))
+        +                    .put("snapshotOverflow", selection?.overflow == true)
+        +                    .put("snapshots", JSONArray().apply {
+        +                        for (snapshot in snapshots) put(JSONObject()
+        +                            .put("capturedAt", snapshot.capturedAt ?: JSONObject.NULL)
+        +                            .put("complete", snapshot.complete)
+        +                            .put("threads", JSONArray(snapshot.threads)))
+        +                    })
+                     }
+                 } catch (_: Exception) {
+                     report.put("result", "diagnostic-unavailable")
+        ANR_PATCH
+        test "$(shasum -a 256 "$RUNNER_TEMP/anr-snapshot.patch" | cut -d' ' -f1)" = 80d73b35b2233c93d32d1eb7180350e84a0c4d1444915dd3c82d7ce8175ac851
+        git apply --check "$RUNNER_TEMP/anr-snapshot.patch"
+        git apply "$RUNNER_TEMP/anr-snapshot.patch"
+        test "$(git hash-object "$directory/RecorderAnrThreads.kt")" = 239b5a273731e8ad17e028dca8d3f444d68008e1
+        test "$(git hash-object "$directory/RecorderAnrTrace.kt")" = 9dc536feac0a1b82d39b509597881bb3549e7d99
+        test "$(git diff --name-only)" = "$(printf '%s\n' "$directory/RecorderAnrThreads.kt" "$directory/RecorderAnrTrace.kt" "$directory/RecorderMediaChecks.kt" | LC_ALL=C sort)"
+        printf '%s\n' 'ANR dump snapshot metadata only; exit time is not capture time' 'overlay SHA256 80d73b35b2233c93d32d1eb7180350e84a0c4d1444915dd3c82d7ce8175ac851' 'selector blob 239b5a273731e8ad17e028dca8d3f444d68008e1' 'reporter blob 9dc536feac0a1b82d39b509597881bb3549e7d99' >> pair/diagnostic-source.txt
+    - name: Apply verified bounded diagnostic receipts and optional original trace hook
+      shell: bash
+      run: |
+        set -euo pipefail
+        directory=manager/src/androidTest/java/org/androidcontrol/app/regression
+        test "$(git hash-object "$directory/RecorderAnrTrace.kt")" = 9dc536feac0a1b82d39b509597881bb3549e7d99
+        test "$(git hash-object "$directory/RecorderAnrThreads.kt")" = 239b5a273731e8ad17e028dca8d3f444d68008e1
+        test "$(git hash-object tests/collect-recorder-anr.py)" = 38a4f03e88f1b23464da82425dc0ba53ccf22368
+        cat > "$directory/RecorderAnrTrace.kt" <<'BOUND_TRACE'
+        // SPDX-FileCopyrightText: 2026 AndroidControl contributors
+        // SPDX-License-Identifier: Apache-2.0
+        package org.androidcontrol.app.regression
+
+        import android.app.ActivityManager
+        import android.app.ApplicationExitInfo
+        import android.content.Context
+        import android.os.Bundle
+        import org.json.JSONObject
+        import java.io.ByteArrayOutputStream
+        import java.io.File
+
+        /** Reads only this application's exact failed ANR record; does not execute media checks. */
+        object RecorderAnrTrace {
+            fun collect(context: Context, arguments: Bundle) {
+                val report = JSONObject().put("package", RecorderAnrThreads.PACKAGE)
+                var boundedOutput: String? = null
+                try {
+                    check(context.packageName == RecorderAnrThreads.PACKAGE)
+                    val pid = arguments.getString("anr_pid")!!.toInt()
+                    val timestamp = arguments.getString("anr_timestamp")!!.toLong()
+                    val started = arguments.getString("anr_started")!!.toLong()
+                    val observed = arguments.getString("anr_observed")!!.toLong()
+                    check(pid > 0 && started > 0 && observed - started in 0..300_000 && timestamp in started..observed)
+                    report.put("pid", pid).put("timestampMs", timestamp).put("startedMs", started).put("observedThroughMs", observed)
+                    val manager = context.getSystemService(ActivityManager::class.java)
+                    val exit = manager.getHistoricalProcessExitReasons(RecorderAnrThreads.PACKAGE, pid, 8)
+                        .firstOrNull { it.pid == pid && it.processName == RecorderAnrThreads.PACKAGE &&
+                            it.reason == ApplicationExitInfo.REASON_ANR && it.timestamp == timestamp }
+                    if (exit == null) {
+                        report.put("result", "matching-anr-unavailable")
+                    } else {
+                        report.put("reason", exit.reason).put("status", exit.status)
+                        val trace = exit.traceInputStream?.use { input ->
+                            val bytes = ByteArrayOutputStream()
+                            val buffer = ByteArray(8192)
+                            while (true) {
+                                val count = input.read(buffer, 0, minOf(buffer.size, RecorderAnrThreads.MAX_BYTES + 1 - bytes.size()))
+                                if (count < 0) break
+                                bytes.write(buffer, 0, count)
+                                check(bytes.size() <= RecorderAnrThreads.MAX_BYTES) { "Trace exceeds bound" }
+                            }
+                            bytes.toString("UTF-8")
+                        }
+                        val selection = trace?.let { RecorderAnrThreads.selectSnapshots(it, pid) }
+                        boundedOutput = RecorderAnrReport.render(report, selection)
+                    }
+                } catch (_: Exception) {
+                    report.put("result", "diagnostic-unavailable")
+                }
+                val directory = File(context.cacheDir, "recorder-media").apply { mkdirs() }
+                File(directory, "anr-threads.json").writeText(boundedOutput ?: report.toString(2))
+            }
+        }
+        BOUND_TRACE
+        cat > "$directory/RecorderAnrReport.kt" <<'BOUND_REPORT'
+        // SPDX-FileCopyrightText: 2026 AndroidControl contributors
+        // SPDX-License-Identifier: Apache-2.0
+        package org.androidcontrol.app.regression
+
+        import org.json.JSONArray
+        import org.json.JSONObject
+
+        /** Preserve dump identity and chronology even when retained lines exceed the host's JSON limit. */
+        object RecorderAnrReport {
+            const val MAX_REPORT_BYTES = 65536 // collect-recorder-anr.py's unchanged wire limit
+
+            fun render(base: JSONObject, selection: RecorderAnrThreads.Selection?): String {
+                val snapshots = selection?.snapshots.orEmpty()
+                require(snapshots.size <= 4)
+                val overflow = selection?.overflow == true
+                // The selector emits an exact allowlisted thread header followed by
+                // its lines. Split by thread so long main stacks cannot consume the
+                // instrumentation thread's entire share of a bounded diagnostic.
+                val groups = snapshots.map { snapshot ->
+                    val threads = mutableListOf<MutableList<String>>()
+                    for (line in snapshot.threads) {
+                        if (line.startsWith('"')) threads.add(mutableListOf())
+                        check(threads.isNotEmpty()) { "Unframed ANR thread" }
+                        threads.last().add(line)
+                    }
+                    threads
+                }
+                val single = snapshots.singleOrNull()?.takeUnless { overflow }
+                val result = when {
+                    overflow || snapshots.size > 1 -> "multiple-target-snapshots"
+                    single?.threads.isNullOrEmpty() -> "target-threads-unavailable"
+                    else -> "matched"
+                }
+                // Use the platform JSON serializer and actual UTF-8 body length. A shared
+                // line limit allocates each retained thread in each snapshot its own prefix; the older
+                // legacy threads field remains identical to the single snapshot's prefix.
+                fun withLimit(limit: Int): String {
+                    val out = JSONObject(base.toString())
+                    val kept = groups.map { snapshot -> snapshot.flatMap { thread -> thread.take(limit) } }
+                    val omitted = snapshots.indices.sumOf { snapshots[it].threads.size - kept[it].size }
+                    out.put("result", result)
+                        .put("threads", JSONArray(if (single != null) kept.single() else emptyList<String>()))
+                        .put("snapshotOverflow", overflow)
+                        .put("threadLinesOmitted", omitted)
+                        .put("snapshots", JSONArray().apply {
+                            for ((i, snapshot) in snapshots.withIndex()) put(JSONObject()
+                                .put("capturedAt", snapshot.capturedAt ?: JSONObject.NULL)
+                                .put("complete", snapshot.complete)
+                                .put("threadLinesOmitted", snapshot.threads.size - kept[i].size)
+                                .put("threads", JSONArray(kept[i])))
+                        })
+                    return out.toString(2)
+                }
+                fun fits(text: String) = text.toByteArray(Charsets.UTF_8).size <= MAX_REPORT_BYTES
+                val max = groups.flatten().maxOfOrNull { it.size } ?: 0
+                val full = withLimit(max)
+                if (fits(full)) return full
+                // Bound CPU work as well as output: at most log2(max) trials, not a
+                // repeated full serialization per line. Metadata is never discarded.
+                var low = 0
+                var high = max
+                var best = withLimit(0)
+                check(fits(best)) { "ANR metadata exceeds report budget" }
+                while (low + 1 < high) {
+                    val middle = low + (high - low) / 2
+                    val text = withLimit(middle)
+                    if (fits(text)) { low = middle; best = text } else high = middle
+                }
+                return best
+            }
+        }
+        BOUND_REPORT
+        cat > "tests/collect-recorder-anr.py" <<'WIRE_REPORT'
+        #!/usr/bin/env python3
+        # SPDX-FileCopyrightText: 2026 AndroidControl contributors
+        # SPDX-License-Identifier: Apache-2.0
+        """Collect one exact target ANR through its own public API, never a global trace."""
+        import json
+        from pathlib import Path
+        import subprocess
+        import sys
+
+        PACKAGE = 'org.androidcontrol.app'
+        ROOT = Path('recorder-media-results')
+
+
+        def select_request(evidence):
+            if evidence.get('package') != PACKAGE or evidence.get('result') != 'matched':
+                return None
+            pid, start, end = (evidence.get(k) for k in ('pid', 'startedMs', 'observedThroughMs'))
+            if not all(type(v) is int for v in (pid, start, end)) or pid <= 0 or start <= 0 or not 0 <= end - start <= 300000:
+                return None
+            for record in evidence.get('records', [])[:4]:
+                timestamp = record.get('timestampMs')
+                if (record.get('package') == PACKAGE and record.get('pid') == pid and record.get('reason') == 6
+                        and type(timestamp) is int and start <= timestamp <= end):
+                    return dict(pid=pid, started=start, observed=end, timestamp=timestamp)
+            return None
+
+
+        def main():
+            receipt = dict(result='not-applicable')
+            try:
+                runner = sys.argv[1] if len(sys.argv) == 2 else 'RecorderMediaInstrumentation'
+                if runner not in ('RecorderMediaInstrumentation', 'RecorderControlInstrumentation'):
+                    raise ValueError('Unsupported runner')
+                request = select_request(json.loads((ROOT / 'app-exit-info.json').read_text()))
+                if request is not None:
+                    args = ['adb', 'shell', 'am', 'instrument', '-w']
+                    for key, value in request.items():
+                        args += ['-e', 'anr_' + key, str(value)]
+                    args += [PACKAGE + '.test/org.androidcontrol.app.regression.' + runner]
+                    run = subprocess.run(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+                    receipt = dict(result='attempted', diagnosticExitCode=run.returncode, **request)
+                    result = subprocess.run(['adb', 'exec-out', 'run-as', PACKAGE, 'cat', 'cache/recorder-media/anr-threads.json'],
+                                            capture_output=True, timeout=10, check=True)
+                    if len(result.stdout) > 65536:
+                        raise ValueError('Bound exceeded')
+                    report = json.loads(result.stdout.decode('utf-8'))
+                    if not (report.get('package') == PACKAGE and report.get('pid') == request['pid']
+                            and report.get('timestampMs') == request['timestamp']):
+                        raise ValueError('Unbound report')
+                    # Retain the already validated wire bytes; JSON reserialization can
+                    # expand non-ASCII stack lines beyond the collector's wire ceiling.
+                    (ROOT / 'anr-threads.json').write_bytes(result.stdout)
+            except (ValueError, OSError, subprocess.SubprocessError):
+                receipt['result'] = 'diagnostic-unavailable'
+            (ROOT / 'anr-diagnostic.json').write_text(json.dumps(receipt, sort_keys=True) + '\n')
+
+
+        if __name__ == '__main__':
+            main()
+        WIRE_REPORT
+        cat > "tests/recorder-premarker.py" <<'PREMARKER'
+        """Bounded early crash identity diagnostic for a disposable Android 15 emulator.
+        This is not an acceptance gate and never attributes a crash to a guessed PID.
+        Only numeric event receipt fields from the exact target process are retained.
+        """
+        import json, re, subprocess, sys, time, os
+        from pathlib import Path
+        PACKAGE="org.androidcontrol.app"
+        MAX_BYTES=2**20
+        TAGS=("am_proc_start","am_proc_bound","am_proc_died","am_crash","am_anr","am_kill")
+        NONCE=re.compile(r"[a-f0-9]{32}")
+        LINE=re.compile(r"^\s*(\d{10})\.(\d{3,9})\s+\d+\s+\d+\s+[VDIWEF]\s+("+"|".join(TAGS)+r")\s*:\s*\[(.*)\]\s*$")
+        INT=re.compile(r"-?\d{1,10}")
+        def decimal_ns(s):
+            m=re.fullmatch(r"(\d{10})\.(\d{3,9})",s.strip())
+            if not m: raise ValueError("guest-clock-format")
+            return int(m[1])*10**9+int(m[2].ljust(9,"0"))
+
+        def query(*args):
+            p=subprocess.run(["adb",*args],capture_output=True,timeout=12,check=True)
+            if len(p.stdout)>MAX_BYTES: raise ValueError("oversize")
+            return p.stdout.decode("utf-8","strict")
+
+        def snapshot():
+            if not (os.environ.get("GITHUB_REPOSITORY")=="c933103/AndroidControl" and
+                    os.environ.get("RUNNER_ENVIRONMENT")=="github-hosted" and
+                    os.environ.get("RUNNER_OS")=="Linux" and
+                    os.environ.get("GITHUB_EVENT_NAME")=="push" and
+                    os.environ.get("GITHUB_REF")=="refs/heads/diagnostic/recorder32-kvm-matched-20261228"):
+                raise ValueError("wrong-executor")
+            if query("shell","getprop","ro.kernel.qemu").strip()!="1" or query("shell","getprop","ro.build.version.sdk").strip()!="35":
+                raise ValueError("wrong-guest")
+            lines=query("shell","cat /proc/sys/kernel/random/boot_id; cmd package list packages -U org.androidcontrol.app; date +%s.%N").splitlines()
+            uid=[re.fullmatch(r"package:org\.androidcontrol\.app uid:(\d+)",l.strip()) for l in lines]
+            uid=[int(x[1]) for x in uid if x]
+            if not lines or not re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}",lines[0].strip()) or len(uid)!=1:
+                raise ValueError("ambiguous-identity")
+            return {"boot":lines[0].strip(),"uid":uid[0],"guestWallNs":decimal_ns(lines[-1]),"hostWallNs":time.time_ns()}
+
+        def parse(log,lo,hi,uid):
+            if len(log.encode())>MAX_BYTES: raise ValueError("oversize")
+            rows=[]
+            for line in log.splitlines():
+                m=LINE.fullmatch(line)
+                if not m: continue
+                ts=decimal_ns(m[1]+"."+m[2])
+                if not lo <= ts <= hi: continue
+                tag=m[3]; cells=m[4].split(",")
+                if len(cells)<3 or cells[0]!="0" or not INT.fullmatch(cells[1]) or int(cells[1])<=0: continue
+                pid=int(cells[1])
+                if tag=="am_proc_start":
+                    if len(cells)!=6 or cells[3]!=PACKAGE: continue
+                    rows.append({"timeNs":ts,"tag":tag,"pid":pid,
+                                 "matchesInstrumentationStart":cells[2]==str(uid) and cells[4]=="added application" and cells[5]==PACKAGE})
+                elif cells[2]==PACKAGE:
+                    # Never store exception messages, paths, kill reason text, or process names from other apps.
+                    row={"timeNs":ts,"tag":tag,"pid":pid}
+                    if tag=="am_proc_died" and len(cells)==5 and all(INT.fullmatch(x) for x in cells[3:]):
+                        row.update(oomAdj=int(cells[3]),procState=int(cells[4]))
+                    if tag=="am_crash" and len(cells)>=5 and INT.fullmatch(cells[3]):
+                        row["flags"]=int(cells[3])
+                    if tag=="am_kill" and len(cells)>=5 and INT.fullmatch(cells[3]):
+                        row["oomAdj"]=int(cells[3])
+                    rows.append(row)
+                if len(rows)>128: raise ValueError("too-many-target-events")
+            return sorted(rows,key=lambda x:x["timeNs"])
+
+        def qualify(before,after,command,output,log):
+            out={"schema":1,"scope":"original synthetic pre-marker failure only","status":"unqualified"}
+            if (command.get("pid") is not None or command.get("exitCode")!=1
+                    or command.get("cleanup")!="stopped-and-absent" or command.get("outcome")!="missing-or-invalid-terminal"
+                    or not NONCE.fullmatch(command.get("nonce",""))
+                    or "INSTRUMENTATION_RESULT: shortMsg=Process crashed." not in output.splitlines()
+                    or any(x.startswith("INSTRUMENTATION_STATUS: recorder_media_pid=") for x in output.splitlines())):
+                return dict(out,reason="not-exact-premarked-crash")
+            lo=before["guestWallNs"]; hi=after["guestWallNs"]
+            host_delta=after["hostWallNs"]-before["hostWallNs"]
+            if (before["boot"]!=after["boot"] or before["uid"]!=after["uid"]
+                or not 0<hi-lo<400*10**9 or not 0<host_delta<400*10**9
+                or abs(hi-lo-host_delta)>2*10**9
+                or not before["hostWallNs"]<=command["hostStartedWallNs"]<=command["hostCompletedWallNs"]<=after["hostWallNs"]):
+                return dict(out,reason="clock-or-command-not-bound")
+            rows=parse(log,lo,hi,before["uid"])
+            starts=[r for r in rows if r["tag"]=="am_proc_start"]
+            if len(starts)!=1 or not starts[0]["matchesInstrumentationStart"]:
+                return dict(out,reason="missing-or-ambiguous-start",targetStartCount=len(starts))
+            start=starts[0]; pid=start["pid"]
+            matched=[r for r in rows if r["pid"]==pid and start["timeNs"]<=r["timeNs"]]
+            if any(r["tag"]=="am_proc_start" and r!=start for r in matched):
+                return dict(out,reason="pid-reuse")
+            bound=[r for r in matched if r["tag"]=="am_proc_bound"]
+            death=[r for r in matched if r["tag"]=="am_proc_died"]
+            if len(bound)>1 or len(death)>1 or (death and bound and death[0]["timeNs"]<bound[0]["timeNs"]):
+                return dict(out,reason="ambiguous-lifecycle")
+            end=death[0]["timeNs"] if death else hi
+            matched=[r for r in matched if r["timeNs"]<=end]
+            # Distinguish a crash marker, ANR, or cleanup kill from just process death.
+            return dict(out,status="target-identity-observed",nonce=command["nonce"],pid=pid,
+                        startNs=start["timeNs"],boundNs=bound[0]["timeNs"] if bound else None,
+                        diedNs=death[0]["timeNs"] if death else None,
+                        explicitCrash=any(r["tag"]=="am_crash" for r in matched),
+                        explicitAnr=any(r["tag"]=="am_anr" for r in matched),
+                        events=matched, coverage="bounded event log; absence of crash or ANR marker is not exclusion")
+
+        def main():
+            root=Path("recorder-media-results")
+            path=root/"premarker-before.json"
+            target=root/"premarker-identity.json"
+            try:
+                if sys.argv[1:]==["before"]:
+                    b=snapshot();path.write_text(json.dumps(b));return
+                if sys.argv[1:]!=["failure"]: raise ValueError("bad-mode")
+                before=json.loads(path.read_text())
+                after=snapshot()
+                command=json.loads((root/"media-command.json").read_text())
+                output=(root/"instrumentation.txt").read_text()
+                # Scoped by tags, bounded log read after original result; raw output never persisted.
+                log=query("logcat","-b","events","-d","-v","epoch","-t","4096","-s",*TAGS)
+                result=qualify(before,after,command,output,log)
+            except (OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError):
+                result={"schema":1,"status":"unavailable","scope":"original synthetic pre-marker failure only"}
+            if sys.argv[1:]==["failure"]:
+                target.write_text(json.dumps(result,indent=2)+"\n")
+                path.unlink(missing_ok=True) # no retained boot ID or UID snapshot
+        if __name__=="__main__":main()
+        PREMARKER
+        test "$(git hash-object tests/run-recorder-media-checks.sh)" = 8888841513400959c98a63a84ccb01b49ee7058b
+        cat > "tests/run-recorder-media-checks.sh" <<'TRACE_HOOK'
+        #!/usr/bin/env bash
+        # SPDX-FileCopyrightText: 2026 AndroidControl contributors
+        # SPDX-License-Identifier: Apache-2.0
+        set -euo pipefail
+        package=org.androidcontrol.app
+        application_mode=${1:-manager}
+        media_mode=${2:-integration}
+        case "$media_mode" in
+            integration) result_key=recorder_media ;;
+            decoder-only) result_key=recorder_decoder_probe ;;
+            *) echo 'Unsupported recorder media mode'; exit 1 ;;
+        esac
+        [[ "$media_mode" != decoder-only || "$application_mode" == manager ]] || { echo 'Decoder probe requires manager'; exit 1; }
+        case "$application_mode" in
+            manager) runner_class=RecorderMediaInstrumentation ;;
+            control) runner_class=RecorderControlInstrumentation ;;
+            *) echo 'Unsupported application control mode'; exit 1 ;;
+        esac
+        runner="$package.test/org.androidcontrol.app.regression.$runner_class"
+        results=recorder-media-results
+        mkdir -p "$results"
+        [[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]] || { echo 'Emulator required'; exit 1; }
+        sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
+        [[ "$sdk" == 33 || "$sdk" == 35 ]] || { echo "Unsupported test API: $sdk"; exit 1; }
+        python3 - "$sdk" "$media_mode" <<'ACCEL'
+        import json
+        from pathlib import Path
+        import sys
+        sdk, mode = sys.argv[1:]
+        assert mode in ('integration', 'decoder-only')
+        assert mode != 'decoder-only' or sdk == '35'
+        host, hypervisor = ('Linux', 'kvm')
+        capability = json.loads(Path('recorder-media-results/acceleration.json').read_text())
+        assert (capability.get('usable') is True and capability.get('required') is True
+                and capability.get('requestedMode') == 'on' and capability.get('requestedApi') == sdk
+                and capability.get('hostSystem') == host and capability.get('hypervisor') == hypervisor
+                and capability.get('hostArch') == 'x86_64'), 'Synthetic-media acceleration not verified for installed API'
+        ACCEL
+        # Fail closed before media if exact package/guest identity cannot be retained.
+        python3 tests/recorder-runtime-identity.py "$sdk" "${3:-1}"
+        shopt -s nullglob
+        apps=(manager/build/outputs/apk/debug/*.apk)
+        tests=(manager/build/outputs/apk/androidTest/debug/*.apk)
+        [[ ${#apps[@]} == 1 && ${#tests[@]} == 1 ]]
+        # Diagnostic markers are host-side only; preserve command, ordering and terminal status.
+        install_step() {
+            local stage=$1 rc=0
+            shift
+            printf '%s start\n' "$stage" >> "$results/host-install-stages.txt"
+            "$@" || rc=$?
+            printf '%s exit %s\n' "$stage" "$rc" >> "$results/host-install-stages.txt"
+            return "$rc"
+        }
+        install_step app-install adb install -r "${apps[0]}"
+        install_step test-install adb install -r -t "${tests[0]}"
+        printf '%s start\n' registration >> "$results/host-install-stages.txt"
+        adb shell pm list instrumentation | tee "$results/registered-instrumentation.txt"
+        grep -Fq "$runner" "$results/registered-instrumentation.txt"
+        printf '%s exit 0\n' registration >> "$results/host-install-stages.txt"
+        status=0
+        # Explicit phase budgets: startup180s + execution180s, work360s/cleanup370s ceilings.
+        if [[ "$media_mode" == integration && "${RECORDER_PREMARKER_DIAGNOSTIC:-0}" == 1 ]]; then
+            python3 tests/recorder-premarker.py before || true
+        fi
+        if [[ "$media_mode" == integration && "${RECORDER_TRACE_ORIGINAL:-0}" == 1 ]]; then
+            python3 "$RUNNER_TEMP/recorder-guest-trace.py" -- python3 tests/recorder-command.py "$package" "$media_mode" "$runner" || status=1
+        else
+            python3 tests/recorder-command.py "$package" "$media_mode" "$runner" || status=1
+        fi
+        if [[ "$media_mode" == integration && "${RECORDER_PREMARKER_DIAGNOSTIC:-0}" == 1 ]]; then
+            if [[ "$status" != 0 ]]; then python3 tests/recorder-premarker.py failure || true; fi
+            rm -f "$results/premarker-before.json"
+        fi
+        grep -Fxq "INSTRUMENTATION_RESULT: $result_key=PASS" "$results/instrumentation.txt" || status=1
+        if [[ "$application_mode" == control ]]; then expected_application=org.androidcontrol.app.regression.RecorderControlApplication
+        else expected_application=org.androidcontrol.app.ShizukuApplication; fi
+        grep -Fxq "INSTRUMENTATION_STATUS: recorder_application_class=$expected_application" "$results/instrumentation.txt" || status=1
+        if [[ "$status" != 0 ]]; then
+            adb logcat -b crash -d -v brief -t 200 | python3 tests/filter-recorder-crash.py > "$results/app-crash.txt" || true
+            pid=$(sed -n 's/^INSTRUMENTATION_STATUS: recorder_media_pid=//p' "$results/instrumentation.txt" | head -n 1 | tr -d '\r')
+            started_ms=$(sed -n 's/^INSTRUMENTATION_STATUS: recorder_media_started_ms=//p' "$results/instrumentation.txt" | head -n 1 | tr -d '\r')
+            if [[ "$pid" =~ ^[0-9]+$ ]]; then
+                if [[ "$started_ms" =~ ^[0-9]+$ ]]; then
+                    python3 tests/recorder-exit-info.py "$pid" "$started_ms" > "$results/app-exit-info.json" || true
+                fi
+                adb logcat --pid="$pid" -d -v threadtime -v monotonic -t 300 -s MediaCodec CCodec CCodecConfig Codec2Client > "$results/app-codec.txt" || true
+            fi
+        fi
+        names=(report.json aac-1.m4a aac-2.m4a opus-1.ogg opus-2.ogg)
+        if [[ "$media_mode" == decoder-only ]]; then names=(report.json decoder-input.m4a); fi
+        for name in "${names[@]}"; do
+            if ! adb exec-out run-as "$package" cat "cache/recorder-media/$name" > "$results/$name"; then
+                rm -f "$results/$name"
+                status=1
+            fi
+            [[ -s "$results/$name" ]] || status=1
+        done
+        # adb exec-out can return zero while remote cat prints an error: validate bytes,
+        # not only command status, so missing artifacts cannot masquerade as audio/JSON.
+        python3 - "$media_mode" <<'VALIDATE' || status=1
+        import json
+        import hashlib
+        import sys
+        from pathlib import Path
+        mode = sys.argv[1]
+        assert mode in ('integration', 'decoder-only')
+        root = Path('recorder-media-results')
+        valid = True
+        names = ('report.json', 'decoder-input.m4a') if mode == 'decoder-only' else ('report.json', 'aac-1.m4a', 'aac-2.m4a', 'opus-1.ogg', 'opus-2.ogg')
+        for name in names:
+            path = root / name
+            try:
+                data = path.read_bytes()
+                if name == 'report.json':
+                    report = json.loads(data)
+                    # Acceptance failure is not malformed-artifact handling. Keep valid
+                    # failure/partial/stale reports as evidence, while failing the lane.
+                    try:
+                        receipt = json.loads((root / 'media-command.json').read_text())
+                        accepted = (receipt.get('exitCode') == 0 and receipt.get('finalPassVerified') is True
+                            and receipt.get('cleanup') == 'stopped-and-absent' and receipt.get('totalCeilingAdhered') is True
+                            and report.get('runNonce') == receipt['nonce'] and report.get('pid') == receipt['pid'])
+                    except (OSError, ValueError, KeyError, AttributeError, TypeError):
+                        accepted = False
+                    valid = valid and accepted
+                    if mode == 'decoder-only':
+                        valid = valid and report.get('mode') == mode and report.get('probePassed') is True and 'passed' not in report
+                        cases = report.get('cases', [])
+                        valid = valid and len(cases) == 1 and cases[0].get('case') == 'aac-decoder-probe'
+                        valid = valid and cases[0].get('sha256') == 'a917896903bc7944cbb6b7c0eab6743c1fe6f99caefebd27d569ea79677d6bd1'
+                    else:
+                        expected_cases = [f'{codec}-{case}' for codec in ('aac', 'opus') for case in ('roundtrip-1', 'roundtrip-2', 'truncated', 'empty', 'mismatch')] + ['aac-unseekable-output-rejected']
+                        valid = valid and report.get('mode') == mode and report.get('passed') is True and [case.get('case') for case in report.get('cases', [])] == expected_cases
+                else:
+                    assert (data.startswith(b'OggS') if name.endswith('.ogg') else data[4:8] == b'ftyp')
+                    if mode == 'decoder-only':
+                        assert len(data) == 7158 and hashlib.sha256(data).hexdigest() == 'a917896903bc7944cbb6b7c0eab6743c1fe6f99caefebd27d569ea79677d6bd1'
+            except (OSError, ValueError, AssertionError):
+                path.unlink(missing_ok=True)
+                valid = False
+        raise SystemExit(0 if valid else 1)
+        VALIDATE
+        if [[ "$status" != 0 ]]; then
+            # The original command status and media artifacts are already persisted.
+            python3 tests/collect-recorder-anr.py "$runner_class" || true
+        fi
+        exit "$status"
+
+        TRACE_HOOK
+        test "$(git hash-object "$directory/RecorderAnrTrace.kt")" = 76721344b562a77158a357e781b38e985466ffa1
+        test "$(git hash-object "$directory/RecorderAnrReport.kt")" = cd1249947edc771bffc587b10b2aaf5661d8ad5c
+        test "$(git hash-object "tests/collect-recorder-anr.py")" = c40a189c1958823dee3ea72eab62f121e02214de
+        test "$(git hash-object "tests/recorder-premarker.py")" = 2919c66eddcbef0e14b0d1c26ab7b358264b35fd
+        test "$(git hash-object "tests/run-recorder-media-checks.sh")" = 4ef60480ae126430815722e1cface83d5d35c510
+        printf '%s\n' 'RecorderAnrTrace.kt 76721344b562a77158a357e781b38e985466ffa1' 'RecorderAnrReport.kt cd1249947edc771bffc587b10b2aaf5661d8ad5c' 'collect-recorder-anr-candidate.py c40a189c1958823dee3ea72eab62f121e02214de' 'recorder-premarker.py 2919c66eddcbef0e14b0d1c26ab7b358264b35fd' 'trace-hook.sh 4ef60480ae126430815722e1cface83d5d35c510' >> pair/diagnostic-source.txt
+    - name: Download exact cross-run artifact
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        artifact-ids: '18017542988'
+        path: matched-apk-pair
+        github-token: ${{ github.token }}
+        repository: c933103/AndroidControl
+        run-id: '52213925584'
+    - name: Verify all six artifact files and stage exact signed APK bytes
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p pair recorder-media-results
+        python3 - <<'PYCODE'
+        import hashlib,json,shutil
+        from pathlib import Path
+        p=Path('matched-apk-pair')
+        expected={'test.apk': '95ab7bcc98d77df39106fed0bca6863e98698b3fe562c5750196c24b0cc68485', 'matched-apk-manifest.json': '2a78bfae8015a30bc6811bdbada18a4c70be2270c057b2135f8df689623eb0db', 'integration-source.txt': '527fae897f495dcb30a11adc0e8c22f50003f204a714ac886d567766b284bab1', 'apk-identity.json': '51ad12e19976d49158790531a5b00b8db582e1ce25bda3c4f16863d0b5db9c2b', 'diagnostic-source.txt': 'b45d25cd70e314977b89c050c040b4cb3d0df414ab376b437a479daec133e230', 'build-host.json': '143046051d32bdbe5d69444e32df667cecc369eadef48a99b75fc6f1a152365a', 'app.apk': '35e3d941e3d557a82e06a577b595953bbf82cad33e4707a07de7db4315a1e86b'}
+        assert set(q.name for q in p.iterdir())==set(expected)
+        for q in p.iterdir():
+         assert q.is_file() and not q.is_symlink() and hashlib.sha256(q.read_bytes()).hexdigest()==expected[q.name],q
+        identity=json.loads((p/'apk-identity.json').read_text());manifest=json.loads((p/'matched-apk-manifest.json').read_text())
+        assert set(identity)==set(manifest)=={'app','test'}
+        paths={'app':'manager/build/outputs/apk/debug/androidcontrol-v13.6.0.r1353.6f5d142e-debug.apk','test':'manager/build/outputs/apk/androidTest/debug/manager-debug-androidTest.apk'}
+        for key,path in paths.items():
+         q=Path(path); src=p/(key+'.apk'); assert identity[key]['path']==path and manifest[key]['file']==src.name
+         assert identity[key]['bytes']==manifest[key]['bytes']==src.stat().st_size and identity[key]['sha256']==manifest[key]['sha256']==expected[src.name]
+         q.parent.mkdir(parents=True,exist_ok=True);assert not q.exists() and not list(q.parent.glob('*.apk'));shutil.copyfile(src,q)
+         assert hashlib.sha256(q.read_bytes()).hexdigest()==expected[src.name]
+        assert (p/'integration-source.txt').read_text().split()==['6f5d142ecfe6601a9f8f587c696be4cef63143f7','137ebe8cb132b517a16fb2cc66001ee88a41e453']
+        shutil.copyfile('pair/diagnostic-source.txt','pair/kvm-host-diagnostic-source.txt')
+        for n in ['apk-identity.json','integration-source.txt','diagnostic-source.txt','build-host.json','matched-apk-manifest.json']:
+         shutil.copyfile(p/n,Path('pair')/n)
+        PYCODE
+        python3 tests/recorder-host-resources.py
+        cp recorder-media-results/host-resources.json pair/kvm-host.json
+    - name: Prepare original quiet sampler and matched diagnostic helpers
+      shell: bash
+      run: |
+        set -euo pipefail
+        cat > "$RUNNER_TEMP/recorder-allocation-phases.py" <<'PHASES'
+        #!/usr/bin/env python3
+        """Post-command numeric-only Codec2 evidence, for the disposable synthetic guest."""
+        import argparse
+        import json
+        import re
+        import subprocess
+        from pathlib import Path
+
+        LINE = re.compile(r"^\s*(\d+\.\d{3})\s+(\d+)\s+(\d+)\s+[VDIWEF]\s+(CCodec|CCodecConfig|MediaCodec)\s*:\s*(.*)$")
+        CODEC = r"c2\.android\.(?:aac|opus)\.(?:encoder|decoder)"
+        EVENTS = (
+            ("allocate", re.compile(r"allocate\((" + CODEC + r")\)$")),
+            ("created", re.compile(r"Created component \[(" + CODEC + r")\]$")),
+            ("watchdog", re.compile(r"\[(" + CODEC + r")\] previous call to allocate exceeded timeout$")),
+            ("media_type", re.compile(r"read media type: audio/(?:mp4a-latm|opus)$")),
+            ("query", re.compile(r"query failed after returning \d+ values \(BAD_INDEX\)$")),
+            ("released_configure", re.compile(r"configure\(\) is valid only at Initialized state; currently at Released state$")),
+        )
+        MAX_LOG_BYTES = 4 * 1024 * 1024
+
+        def parse_lines(data, pid):
+            """Only fixed event kinds, relevant codec name, timestamps, and numeric IDs survive."""
+            if len(data.encode('utf-8')) > MAX_LOG_BYTES:
+                raise ValueError("log-over-bound")
+            result = []
+            for line in data.splitlines():
+                m = LINE.fullmatch(line)
+                if not m or int(m[2]) != pid:
+                    continue
+                for kind, pattern in EVENTS:
+                    match = pattern.fullmatch(m[5])
+                    expected_tag = ('CCodecConfig' if kind in ('media_type','query') else
+                                    'MediaCodec' if kind == 'released_configure' else 'CCodec')
+                    if match and m[4] == expected_tag:
+                        sec, millis = m[1].split(".")
+                        row = dict(ms=int(sec)*1000+int(millis), tid=int(m[3]), event=kind)
+                        if match.groups():
+                            row["codec"] = match[1]
+                        result.append(row)
+                        break
+            return sorted(result, key=lambda e: e["ms"])
+
+        def make_report(report, receipt, log, timeout_property):
+            pid = report.get("pid")
+            if (type(pid) is not int or pid <= 0 or pid != receipt.get("pid") or
+                not report.get("runNonce") or report.get("runNonce") != receipt.get("nonce") or
+                report.get("sdk") != 35 or report.get("mode") != "integration" or
+                receipt.get("cleanup") != "stopped-and-absent"):
+                raise ValueError("unbound-report")
+            rows = parse_lines(log, pid)
+            output = []
+            windows = [(x["case"], x["decoder"], x["decodeObservations"]) for x in report.get("cases", [])
+                       if "decodeObservations" in x]
+            if "decoderFailure" in report:
+                failure = report["decoderFailure"]
+                windows.append(("failure", failure["codec"].split("/")[0], failure))
+            for name, codec, obs in windows:
+                calls = {x["name"]: x for x in obs["initializationCalls"]}
+                create = calls["create"]
+                start, end = create["startElapsedNs"], create["endElapsedNs"]
+                if start < 0 or end < start:
+                    output.append(dict(case=name, status="missing-create-window"))
+                    continue
+                lo, hi = start // 1000000 - 1, end // 1000000 + 1
+                matches = [x for x in rows if x["event"] == "allocate" and x.get("codec") == codec and lo <= x["ms"] <= hi]
+                result = dict(case=name, codec=codec, createWallNs=end-start,
+                              createReturned=create.get("returned"), configureReturned=calls["configure"].get("returned"),
+                              startReturned=calls["start"].get("returned"), callerScheduler=obs.get("initializationScheduler"),
+                              queuedInputs=obs["queuedInputs"])
+                if len(matches) != 1:
+                    output.append(dict(result, status="allocation-marker-missing-or-ambiguous", matches=len(matches)))
+                    continue
+                alloc = matches[0]
+                worker = [x for x in rows if alloc["ms"] <= x["ms"] <= hi and x["tid"] == alloc["tid"]]
+                stages = {}
+                for kind in ("created", "media_type", "query"):
+                    candidates = [x for x in worker if x["event"] == kind]
+                    if kind == "created":
+                        candidates = [x for x in candidates if x.get("codec") == codec]
+                    if candidates:
+                        stages[kind] = candidates[0]["ms"]
+                watchdog = [x for x in rows if x["event"] == "watchdog" and x.get("codec") == codec and alloc["ms"] <= x["ms"] <= hi]
+                if len(watchdog) == 1:
+                    stages["watchdog"] = watchdog[0]["ms"]
+                consistent = (all(k in stages for k in ("created","media_type","query")) and
+                              alloc["ms"] <= stages["created"] <= stages["media_type"] <= stages["query"])
+                delta = dict(allocateToCreatedMs=stages["created"]-alloc["ms"],
+                             mediaTypeToFirstQueryMs=stages["query"]-stages["media_type"]) if consistent else {}
+                output.append(dict(result, status="observed" if consistent else "incomplete-stage-markers",
+                                   allocationTid=alloc["tid"], allocateMs=alloc["ms"], **stages, **delta))
+            # Empty property on adb-success is the platform default; unavailable command is distinct.
+            return {"schema":1, "scope":"synthetic decoder allocation stages; not a scheduler trace",
+                    "pid":pid, "nonce":receipt["nonce"], "timeoutMultiplier":timeout_property,
+                    "logBoundBytes":MAX_LOG_BYTES, "nativeMarkers":len(rows), "windows":output}
+
+        def capture(root):
+            receipt=json.loads((root/"media-command.json").read_text())
+            report=json.loads((root/"report.json").read_text())
+            pid=receipt.get("pid")
+            if (type(pid) is not int or pid <= 0 or pid != report.get("pid")
+                or not receipt.get("nonce") or receipt.get("nonce") != report.get("runNonce")
+                or report.get("sdk") != 35 or report.get("mode") != "integration"
+                or receipt.get("cleanup") != "stopped-and-absent"):
+                raise ValueError("unbound-pid")
+            if subprocess.run(["adb","shell","getprop","ro.kernel.qemu"],capture_output=True,text=True,timeout=5,check=True).stdout.strip()!="1":
+                raise ValueError("emulator-required")
+            prop={"status":"unavailable"}
+            try:
+                v=subprocess.run(["adb","shell","getprop","debug.stagefright.ccodec_timeout_mult"],capture_output=True,text=True,timeout=5,check=True).stdout.strip()
+                prop=({"status":"default"} if not v else {"status":"observed","value":int(v)} if re.fullmatch(r"-?\d{1,6}",v) else {"status":"invalid"})
+            except (OSError, subprocess.SubprocessError):
+                pass
+            # Bounded, tag- and PID-scoped, post-test only. Raw text is not written to artifacts.
+            log=subprocess.run(["adb","logcat","--pid="+str(pid),"-d","-v","threadtime","-v","monotonic","-t","4096","-s","MediaCodec","CCodec","CCodecConfig"],capture_output=True,text=True,timeout=20,check=True).stdout
+            return make_report(report,receipt,log,prop)
+
+        def main():
+            p=argparse.ArgumentParser()
+            p.add_argument("root",type=Path)
+            p.add_argument("--replay",type=Path)
+            a=p.parse_args()
+            try:
+                if a.replay:
+                    out=make_report(json.loads((a.root/"report.json").read_text()),
+                                    json.loads((a.root/"media-command.json").read_text()),
+                                    a.replay.read_text(),{"status":"not-recorded"})
+                else: out=capture(a.root)
+            except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+                out={"schema":1,"status":"unavailable","scope":"synthetic decoder allocation stages"}
+            print(json.dumps(out,indent=2,sort_keys=True))
+        if __name__=="__main__": main()
+        PHASES
+        test "$(shasum -a 256 "$RUNNER_TEMP/recorder-allocation-phases.py" | cut -d' ' -f1)" = ec55330fdcc056b671887929b65dcfc8823120bde2a95d3f5b07421a3147b784
+        cat > "$RUNNER_TEMP/pair-sample.py" <<'PY'
+        import json,re,subprocess,time
+        from pathlib import Path
+
+        # One non-root, read-only ADB call every 10 seconds, no extra command traffic.
+        # Explicit result per source prevents mixing /proc/stat and /proc/schedstat.
+        FILES={'stat':'/proc/stat','schedstat':'/proc/schedstat','uptime':'/proc/uptime',
+               'softirqs':'/proc/softirqs','interrupts':'/proc/interrupts',
+               'meminfo':'/proc/meminfo','vmstat':'/proc/vmstat','mempressure':'/proc/pressure/memory'}
+        FIELDS={'stat':re.compile(r'cpu(?:[0-9]+)?\s+[0-9 \t]+'),
+                'schedstat':re.compile(r'(?:cpu[0-9]+|version|timestamp)\s+[0-9 \t]+'),
+                'uptime':re.compile(r'[0-9]+(?:\.[0-9]+)? +[0-9]+(?:\.[0-9]+)?'),
+                'softirqs':re.compile(r'(?:CPU[0-9]+(?:\s+CPU[0-9]+)*|[A-Z_]+:\s+[0-9 \t]+)'),
+                # Retain the per-CPU IRQ counters and numeric or short kernel IRQ
+                # identifier only. Do not retain free-form device descriptions.
+                'interrupts':re.compile(r'(?:CPU[0-9]+(?:\s+CPU[0-9]+)*|(?:[0-9]+|[A-Z]{1,8}):\s+[0-9 \t]+)'),
+                # Numeric-only memory counters; no process paths or app content.
+                'meminfo':re.compile(r'[A-Za-z_()]+:\s+[0-9]+(?: kB)?'),
+                'vmstat':re.compile(r'[a-z0-9_]+\s+[0-9]+'),
+                'mempressure':re.compile(r'(?:some|full) avg10=[0-9]+(?:\.[0-9]+)? avg60=[0-9]+(?:\.[0-9]+)? avg300=[0-9]+(?:\.[0-9]+)? total=[0-9]+')}
+        COMMAND='; '.join(f"echo @@BEGIN:{k}; cat {v} 2>/dev/null; echo @@END:{k}:$?" for k,v in FILES.items())
+        MAX_OUTPUT=128*1024
+
+        def parse(data):
+            result={}
+            key=None; lines=[]
+            if len(data.encode('utf-8'))>MAX_OUTPUT: return {'sampleError':'oversize'}
+            for raw in data.splitlines():
+                line=raw.strip()
+                m=re.fullmatch(r'@@BEGIN:([a-z]+)',line)
+                if m:
+                    if key is not None or m[1] not in FILES or m[1] in result:
+                        return {'sampleError':'invalid-markers'}
+                    key=m[1];lines=[];continue
+                m=re.fullmatch(r'@@END:([a-z]+):([0-9]+)',line)
+                if m:
+                    if m[1]!=key:return {'sampleError':'invalid-markers'}
+                    status=int(m[2])
+                    if key=='interrupts':
+                        filtered=[]
+                        for row in lines:
+                            header=re.fullmatch(r'CPU[0-9]+(?:\s+CPU[0-9]+)*',row)
+                            if header:
+                                filtered.append(row);continue
+                            count=len(filtered[0].split()) if filtered and filtered[0].startswith('CPU') else 0
+                            irq=re.match(r'^((?:[0-9]+|[A-Z]{1,8}):)\s+(.+)$',row)
+                            if irq and count:
+                                cells=irq[2].split()
+                                # ERR/MIS are global counts, not per-CPU columns.
+                                n=1 if irq[1] in ('ERR:','MIS:') else count
+                                if len(cells)>=n and all(x.isdecimal() and x.isascii() for x in cells[:n]):
+                                    filtered.append(irq[1]+' '+' '.join(cells[:n]))
+                    else:filtered=[row for row in lines if FIELDS[key].fullmatch(row)]
+                    result[key]={'exit':status,'rows':filtered[:512] if status==0 else [],
+                                 'state':'unavailable' if status else ('observed' if filtered else 'empty'),
+                                 'truncated':len(filtered)>512}
+                    key=None;lines=[];continue
+                if key is not None: lines.append(line)
+            if key is not None or set(result)!=set(FILES):return {'sampleError':'missing-markers'}
+            return result
+
+        def collect():
+            p=Path('recorder-media-results/scheduler-numeric.jsonl')
+            started=time.monotonic()
+            pause=p.with_name('sampler.pause'); ack=p.with_name('sampler.paused')
+            while time.monotonic()-started<900:
+                if pause.exists():
+                    if not ack.exists(): ack.write_text(str(time.time_ns())+'\n')
+                    time.sleep(0.10)
+                    continue
+                if ack.exists(): ack.unlink()
+                t=time.monotonic()
+                row={'hostWallNs':time.time_ns(),'hostElapsed':t-started}
+                try:
+                    proc=subprocess.run(['adb','shell',COMMAND],timeout=8,text=True,
+                                        capture_output=True,check=True)
+                    row['sources']=parse(proc.stdout)
+                    sources=row['sources']
+                    if 'sampleError' not in sources:
+                        # Preserve original fields for old analysis consumers. The separate sources are authoritative.
+                        row['cpu']=sources['stat']['rows'][:8]
+                        row['schedstatVersionTimestamp']=[x for x in sources['schedstat']['rows'] if x.startswith(('version','timestamp'))][:2]
+                        if len(sources['uptime']['rows'])==1:row['uptime']=sources['uptime']['rows'][0]
+                except subprocess.SubprocessError:
+                    row['sampleError']=True
+                row['hostEndWallNs']=time.time_ns()
+                with p.open('a') as f:f.write(json.dumps(row)+'\n')
+                time.sleep(max(0,10-(time.monotonic()-t)))
+
+        if __name__=='__main__':collect()
+        PY
+        cat > "$RUNNER_TEMP/recorder-guest-trace.py" <<'GUESTTRACE'
+        #!/usr/bin/env python3
+        """Bounded post-application-idle scheduler/Binder trace on qualified disposable guest only.
+
+        The exact existing instrumentation command is called once. The trace cannot
+        convert its failure to a pass. No adb root, property change, or user device.
+        """
+        import json
+        import os
+        from pathlib import Path
+        import re
+        import subprocess
+        import sys
+        import time
+        import uuid
+        import hashlib
+
+        BRANCH='refs/heads/diagnostic/recorder32-kvm-matched-20261228'
+        CONFIG = b'''
+        buffers { size_kb: 32768 fill_policy: RING_BUFFER }
+        buffers { size_kb: 4096 fill_policy: RING_BUFFER }
+        data_sources { config {
+          name: "linux.ftrace"
+          target_buffer: 0
+          ftrace_config {
+            compact_sched { enabled: true }
+            ftrace_events: "sched/sched_switch"
+            ftrace_events: "sched/sched_waking"
+            ftrace_events: "sched/sched_process_exit"
+            ftrace_events: "sched/sched_process_free"
+            ftrace_events: "task/task_newtask"
+            ftrace_events: "task/task_rename"
+            ftrace_events: "binder/binder_transaction"
+            ftrace_events: "binder/binder_transaction_received"
+          }
+        } }
+        data_sources { config {
+          name: "linux.process_stats"
+          target_buffer: 1
+          process_stats_config { scan_all_processes_on_start: true }
+        } }
+        duration_ms: 390000
+        write_into_file: true
+        file_write_period_ms: 5000
+        flush_period_ms: 10000
+        max_file_size_bytes: 67108864
+        '''
+        def adb(*args, timeout=10, stdin=None, check=True):
+            return subprocess.run(['adb',*args],input=stdin,capture_output=True,timeout=timeout,check=check)
+
+        def get_pid(output):
+            if not re.fullmatch(rb'\s*[1-9][0-9]{0,8}\s*',output):
+                raise ValueError('unexpected Perfetto daemon PID response')
+            return int(output.strip())
+
+        def process_state(pid, remote):
+            q=f'/proc/{pid}'
+            p=adb('shell',f"if [ ! -d {q} ]; then printf RECORDER_TRACE_ABSENT; "
+                  f"elif [ -r {q}/cmdline ]; then cat {q}/cmdline; "
+                  "else printf RECORDER_TRACE_UNREADABLE; fi",check=False)
+            if p.returncode!=0:return 'unknown'
+            if p.stdout.strip()==b'RECORDER_TRACE_ABSENT':return 'absent'
+            args=p.stdout.strip(b'\r\n').split(b'\0')
+            return 'owned' if args and args[0].endswith(b'perfetto') and remote.encode() in args else 'unknown' 
+
+        def safe_start(command):
+            if not (os.environ.get('GITHUB_REPOSITORY')=='c933103/AndroidControl' and
+                    os.environ.get('GITHUB_EVENT_NAME')=='push' and
+                    os.environ.get('GITHUB_REF')==BRANCH and
+                    os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted' and
+                    os.environ.get('RUNNER_OS')=='Linux'):
+                raise ValueError('diagnostic requires the qualified disposable hosted branch')
+            if len(command)!=5 or command[:2]!=['python3','tests/recorder-command.py'] or command[2]!='org.androidcontrol.app' or command[3]!='integration' or not re.fullmatch(r'org\.androidcontrol\.app\.test/org\.androidcontrol\.app\.regression\.Recorder(?:Media|Control)Instrumentation',command[4]):
+                raise ValueError('not original installed media command')
+            if adb('shell','getprop','ro.kernel.qemu').stdout.strip()!=b'1':
+                raise ValueError('not emulator')
+
+
+        def idle_gate(raw):
+            """Host read-only gate. Completed status blocks only; preserve created identity."""
+            if len(raw)>4*1024*1024:return None
+            block={};created=None;idle=None;bound=False
+            for line in raw.splitlines(keepends=True):
+                if not line.endswith(b'\n'):break
+                line=line.rstrip(b'\r\n')
+                if line.startswith(b'INSTRUMENTATION_STATUS: '):
+                    k,sep,v=line[len(b'INSTRUMENTATION_STATUS: '):].partition(b'=')
+                    if not sep or k in block or len(block)>=64:return None
+                    block[k]=v
+                elif line.startswith(b'INSTRUMENTATION_STATUS_CODE: '):
+                    if line!=b'INSTRUMENTATION_STATUS_CODE: 0':return None
+                    stage=block.get(b'recorder_media_stage')
+                    if stage==b'created':
+                        pid=block.get(b'recorder_media_pid',b'')
+                        nonce=block.get(b'recorder_run_nonce',b'')
+                        if created or not re.fullmatch(rb'[1-9][0-9]{0,9}',pid) or not re.fullmatch(rb'[0-9a-f]{32}',nonce):return None
+                        created=(pid.decode(),nonce.decode())
+                    elif stage==b'application-idle':
+                        elapsed=block.get(b'recorder_stage_elapsed_ms',b'')
+                        if not created or idle or not re.fullmatch(rb'[0-9]{1,15}',elapsed):return None
+                        idle=int(elapsed)
+                    elif stage in (b'finish-requested',b'media-failed'):
+                        return None
+                    if block.get(b'recorder_application_class')==b'org.androidcontrol.app.ShizukuApplication' and block.get(b'recorder_instrumentation_class')==b'org.androidcontrol.app.regression.RecorderMediaInstrumentation':
+                        if not created or idle is None or bound:return None
+                        bound=True
+                    block={}
+                elif line.startswith(b'INSTRUMENTATION_RESULT: ') or line.startswith(b'INSTRUMENTATION_CODE: '):
+                    return None
+            if created and idle is not None and bound:
+                return {'pid':int(created[0]),'nonce':created[1],'idleElapsedMs':idle}
+            return None
+
+        def run(command):
+            safe_start(command)
+            out=Path('recorder-media-results');out.mkdir(exist_ok=True)
+            remote='/data/misc/perfetto-traces/recorder32-'+uuid.uuid4().hex+'.pftrace'
+            local=out/'guest-scheduler-binder.pftrace'
+            if local.exists():raise ValueError('trace path already exists')
+            rec={'scope':'synthetic hosted guest; scheduler and Binder metadata only',
+                 'config_sha256':hashlib.sha256(CONFIG).hexdigest(),'host_start_monotonic_ns':None,
+                 'trace_started':False,'trace_stop_verified':False,'pull_verified':False,
+                 'original_command':command,'original_exit':None,'errors':[],
+                 'trigger':'completed application-idle + application/instrumentation identity',
+                 'idle_gate':None,'idle_gate_matches_terminal_identity':False,'trace_ready_monotonic_ns':None}
+            (out/'guest-scheduler-binder.pbtxt').write_bytes(CONFIG)
+            pid=None
+            rc=2
+            try:
+                # Start the exact original command immediately. Before its idle marker,
+                # the diagnostic only inspects the host-side output file, never the guest.
+                marker=out/'instrumentation.txt'
+                stale=marker.exists()
+                rec['original_start_mono_ns']=time.monotonic_ns()
+                child=subprocess.Popen(command)
+                try:
+                    deadline=time.monotonic()+180
+                    while not stale and child.poll() is None and time.monotonic()<deadline:
+                        try: ready=idle_gate(marker.read_bytes()) if marker.exists() else None
+                        except OSError:ready=None
+                        if ready is not None:
+                            rec['idle_gate']=ready
+                            rec['idle_gate_observed_mono_ns']=time.monotonic_ns()
+                            # No application pause, barrier, rerun or deadline reset.
+                            if child.poll() is None:
+                                rec['host_start_monotonic_ns']=time.monotonic_ns()
+                                try:
+                                    p=adb('shell','perfetto','--background-wait','--txt','-c','-','-o',remote,timeout=40,stdin=CONFIG)
+                                    pid=get_pid(p.stdout)
+                                    rec['trace_started']=process_state(pid,remote)=='owned'
+                                    if not rec['trace_started']:raise ValueError('trace daemon identity not verified')
+                                    rec['daemon_pid']=pid
+                                    rec['trace_ready_monotonic_ns']=time.monotonic_ns()
+                                except (ValueError,OSError,subprocess.SubprocessError) as e:
+                                    rec['errors'].append('start:'+type(e).__name__)
+                            break
+                        time.sleep(.1)
+                finally:
+                    rc=child.wait()
+                    rec['original_exit']=rc
+                    rec['original_end_mono_ns']=time.monotonic_ns()
+                if rec['idle_gate']:
+                    try:
+                        receipt=json.loads((out/'media-command.json').read_text())
+                        rec['idle_gate_matches_terminal_identity']=(receipt.get('pid')==rec['idle_gate']['pid'] and receipt.get('nonce')==rec['idle_gate']['nonce'] and receipt.get('exitCode')==rc)
+                    except (OSError,ValueError):pass
+                else:rec['errors'].append('idle-gate-not-observed')
+            finally:
+                if pid is not None and rec['trace_started']:
+                    try:
+                        if process_state(pid,remote)=='owned':
+                            adb('shell','kill','-INT',str(pid))
+                            end=time.monotonic()+12
+                            while time.monotonic()<end:
+                                if process_state(pid,remote)=='absent':
+                                    rec['trace_stop_verified']=True
+                                    break
+                                time.sleep(.25)
+                        else:
+                            # Finished early (duration/size cap); do not qualify coverage.
+                            rec['errors'].append('daemon-ended-before-original-return')
+                        if rec['trace_stop_verified']:
+                            adb('pull',remote,str(local),timeout=35)
+                            size=local.stat().st_size
+                            if not 0<size<=67108864:raise ValueError('invalid trace byte length')
+                            rec['trace_bytes']=size
+                            rec['trace_sha256']=hashlib.sha256(local.read_bytes()).hexdigest()
+                            rec['pull_verified']=True
+                            adb('shell','rm',remote)
+                        else:rec['errors'].append('stop-not-verified')
+                    except (ValueError,OSError,subprocess.SubprocessError) as e:
+                        rec['errors'].append('stop/pull:'+type(e).__name__)
+                rec['outcome']='capture-collected-not-yet-qualified' if rec['pull_verified'] and rec['idle_gate_matches_terminal_identity'] else 'capture-incomplete'
+                (out/'guest-scheduler-binder.json').write_text(json.dumps(rec,indent=2)+'\n')
+            return rc if os.environ.get("RECORDER_TRACE_ORIGINAL")=="1" else (rc if rc else (0 if rec['pull_verified'] else 2))
+
+        if __name__=='__main__':
+            if sys.argv[1:]==['--self-test']:
+                assert get_pid(b'123\n')==123
+                for s in (b'',b'0',b'-1',b'1;2',b'1\n2',b'42 PID',b'1234567890'):
+                    try:get_pid(s)
+                    except ValueError:pass
+                    else:raise AssertionError('invalid PID accepted')
+                print('Perfetto PID parser controls passed')
+
+                fixture=(b'INSTRUMENTATION_STATUS: recorder_media_pid=42\n'
+                         b'INSTRUMENTATION_STATUS: recorder_run_nonce=0123456789abcdef0123456789abcdef\n'
+                         b'INSTRUMENTATION_STATUS: recorder_media_stage=created\nINSTRUMENTATION_STATUS_CODE: 0\n'
+                         b'INSTRUMENTATION_STATUS: recorder_media_stage=application-idle\n'
+                         b'INSTRUMENTATION_STATUS: recorder_stage_elapsed_ms=123\nINSTRUMENTATION_STATUS_CODE: 0\n'
+                         b'INSTRUMENTATION_STATUS: recorder_application_class=org.androidcontrol.app.ShizukuApplication\n'
+                         b'INSTRUMENTATION_STATUS: recorder_instrumentation_class=org.androidcontrol.app.regression.RecorderMediaInstrumentation\n'
+                         b'INSTRUMENTATION_STATUS_CODE: 0\n')
+                assert idle_gate(fixture)=={'pid':42,'nonce':'0123456789abcdef0123456789abcdef','idleElapsedMs':123}
+                for bad in (fixture[:-1],fixture.replace(b'application-idle',b'waiting-for-application-idle'),
+                            fixture.replace(b'recorder_media_pid=42',b'recorder_media_pid=-42'),
+                            fixture.replace(b'ShizukuApplication',b'OtherApplication'),
+                            fixture.replace(b'recorder_stage_elapsed_ms=123',b'recorder_stage_elapsed_ms=-1'),
+                            fixture+b'INSTRUMENTATION_RESULT: shortMsg=Process crashed.\n',
+                            fixture.replace(b'recorder_media_stage=created\n',b'recorder_media_stage=created\nINSTRUMENTATION_STATUS: recorder_media_pid=1\n')):
+                    assert idle_gate(bad) is None
+                print('Post-idle gate controls passed')
+
+            elif sys.argv[1:2]==['--']:sys.exit(run(sys.argv[2:]))
+            else:sys.exit(2)
+        GUESTTRACE
+        test "$(shasum -a 256 "$RUNNER_TEMP/recorder-guest-trace.py" | cut -d' ' -f1)" = 1e9f44e363df955aceebfc79abbc712630ccbc04f1d8852c56d4659ca480f7be
+        python3 "$RUNNER_TEMP/recorder-guest-trace.py" --self-test
+        cat > "$RUNNER_TEMP/recorder-post-replay-trace.py" <<'POSTREPLAY'
+        #!/usr/bin/env python3
+        # Secondary synthetic trace: original checkout, APK, acceptance and artifacts
+        # are preserved. A replay is diagnostic only, never an acceptance substitute.
+        import hashlib,json,os,re,shutil,subprocess,sys,tempfile,time
+        from pathlib import Path
+
+        SCOPE={'GITHUB_REPOSITORY':'c933103/AndroidControl',
+         'GITHUB_REF':'refs/heads/diagnostic/recorder32-kvm-matched-20261228',
+         'RUNNER_ENVIRONMENT':'github-hosted','GITHUB_EVENT_NAME':'push','RUNNER_OS':'Linux'}
+        COMMAND=['python3','tests/recorder-command.py','org.androidcontrol.app','integration',
+         'org.androidcontrol.app.test/org.androidcontrol.app.regression.RecorderMediaInstrumentation']
+        def bound_receipt(root):
+            command=json.loads((root/'media-command.json').read_text())
+            report=json.loads((root/'report.json').read_text())
+            assert command['cleanup']=='stopped-and-absent' and command['totalCeilingAdhered'] is True
+            assert isinstance(command['nonce'],str) and re.fullmatch('[a-f0-9]{32}',command['nonce'])
+            assert type(command['pid']) is int and command['pid']>0
+            assert report['runNonce']==command['nonce'] and report['pid']==command['pid']
+            return command,report
+        def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
+        def run(helper,root=Path('recorder-media-results')):
+            if any(os.environ.get(k)!=v for k,v in SCOPE.items()):raise ValueError('hosted diagnostic scope required')
+            if root.joinpath('post-replay-trace').exists():raise ValueError('replay already exists')
+            try: elapsed=time.time()-int((root/'emulator-launch-start.txt').read_text())
+            except (OSError,ValueError): elapsed=1e9
+            if not 0<=elapsed<=1500:
+                (root/'post-replay-skipped.json').write_text(json.dumps({'reason':'insufficient remaining hosted arm budget'}))
+                return
+            try:
+                original,report=bound_receipt(root)
+                original_exit=int((root/'original-exit.txt').read_text())
+            except (OSError,ValueError,KeyError,TypeError,AssertionError):
+                (root/'post-replay-skipped.json').write_text(json.dumps({'reason':'original cleanup/identity not qualified'}))
+                return
+            # Do not displace original receipts, even if the hosted action is killed.
+            # Re-run uses an isolated cwd with the original verified test scripts.
+            before={str(p.relative_to(root)):sha(p) for p in root.rglob('*') if p.is_file()}
+            work=Path(tempfile.mkdtemp(prefix='.recorder-replay-',dir=root.parent)).resolve()
+            (work/'tests').symlink_to(Path('tests').resolve(),target_is_directory=True)
+            replay_root=work/'recorder-media-results'
+            summary={'schema':1,'scope':'second run only; original result is authoritative',
+                     'originalNonce':original['nonce'],'originalExit':original_exit,'qualified':False}
+            try:
+                replay_root.mkdir()
+                try:
+                    replay=subprocess.run(['python3',str(helper.resolve()),'--',*COMMAND],timeout=450,cwd=work)
+                    summary['replayWrapperExit']=replay.returncode
+                    result=replay_root/'report.json'
+                    with result.open('wb') as out:
+                        read=subprocess.run(['adb','exec-out','run-as','org.androidcontrol.app','cat','cache/recorder-media/report.json'],stdout=out,stderr=subprocess.DEVNULL,timeout=15)
+                    if read.returncode!=0:raise ValueError('replay report unavailable')
+                    receipt,new=bound_receipt(replay_root)
+                    assert receipt['nonce']!=original['nonce']
+                    trace=json.loads((replay_root/'guest-scheduler-binder.json').read_text())
+                    raw=replay_root/'guest-scheduler-binder.pftrace'
+                    assert trace['trace_started'] and trace['trace_stop_verified'] and trace['pull_verified']
+                    assert trace['original_exit']==receipt['exitCode'] and trace['trace_sha256']==sha(raw)
+                    assert trace['trace_bytes']==raw.stat().st_size and 0<raw.stat().st_size<=67108864
+                    summary.update(qualified=True,replayNonce=receipt['nonce'],replayPid=receipt['pid'],replayExit=receipt['exitCode'],replayPassed=new.get('passed') is True,traceScope='capture present and nonce-bound; intervals/trace data loss still need offline qualification')
+                except (OSError,ValueError,KeyError,TypeError,AssertionError,subprocess.SubprocessError) as exc:
+                    # Never treat a previous run's cached report as the replay.
+                    (replay_root/'report.json').unlink(missing_ok=True)
+                    summary['error']=type(exc).__name__
+                (replay_root/'post-replay-result.json').write_text(json.dumps(summary,indent=2)+'\n')
+            finally:
+                if replay_root.exists():replay_root.rename(root/'post-replay-trace')
+                shutil.rmtree(work)
+                assert all(sha(root/p)==digest for p,digest in before.items()),'original evidence modified by replay'
+        if __name__=='__main__':
+            if len(sys.argv)!=2:raise SystemExit(2)
+            run(Path(sys.argv[1]))
+        POSTREPLAY
+        test "$(shasum -a 256 "$RUNNER_TEMP/recorder-post-replay-trace.py" | cut -d' ' -f1)" = 448d363e4fb964361553e939a8ca10b67c7f408680ca0d20100277445d2f8739
+        cat > "$RUNNER_TEMP/test-post-replay-trace.py" <<'POSTREPLAYTEST'
+        import importlib.util,json,os,pathlib,subprocess,tempfile,unittest,time
+        from unittest.mock import patch
+        p=pathlib.Path(__file__).with_name('recorder-post-replay-trace.py')
+        spec=importlib.util.spec_from_file_location('replay',p);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+        class Test(unittest.TestCase):
+         def scenario(self,kind,status=1):
+          with tempfile.TemporaryDirectory() as temp:
+           root=pathlib.Path(temp)/'recorder-media-results';root.mkdir()
+           old={'nonce':'a'*32,'pid':101,'cleanup':'stopped-and-absent','totalCeilingAdhered':True,'exitCode':status}
+           if kind=='badcleanup':old['cleanup']='unknown'
+           (root/'media-command.json').write_text(json.dumps(old))
+           (root/'report.json').write_text(json.dumps({'runNonce':'a'*32,'pid':101,'passed':status==0}))
+           (root/'original-exit.txt').write_text(str(status))
+           (root/'emulator-launch-start.txt').write_text(str(int(time.time())-(1600 if kind=='budget' else 1)))
+           saved={x.name:x.read_bytes() for x in root.iterdir()}
+           called=[]
+           def runner(argv,**kw):
+            called.append(argv)
+            if argv[0]=='python3':
+             if kind=='timeout':raise subprocess.TimeoutExpired(argv,450)
+             replay_root=pathlib.Path(kw['cwd'])/'recorder-media-results'
+             new={**old,'nonce':'b'*32,'pid':202,'exitCode':0}
+             (replay_root/'media-command.json').write_text(json.dumps(new))
+             trace=replay_root/'guest-scheduler-binder.pftrace';trace.write_bytes(b'fixture trace')
+             (replay_root/'guest-scheduler-binder.json').write_text(json.dumps({'trace_started':True,'trace_stop_verified':True,'pull_verified':True,'original_exit':0,'trace_sha256':m.sha(trace) if kind!='badtrace' else 'x','trace_bytes':trace.stat().st_size}))
+             return subprocess.CompletedProcess(argv,0)
+            assert argv[:3]==['adb','exec-out','run-as']
+            kw['stdout'].write(json.dumps({'runNonce':'a'*32 if kind=='stale' else 'b'*32,'pid':101 if kind=='stale' else 202,'passed':True}).encode())
+            return subprocess.CompletedProcess(argv,0)
+           with patch.dict(os.environ,m.SCOPE,clear=True),patch.object(m.subprocess,'run',runner):m.run(pathlib.Path('/fake/trace-helper.py'),root)
+           self.assertEqual(saved,{name:(root/name).read_bytes() for name in saved})
+           if kind in ('badcleanup','budget'):
+            self.assertFalse(called);self.assertTrue((root/'post-replay-skipped.json').exists());return
+           rec=json.loads((root/'post-replay-trace/post-replay-result.json').read_text())
+           self.assertEqual(rec['originalExit'],status)
+           self.assertEqual(rec['qualified'],kind=='valid')
+           if kind=='valid':self.assertEqual(rec['replayNonce'],'b'*32)
+           else:self.assertFalse((root/'post-replay-trace/report.json').exists())
+         def test_valid_original_failure(self):self.scenario('valid',1)
+         def test_valid_original_success(self):self.scenario('valid',0)
+         def test_timeout(self):self.scenario('timeout')
+         def test_stale_report(self):self.scenario('stale')
+         def test_digest_mismatch(self):self.scenario('badtrace')
+         def test_no_qualified_cleanup(self):self.scenario('badcleanup')
+         def test_insufficient_budget(self):self.scenario('budget')
+         def test_outside_scope(self):
+          with patch.dict(os.environ,{},clear=True),patch.object(m.subprocess,'run',side_effect=AssertionError('no external action')):self.assertRaises(ValueError,m.run,pathlib.Path('/fake'))
+        if __name__=='__main__':unittest.main()
+        POSTREPLAYTEST
+        test "$(shasum -a 256 "$RUNNER_TEMP/test-post-replay-trace.py" | cut -d' ' -f1)" = 8f840237a912abb91630b261e3e750bc6b4a00d53651cd2d39ed083e1a605a12
+        python3 "$RUNNER_TEMP/test-post-replay-trace.py"
+        cat > "$RUNNER_TEMP/pair-test.sh" <<'RUN'
+        set -euo pipefail
+        cores="$1"
+        [[ "$cores" =~ ^[12]$ && "${RAM_PROFILE:-}" == default ]]
+        printf '%s\n' "$RAM_PROFILE" > recorder-media-results/ram-profile.txt
+        python3 - <<'PY'
+        import json,hashlib
+        from pathlib import Path
+        for e in json.loads(Path('pair/apk-identity.json').read_text()).values():
+            b=Path(e['path']).read_bytes();assert len(b)==e['bytes'] and hashlib.sha256(b).hexdigest()==e['sha256']
+        PY
+        cp pair/apk-identity.json pair/integration-source.txt pair/diagnostic-source.txt recorder-media-results/
+        expected=0; [[ "$cores" = 2 ]] && expected=0-1
+        adb shell cat /sys/devices/system/cpu/online /sys/devices/system/cpu/present /sys/devices/system/cpu/possible > recorder-media-results/guest-cpu-topology.txt
+        for key in online present possible;do test "$(adb shell cat "/sys/devices/system/cpu/$key" | tr -d '\r')" = "$expected";done
+        adb shell getprop ro.hardware.egl > recorder-media-results/guest-egl.txt
+        adb shell getprop ro.hardware.vulkan > recorder-media-results/guest-vulkan.txt
+        python3 "$RUNNER_TEMP/pair-sample.py" &
+        sampler=$!
+        trap 'kill "$sampler" 2>/dev/null || true; wait "$sampler" 2>/dev/null || true' EXIT
+        python3 -c 'import time;print(time.time_ns())' > recorder-media-results/pretest-start-ns.txt
+        sleep 240
+        [[ "${SAMPLER_DURING_MEDIA:-}" =~ ^[01]$ ]]
+        printf '%s\n' "$SAMPLER_DURING_MEDIA" > recorder-media-results/sampler-mode.txt
+        touch recorder-media-results/sampler.pause
+        for i in {1..250}; do
+          [[ -s recorder-media-results/sampler.paused ]] && break
+          kill -0 "$sampler"
+          sleep 0.1
+        done
+        test -s recorder-media-results/sampler.paused
+        cp recorder-media-results/sampler.paused recorder-media-results/sampler-paused-before.txt
+        if [[ "$SAMPLER_DURING_MEDIA" == 1 ]]; then
+          rm recorder-media-results/sampler.pause
+        fi
+        python3 -c 'import time;print(time.time_ns())' > recorder-media-results/original-start-ns.txt
+        status=0
+        # Preserve original test exit, sampler, and separately identify diagnostics.
+        export RECORDER_PREMARKER_DIAGNOSTIC=1
+        export RECORDER_TRACE_ORIGINAL="${TRACE_ORIGINAL:-0}"
+        printf '%s\n' "$RECORDER_TRACE_ORIGINAL" > recorder-media-results/trace-original-mode.txt
+        bash tests/run-recorder-media-checks.sh manager integration "$cores" || status=$?
+        python3 -c 'import time;print(time.time_ns())' > recorder-media-results/original-end-ns.txt
+        printf '%s\n' "$status" > recorder-media-results/original-exit.txt
+        # After the original result, retain only numeric codec allocation stage
+        # markers from the same synthetic PID. Never alter the media outcome.
+        python3 "$RUNNER_TEMP/recorder-allocation-phases.py" recorder-media-results > recorder-media-results/allocation-phases.json || true
+        # Every crossover arm ends after the same original workload.
+        kill "$sampler" 2>/dev/null || true; wait "$sampler" 2>/dev/null || true
+        trap - EXIT
+        if [[ "$status" != 0 && ! -s recorder-media-results/registered-instrumentation.txt ]]; then
+          python3 - <<'INSTALLFAIL' || true
+        import json,re,subprocess,time
+        from pathlib import Path
+        probes=[
+            ('adb_state',['get-state'],r'device|offline|unknown'),
+            ('boot_completed',['shell','getprop','sys.boot_completed'],r'[01]'),
+            ('system_server_pid',['shell','pidof','system_server'],r'[1-9][0-9]{0,9}'),
+            ('package_service',['shell','service','check','package'],r'Service package: (?:found|not found)'),
+        ]
+        result={'schema':1,'scope':'post-original failure observations only; no retry, causal inference or test alteration','probes':{}}
+        for label,args,pattern in probes:
+            start=time.monotonic_ns()
+            try:
+                r=subprocess.run(['adb',*args],capture_output=True,text=True,errors='replace',timeout=5)
+                v=r.stdout.strip()
+                row={'exit':r.returncode,'value':v if re.fullmatch(pattern,v) else None,'state':'observed' if r.returncode==0 and re.fullmatch(pattern,v) else 'unqualified'}
+            except (OSError, subprocess.TimeoutExpired):
+                row={'state':'unavailable','value':None,'exit':None}
+            row['elapsedNs']=time.monotonic_ns()-start
+            result['probes'][label]=row
+        Path('recorder-media-results/package-service-postfailure.json').write_text(json.dumps(result,indent=2)+'\n')
+        INSTALLFAIL
+        fi
+        exit "$status"
+        RUN
+        bash -n "$RUNNER_TEMP/pair-test.sh"
+    - name: Bind original single-runner ACL guard and verify narrowed branch scope
+      shell: bash
+      run: |
+        set -euo pipefail
+        git cat-file -e fd7a1bf4e78c1f590667838ae22704ac5d202b3f^{commit}
+        git show fd7a1bf4e78c1f590667838ae22704ac5d202b3f:tests/check-recorder-kvm-access.py > tests/check-recorder-kvm-access.py
+        test "$(git hash-object tests/check-recorder-kvm-access.py)" = 144142ad759003ad17771ba911d7df5e3327901f
+        git show fd7a1bf4e78c1f590667838ae22704ac5d202b3f:tests/recorder-kvm-scoped-acl.py > tests/recorder-kvm-scoped-acl.py
+        test "$(git hash-object tests/recorder-kvm-scoped-acl.py)" = 97ace2ec496ec93dcad7115caee7a81497fa33bc
+        git show fd7a1bf4e78c1f590667838ae22704ac5d202b3f:tests/recorder-kvm-acl-observer.py > tests/recorder-kvm-acl-observer.py
+        test "$(git hash-object tests/recorder-kvm-acl-observer.py)" = 2f7143bf38ad00f073d0d5b0f3487070a711f0ce
+        git show fd7a1bf4e78c1f590667838ae22704ac5d202b3f:tests/test-recorder-kvm-access.py > tests/test-recorder-kvm-access.py
+        test "$(git hash-object tests/test-recorder-kvm-access.py)" = 99f21e83bb02632a2fc84ea755ec8cacb70be2ad
+        git show fd7a1bf4e78c1f590667838ae22704ac5d202b3f:tests/test-recorder-kvm-acl-observer.py > tests/test-recorder-kvm-acl-observer.py
+        test "$(git hash-object tests/test-recorder-kvm-acl-observer.py)" = fb5395f20d087388c4263b3ec7aca41448f27cf5
+        git show fd7a1bf4e78c1f590667838ae22704ac5d202b3f:tests/test-recorder-kvm-scoped-acl.py > tests/test-recorder-kvm-scoped-acl.py
+        test "$(git hash-object tests/test-recorder-kvm-scoped-acl.py)" = 239a2c87b6c46c9c5b4db0aeb3fc4591dde9f05a
+        git show fd7a1bf4e78c1f590667838ae22704ac5d202b3f:tests/recorder-workflow-matrix.py > tests/recorder-workflow-matrix.py
+        test "$(git hash-object tests/recorder-workflow-matrix.py)" = ca65b3daf3450ed27178e4073da4bee0426bb156
+        git show fd7a1bf4e78c1f590667838ae22704ac5d202b3f:.github/workflows/recorder-kvm-scoped-diagnostic.yml > .github/workflows/recorder-kvm-scoped-diagnostic.yml
+        git show fd7a1bf4e78c1f590667838ae22704ac5d202b3f:.github/workflows/recorder-media.yml > .github/workflows/recorder-media.yml
+        python3 tests/test-recorder-kvm-scoped-acl.py
+        python3 tests/test-recorder-kvm-acl-observer.py
+        python3 tests/test-recorder-kvm-access.py
+        git show HEAD:.github/workflows/recorder-media.yml > .github/workflows/recorder-media.yml
+        python3 - <<'PYCODE'
+        from pathlib import Path
+        p=Path('tests/recorder-kvm-scoped-acl.py'); s=p.read_text();old='diagnostic/recorder32-kvm-scoped-acl';new='diagnostic/recorder32-kvm-matched-20261228';assert s.count(old)==1;p.write_text(s.replace(old,new))
+        PYCODE
+        python3 - <<'PYCODE'
+        import importlib.util
+        s=importlib.util.spec_from_file_location('guard','tests/recorder-kvm-scoped-acl.py');g=importlib.util.module_from_spec(s);s.loader.exec_module(g)
+        env={'GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':'c933103/AndroidControl','GITHUB_EVENT_NAME':'push','GITHUB_REF':g.BRANCH,'RUNNER_ENVIRONMENT':'github-hosted','RUNNER_OS':'Linux','ImageOS':'ubuntu24','RECORDER_KVM_ACL_CPU':'1','RECORDER_KVM_ACL_SCOPE':'recorder32-standard-ubuntu24','RUNNER_TEMP':'/fixture'}
+        assert g.scoped(env);assert g.scoped({**env,'RECORDER_KVM_ACL_CPU':'2'})
+        for k in env: assert not g.scoped({**env,k:''}),k
+        assert not g.scoped({**env,'GITHUB_REF':'refs/heads/diagnostic/recorder32-kvm-scoped-acl'})
+        PYCODE
+    - name: Prepare verified single-runner device access (separate diagnostic only)
+      if: runner.environment == 'github-hosted'
+      run: |
+        python3 tests/recorder-kvm-acl-observer.py > "$RUNNER_TEMP/recorder32-acl-observer.log" 2>&1 &
+        for attempt in $(seq 1 80); do
+          if [ -f "$RUNNER_TEMP/recorder32-acl-observer.ready" ]; then break; fi
+          sleep .25
+        done
+        test -f "$RUNNER_TEMP/recorder32-acl-observer.ready"
+        python3 tests/recorder-kvm-scoped-acl.py setup
+    - name: Run one matched fresh guest
+      id: arm
+      uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+      timeout-minutes: 35
+      with:
+        emulator-build: '16970787'
+        api-level: 35
+        target: google_apis
+        arch: x86_64
+        avd-name: recorder-kvm-matched
+        force-avd-creation: true
+        cores: ${{ matrix.cpu }}
+        disable-linux-hw-accel: false
+        disable-animations: false
+        disable-spellchecker: false
+        enable-hw-keyboard: false
+        emulator-boot-timeout: 1200
+        pre-emulator-launch-script: |
+          set -euo pipefail
+          mkdir -p recorder-media-results
+          date +%s > recorder-media-results/emulator-launch-start.txt
+          python3 tests/recorder-kvm-scoped-acl.py pre-launch && python3 tests/check-recorder-kvm-access.py && python3 tests/check-recorder-acceleration.py 35 kvm
+          lscpu -p=CPU,CORE,SOCKET > recorder-media-results/host-topology.txt
+        emulator-options: -accel on -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none -qemu -smp cores=${{ matrix.cpu }}
+        script: |
+          set -euo pipefail
+          python3 tests/recorder-kvm-scoped-acl.py media-entry
+          python3 - <<'PYCODE'
+          import os,subprocess,sys
+          from pathlib import Path
+          sys.path.insert(0,'tests')
+          from importlib import import_module
+          revision=import_module('recorder-runtime-identity').revision
+          root=Path(os.environ['ANDROID_HOME'])
+          assert revision(root/'emulator/source.properties')=='37.3.10'
+          assert revision(root/'system-images/android-35/google_apis/x86_64/source.properties')=='9'
+          assert subprocess.check_output(['adb','shell','getprop','ro.build.fingerprint'],text=True).strip()=='google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys'
+          PYCODE
+          result=0
+          RAM_PROFILE=default TRACE_ORIGINAL=${{ matrix.trace }} SAMPLER_DURING_MEDIA=0 bash "$RUNNER_TEMP/pair-test.sh" ${{ matrix.cpu }} || result=$?
+          observe=0
+          python3 tests/recorder-kvm-scoped-acl.py media-exit || observe=$?
+          if [ "$result" != 0 ]; then exit "$result"; fi
+          exit "$observe"
+    - name: Restore and verify original ACL even after media failure
+      if: always() && runner.environment == 'github-hosted'
+      run: python3 tests/recorder-kvm-scoped-acl.py restore
+    - name: Stop bounded read-only observer
+      if: always() && runner.environment == 'github-hosted'
+      run: |
+        touch "$RUNNER_TEMP/recorder32-acl-observer.stop"
+        for attempt in $(seq 1 24); do
+          if grep -q '"kind": "end"' recorder-media-results/kvm-acl-observer.jsonl 2>/dev/null; then break; fi
+          sleep .25
+        done
+        if [ -f recorder-media-results/kvm-acl-observer.jsonl ]; then
+          grep -q '"kind": "end"' recorder-media-results/kvm-acl-observer.jsonl
+        fi
+    - name: Retain original result and qualify matched arm
+      if: always()
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p pair/arm
+        if [[ -d recorder-media-results ]]; then cp -a recorder-media-results/. pair/arm/; fi
+        printf '%s\n' '${{ steps.arm.outcome }}' > pair/arm/action-outcome.txt
+        python3 - <<'PY'
+        import json
+        from pathlib import Path
+        pair=Path('pair')
+        expected=json.loads((pair/'apk-identity.json').read_text())
+        arms=('arm',)
+        outcomes={}
+        for arm, mode, cpus, profile, sampler_mode in zip(arms, ('${{ matrix.trace }}',), ('0' if '${{ matrix.cpu }}'=='1' else '0-1',), ('default',), ('0',)):
+            folder=pair/arm
+            result={'outcome':(folder/'action-outcome.txt').read_text().strip()}
+            result['artifact_attested']=(
+                (folder/'apk-identity.json').exists()
+                and json.loads((folder/'apk-identity.json').read_text()) == expected
+                and (folder/'guest-cpu-topology.txt').read_text().split() == [cpus]*3
+                and (folder/'trace-original-mode.txt').read_text().strip() == mode
+            ) if all((folder/n).exists() for n in ('guest-cpu-topology.txt','trace-original-mode.txt')) else False
+            result['memory_profile']=profile
+            result['memory_profile_matches']=(folder/'ram-profile.txt').exists() and (folder/'ram-profile.txt').read_text().strip()==profile
+            samples=[]
+            for line in (folder/'scheduler-numeric.jsonl').read_text().splitlines() if (folder/'scheduler-numeric.jsonl').exists() else ():
+                try:
+                    source=json.loads(line)['sources']['meminfo']
+                    if source['exit']==0:
+                        for entry in source['rows']:
+                            if entry.startswith('MemTotal:'):
+                                samples.append(int(entry.split()[1]))
+                except (ValueError, KeyError, TypeError, IndexError): pass
+            result['sampler_qualified']=False
+            try:
+                start=int((folder/'original-start-ns.txt').read_text())
+                end=int((folder/'original-end-ns.txt').read_text())
+                paused=int((folder/'sampler-paused-before.txt').read_text())
+                pretest=int((folder/'pretest-start-ns.txt').read_text())
+                rows=[json.loads(line) for line in (folder/'scheduler-numeric.jsonl').read_text().splitlines()]
+                valid_intervals=bool(rows) and all(
+                    isinstance(row['hostWallNs'],int) and isinstance(row['hostEndWallNs'],int)
+                    and 0 < row['hostWallNs'] <= row['hostEndWallNs']
+                    for row in rows)
+                valid_intervals=valid_intervals and all(a['hostEndWallNs']<=b['hostWallNs'] for a,b in zip(rows,rows[1:]))
+                observed=lambda row: 'sampleError' not in row and 'sampleError' not in row.get('sources',{}) and row.get('sources',{}).get('meminfo',{}).get('state')=='observed'
+                before=[row for row in rows if row['hostWallNs']>=pretest and row['hostEndWallNs']<=paused and observed(row)]
+                overlapping=[row for row in rows if row['hostWallNs'] < end and row['hostEndWallNs'] > start]
+                matching=(folder/'sampler-mode.txt').read_text().strip()==sampler_mode
+                result['pretest_samples']=len(before)
+                result['overlap_samples']=len(overlapping)
+                result['overlap_successful_samples']=sum(observed(row) for row in overlapping)
+                result['sampler_qualified']=matching and valid_intervals and bool(before) and pretest+239_000_000_000<=paused<=start<end and (result['overlap_successful_samples']>0 if sampler_mode=='1' else not overlapping)
+            except (OSError,ValueError,KeyError,TypeError):pass
+            result['memtotal_kib']=sorted(set(samples))
+            result['profile_observed']=len(result['memtotal_kib'])==1 and result['memory_profile_matches']
+            result['original_exit']=(folder/'original-exit.txt').read_text().strip() if (folder/'original-exit.txt').exists() else None
+            report=json.loads((folder/'report.json').read_text()) if (folder/'report.json').exists() else {}
+            observations=report.get('encoderObservations', [])
+            result['encoder_gate']=(
+                len(observations)==2 and all(row['outcome']=='success' for row in observations)
+                and {row['codec'].split()[-1] for row in observations}=={'audio/mp4a-latm','audio/opus'}
+                and all(row['callerScheduler']['status'] in ('observed','unavailable') for row in observations)
+            )
+            result['passed']=result['artifact_attested'] and result['outcome']=='success' and result['original_exit']=='0' and result['encoder_gate']
+            result['host_install_stages']=None
+            if (folder/'host-install-stages.txt').exists():
+                result['host_install_stages']=(folder/'host-install-stages.txt').read_text().splitlines()
+            result['install_stages_verified']=result['host_install_stages']==['app-install start','app-install exit 0','test-install start','test-install exit 0','registration start','registration exit 0']
+            result['original_report_present']=bool(report)
+            result['package_service_postfailure_present']=(folder/'package-service-postfailure.json').exists()
+            # trace ON arms require byte integrity and post-idle bound receipt for diagnostic qualification.
+            result['postidle_receipt_verified']=None
+            if mode=='1':
+                try:
+                    import hashlib
+                    trace=json.loads((folder/'guest-scheduler-binder.json').read_text())
+                    raw=(folder/'guest-scheduler-binder.pftrace').read_bytes()
+                    result['postidle_receipt_verified']=(
+                        trace['idle_gate_matches_terminal_identity'] and trace['trace_stop_verified'] and trace['pull_verified']
+                        and trace['original_start_mono_ns'] <= trace['idle_gate_observed_mono_ns'] <= trace['trace_ready_monotonic_ns'] <= trace['original_end_mono_ns']
+                        and len(raw)==trace['trace_bytes'] and hashlib.sha256(raw).hexdigest()==trace['trace_sha256'])
+                except (OSError,KeyError,TypeError,ValueError):result['postidle_receipt_verified']=False
+            outcomes[arm]=result
+        observed=[v['memtotal_kib'][0] for v in outcomes.values() if v['profile_observed']]
+        # Vary CPU topology and post-idle diagnostic tracing with the external sampler quiet; do not require the two topologies
+        # to report identical reserved memory. All arms use the same default RAM request.
+        qualified=len(observed)==1 and all(v['sampler_qualified'] for v in outcomes.values())
+        (pair/'quiet-trace-contrast-outcomes.json').write_text(json.dumps({'profiles_verified':qualified,'arms':outcomes},indent=2)+'\n')
+        assert qualified and all(value['passed'] for value in outcomes.values()),outcomes
+        assert all(value['postidle_receipt_verified'] is not False for value in outcomes.values()),outcomes
+        assert all(value['install_stages_verified'] for value in outcomes.values()),outcomes
+        PY
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: recorder-kvm-matched-${{ matrix.cpu }}cpu-trace-${{ matrix.trace }}-${{ github.sha }}
+        path: pair/
+        if-no-files-found: error
+    strategy:
+      fail-fast: false
+      matrix:
+        cpu:
+        - 1
+        - 2
+        trace:
+        - '0'
+        - '1'
+    env:
+      RECORDER_KVM_ACL_SCOPE: recorder32-standard-ubuntu24
+      RECORDER_KVM_ACL_CPU: ${{ matrix.cpu }}
+      RECORDER_KVM_ACL_APPLICATION: manager
