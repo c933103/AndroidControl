@@ -1,4 +1,4 @@
-name: Recorder API35 macOS 26 Intel pre-command scheduler contrast
+name: Recorder API35 macOS 26 Intel renderer and CPU scheduler contrast
 'on':
   push:
     branches:
@@ -1323,6 +1323,20 @@ jobs:
         for key in online present possible;do test "$(adb shell cat "/sys/devices/system/cpu/$key" | tr -d '\r')" = "$expected";done
         adb shell getprop ro.hardware.egl > recorder-media-results/guest-egl.txt
         adb shell getprop ro.hardware.vulkan > recorder-media-results/guest-vulkan.txt
+        # Diagnostic-only passive graphics identity, before the original 240 s pretest.
+        printf '%s\n' "$GPU_PROFILE" > recorder-media-results/gpu-profile.txt
+        [[ "$GPU_PROFILE" =~ ^(host|swiftshader)$ ]]
+        python3 - <<'GPUINFO'
+        import re,subprocess
+        from pathlib import Path
+        try:
+            r=subprocess.run(['adb','shell','dumpsys','SurfaceFlinger'],capture_output=True,text=True,timeout=12)
+            lines=[l.strip() for l in r.stdout.splitlines() if re.match(r'^\s*(?:GLES:|Vulkan:|RenderEngine.*backend|RenderEngine.*type)',l,re.I)] if r.returncode==0 else []
+        except (OSError,subprocess.TimeoutExpired):lines=[]
+        Path('recorder-media-results/guest-renderer.txt').write_text('\n'.join(lines)+ ('\n' if lines else ''))
+        GPUINFO
+        # Capture only emulator GPU switch values from host process rows, not full argv.
+        ps -ww -axo command | python3 -c 'import re,sys; print("\n".join(sorted(set(m[1] for l in sys.stdin if "recorder-precommand" in l and re.search(r"(?:^|/)(?:qemu-system-x86_64(?:-headless)?|emulator)(?: |$)",l) for m in re.finditer(r"(?:^|\s)-gpu\s+(host|swiftshader)(?:\s|$)",l)))))' > recorder-media-results/host-gpu-switch.txt
         python3 "$RUNNER_TEMP/pair-sample.py" &
         sampler=$!
         trap 'kill "$sampler" 2>/dev/null || true; wait "$sampler" 2>/dev/null || true' EXIT
@@ -1465,7 +1479,7 @@ jobs:
         assert subprocess.check_output(['adb','shell','getprop','ro.build.fingerprint'],text=True).strip()=='google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys'
         PYCODE
         result=0
-        RAM_PROFILE=default TRACE_ORIGINAL=${{ matrix.trace }} SAMPLER_DURING_MEDIA=0 bash "$RUNNER_TEMP/pair-test.sh" ${{ matrix.cpu }} || result=$?
+        RAM_PROFILE=default GPU_PROFILE=${{ matrix.gpu }} TRACE_ORIGINAL=${{ matrix.trace }} SAMPLER_DURING_MEDIA=0 bash "$RUNNER_TEMP/pair-test.sh" ${{ matrix.cpu }} || result=$?
         observe=0
         if [[ "$(uname -s)" == Linux ]]; then python3 tests/recorder-kvm-scoped-acl.py media-exit || observe=$?; fi
         if [ "$result" != 0 ]; then exit "$result"; fi
@@ -1491,7 +1505,7 @@ jobs:
         enable-hw-keyboard: false
         emulator-boot-timeout: 1200
         pre-emulator-launch-script: bash "$RUNNER_TEMP/kvm-matched-prelaunch.sh"
-        emulator-options: -accel on -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none -qemu -smp cores=${{ matrix.cpu }}
+        emulator-options: -accel on -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none -qemu -smp cores=${{ matrix.cpu }}
         script: bash "$RUNNER_TEMP/kvm-matched-media.sh"
     - name: Restore and verify original ACL even after media failure
       if: always() && runner.environment == 'github-hosted' && steps.aclsetup.outcome != 'skipped' && runner.os == 'Linux'
@@ -1532,6 +1546,13 @@ jobs:
                 and (folder/'guest-cpu-topology.txt').read_text().split() == [cpus]*3
                 and (folder/'trace-original-mode.txt').read_text().strip() == mode
             ) if all((folder/n).exists() for n in ('guest-cpu-topology.txt','trace-original-mode.txt')) else False
+            result['gpu_requested']='${{ matrix.gpu }}'
+            result['gpu_profile_matches']=(folder/'gpu-profile.txt').exists() and (folder/'gpu-profile.txt').read_text().strip()==result['gpu_requested']
+            result['gpu_host_switches']=(folder/'host-gpu-switch.txt').read_text().split() if (folder/'host-gpu-switch.txt').exists() else []
+            result['gpu_renderer']=(folder/'guest-renderer.txt').read_text().strip() if (folder/'guest-renderer.txt').exists() else ''
+            renderer=result['gpu_renderer'].lower()
+            result['gpu_renderer_observed']=bool(renderer) and (('swiftshader' in renderer) if result['gpu_requested']=='swiftshader' else ('swiftshader' not in renderer and any(s in renderer for s in ('metal','intel','apple','amd','radeon','nvidia'))))
+            result['gpu_contrast_qualified']=result['gpu_profile_matches'] and result['gpu_renderer_observed'] and result['gpu_host_switches']==[result['gpu_requested']]
             result['memory_profile']=profile
             result['memory_profile_matches']=(folder/'ram-profile.txt').exists() and (folder/'ram-profile.txt').read_text().strip()==profile
             samples=[]
@@ -1606,23 +1627,30 @@ jobs:
         assert qualified and all(value['passed'] for value in outcomes.values()),outcomes
         assert all(value['precommand_receipt_verified'] for value in outcomes.values()),outcomes
         assert all(value['install_stages_verified'] for value in outcomes.values()),outcomes
+        assert all(value['gpu_contrast_qualified'] for value in outcomes.values()),outcomes
         PY
     - uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: recorder-precommand-${{ matrix.runner }}-${{ matrix.cpu }}cpu-trace-${{ matrix.trace }}-${{ github.sha }}
+        name: recorder-renderer-${{ matrix.runner }}-${{ matrix.cpu }}cpu-${{ matrix.gpu }}-trace-${{ matrix.trace }}-${{ github.sha }}
         path: pair/
         if-no-files-found: error
     strategy:
       fail-fast: false
       matrix:
-        runner:
-        - macos-26-intel
-        cpu:
-        - 1
-        - 2
-        trace:
-        - '1'
+        include:
+        - runner: macos-26-intel
+          cpu: 1
+          trace: '1'
+          gpu: swiftshader
+        - runner: macos-26-intel
+          cpu: 1
+          trace: '1'
+          gpu: host
+        - runner: macos-26-intel
+          cpu: 2
+          trace: '1'
+          gpu: host
     env:
       RECORDER_KVM_ACL_SCOPE: recorder32-standard-ubuntu24
       RECORDER_KVM_ACL_CPU: ${{ matrix.cpu }}
