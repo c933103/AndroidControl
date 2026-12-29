@@ -1,4 +1,4 @@
-name: Recorder API35 macOS 26 Intel renderer and CPU scheduler contrast
+name: Recorder API35 macOS 26 Intel matched SwiftShader CPU contrast
 'on':
   push:
     branches:
@@ -1644,13 +1644,9 @@ jobs:
           trace: '1'
           gpu: swiftshader
         - runner: macos-26-intel
-          cpu: 1
-          trace: '1'
-          gpu: host
-        - runner: macos-26-intel
           cpu: 2
           trace: '1'
-          gpu: host
+          gpu: swiftshader
     env:
       RECORDER_KVM_ACL_SCOPE: recorder32-standard-ubuntu24
       RECORDER_KVM_ACL_CPU: ${{ matrix.cpu }}
