@@ -1,0 +1,13 @@
+# Keep Android image installation separate from guest and codec results
+
+[Job 164533213710](https://github.com/c933103/AndroidControl/actions/runs/53132904867/job/164533213710) on e24f456a433b021ba9729c0166da892675f7d7cc failed **before an observed emulator launch**. Its last setup command was sdkmanager installing system-images;android-35;google_apis;x86_64 from stable channel 0 at 11:38:03.515 UTC. The enclosing 35-minute step timed out at 12:11:51.338, not a 35-minute media test or an established Android crash. For comparison [the previous untraced arm](https://github.com/c933103/AndroidControl/actions/runs/53129438046/job/164522345325) advanced from the same command to AVD creation in 34.7 seconds. The [pinned installer](https://github.com/ReactiveCircus/android-emulator-runner/blob/a421e43855164a8197daf9d8d40fe71c6996bb0d/src/sdk-installer.ts) suppresses command output. The stall cannot be assigned specifically to the download, unpacking, an SDK lock or another cause.
+
+Actions artifact 18400224079, SHA-256 fbb9e79b201924ba84e35a580997f2e1e2e66456850c50cc71841a7334832f1c, 4,275 bytes, 10 distinct entries, CRC verified. Host receipts contain the expected app and test digests and the restored exit predicate parser. Guest profile not verified, original exit null, no install stages, target report, process exit record or guest observation. This neither confirms nor refutes the earlier invalid start.
+
+This diagnostic adds a preparation step restricted to the macOS arm. It uses the runner's existing SDK manager, stable package and normal SDK directory. No input, raw installer output, new credential, mirror, automatic license response, cache reuse between machines or change to permissions. Require revision 9 and nonempty system image. The package request has a 300-second budget and no retries. Only a fixed stage label and duration are written to pair/image-setup.json; failure stops the job before the guest. The original action still checks for SDK updates and can fail independently. The existing 55-minute job, 35-minute action, original install/boot, runtime fingerprint, identity, application, watchdog, command, qualification and 11 media checks are unchanged. The image file precheck is not boot or integrity proof.
+
+At the root with Python and PyYAML:
+
+    python3 verification/recorder32/20270101-image-preflight/test-setup.py
+
+This checks byte equality against the previous workflow when the new step is removed, validates the single-guest matrix and permissions, then exercises the step with nine local fake installer cases. Only the timeout test shortens the simulated waiting period. A passing stub is not Android acceptance. No raw archives, process information, or user media are included.

@@ -1533,6 +1533,64 @@ jobs:
         MEDIAHOOK
         bash -n "$RUNNER_TEMP/kvm-matched-prelaunch.sh"
         bash -n "$RUNNER_TEMP/kvm-matched-media.sh"
+    - name: Bound stable API 35 image preparation before starting the emulator
+      if: runner.os == 'macOS'
+      timeout-minutes: 6
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 - <<'PYSETUP'
+        import json,os,signal,subprocess,time
+        from pathlib import Path
+        home=Path(os.environ['ANDROID_HOME'])
+        tool=home/'cmdline-tools/latest/bin/sdkmanager'
+        target='system-images;android-35;google_apis;x86_64'
+        image=home.joinpath(*target.split(';'))
+        report=Path('pair/image-setup.json')
+        start=time.monotonic()
+        def save(phase):
+            msg={'stage':phase,'seconds':round(time.monotonic()-start,3)}
+            report.write_text(json.dumps(msg,sort_keys=True)+'\n')
+            print(json.dumps(msg,sort_keys=True),flush=True)
+        def fail(phase):
+            save(phase)
+            raise SystemExit(1)
+        def valid():
+            try:
+                prop=image/'source.properties'
+                if prop.stat().st_size>16384:return False
+                values=[line.partition('=')[2].strip() for line in prop.read_text().splitlines()
+                        if line.partition('=')[0].strip()=='Pkg.Revision']
+                return values==['9'] and (image/'system.img').stat().st_size>0
+            except (OSError,UnicodeError):
+                return False
+        if valid():
+            save('already-present-rev9')
+            raise SystemExit(0)
+        if not tool.is_file() or not os.access(tool,os.X_OK):
+            fail('no-sdkmanager')
+        save('installing')
+        try:
+            proc=subprocess.Popen([str(tool),'--install',target,'--channel=0'],
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                start_new_session=True)
+        except OSError:
+            fail('launcher-error')
+        try:
+            code=proc.wait(timeout=300)
+        except subprocess.TimeoutExpired:
+            try:os.killpg(proc.pid,signal.SIGTERM)
+            except ProcessLookupError:pass
+            try:proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                try:os.killpg(proc.pid,signal.SIGKILL)
+                except ProcessLookupError:pass
+                proc.wait(timeout=5)
+            fail('installation-timeout')
+        if code!=0:fail('installer-nonzero')
+        if not valid():fail('missing-or-wrong-revision')
+        save('installed-rev9')
+        PYSETUP
     - name: Run one matched fresh guest
       id: arm
       uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
