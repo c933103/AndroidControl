@@ -1,4 +1,4 @@
-name: Recorder API35 macOS 26 Intel SwiftShader trace and measured idle contrast
+name: Recorder API35 macOS 26 Intel SwiftShader one-CPU invalid-start observation
 'on':
   push:
     branches:
@@ -768,6 +768,21 @@ jobs:
         PYCODE
         python3 tests/recorder-host-resources.py
         cp recorder-media-results/host-resources.json pair/current-host.json
+    - name: Bind bounded exit-reason labels for a single untraced guest
+      shell: bash
+      run: |
+        set -euo pipefail
+        # This integration hard-pins the older reader by design. Restore only
+        # the previously tested, allowlisted failure parser, never the APKs.
+        test "$(git hash-object tests/recorder-exit-info.py)" = cdf8c68e366bb2d30ce902876c26f4739730a11b
+        test "$(git hash-object tests/test-recorder-exit-info.py)" = 5af8432043bafecd3696dbd648bb288d6ea4bb92
+        for name in recorder-exit-info.py test-recorder-exit-info.py; do
+          git show "$GITHUB_SHA:verification/recorder32/20270101-idle-measure/invalid-start/$name" > "tests/$name"
+        done
+        test "$(git hash-object tests/recorder-exit-info.py)" = 6b40481fad5a04682aba04b7e45f6d5c8dd42ccf
+        test "$(git hash-object tests/test-recorder-exit-info.py)" = 1ac3ebaa1b493b74c6239557c0d91587a2488106
+        python3 tests/test-recorder-exit-info.py
+        printf '%s\n' 'Failure-only exit predicate parser: 6b40481fad5a04682aba04b7e45f6d5c8dd42ccf' >> pair/host-diagnostic-source.txt
     - name: Prepare original quiet sampler and matched diagnostic helpers
       shell: bash
       run: |
@@ -1681,18 +1696,6 @@ jobs:
         - runner: macos-26-intel
           cpu: 1
           trace: '0'
-          gpu: swiftshader
-        - runner: macos-26-intel
-          cpu: 2
-          trace: '0'
-          gpu: swiftshader
-        - runner: macos-26-intel
-          cpu: 1
-          trace: '1'
-          gpu: swiftshader
-        - runner: macos-26-intel
-          cpu: 2
-          trace: '1'
           gpu: swiftshader
     env:
       RECORDER_KVM_ACL_SCOPE: recorder32-standard-ubuntu24
