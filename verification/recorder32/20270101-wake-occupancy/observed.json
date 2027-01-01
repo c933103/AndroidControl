@@ -1,0 +1,2368 @@
+[
+  {
+    "early": [
+      {
+        "from_ns": 232257000,
+        "next_cpu": 0,
+        "ordinal": 1,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "recorder_app": 166000
+        },
+        "reply": false,
+        "to_ns": 232423000
+      },
+      {
+        "from_ns": 232967000,
+        "next_cpu": 0,
+        "ordinal": 1,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "codec_hardware_or_manager": 182000,
+          "logd": 194000,
+          "other_named": 826000,
+          "other_platform_services": 1355000,
+          "recorder_app": 453000,
+          "surfaceflinger": 435000,
+          "unmapped_process": 18653000
+        },
+        "reply": true,
+        "to_ns": 255065000
+      },
+      {
+        "from_ns": 255412000,
+        "next_cpu": 0,
+        "ordinal": 2,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 221000,
+          "other_google_packages": 750000,
+          "other_named": 5923000,
+          "other_platform_services": 34827000,
+          "recorder_app": 15043000,
+          "surfaceflinger": 1651000,
+          "system_server": 10878000,
+          "unmapped_process": 25427000
+        },
+        "reply": false,
+        "to_ns": 350132000
+      },
+      {
+        "from_ns": 350680000,
+        "next_cpu": 0,
+        "ordinal": 2,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "codec_hardware_or_manager": 1559000,
+          "com.android.systemui": 12355000,
+          "logd": 198000,
+          "other_named": 23406000,
+          "other_platform_services": 28461000,
+          "surfaceflinger": 1470000,
+          "system_server": 3825000,
+          "unmapped_process": 12773000
+        },
+        "reply": true,
+        "to_ns": 434727000
+      },
+      {
+        "from_ns": 436370000,
+        "next_cpu": 0,
+        "ordinal": 3,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "codec_hardware_or_manager": 185000,
+          "logd": 5054000,
+          "other_google_packages": 6698000,
+          "other_named": 5025000,
+          "other_platform_services": 31167000,
+          "surfaceflinger": 3398000,
+          "system_server": 64450000,
+          "unmapped_process": 24095000
+        },
+        "reply": true,
+        "to_ns": 576442000
+      },
+      {
+        "from_ns": 626647000,
+        "next_cpu": 0,
+        "ordinal": 4,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "codec_hardware_or_manager": 182000,
+          "logd": 673000,
+          "other_google_packages": 1864000,
+          "other_named": 1621000,
+          "other_platform_services": 9971000,
+          "surfaceflinger": 635000,
+          "system_server": 23950000,
+          "unmapped_process": 37404000
+        },
+        "reply": true,
+        "to_ns": 702947000
+      },
+      {
+        "from_ns": 818175000,
+        "next_cpu": 0,
+        "ordinal": 5,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "codec_hardware_or_manager": 181000,
+          "other_google_packages": 4116000,
+          "other_named": 1098000,
+          "other_platform_services": 28774000,
+          "surfaceflinger": 440000,
+          "system_server": 11214000
+        },
+        "reply": true,
+        "to_ns": 863998000
+      },
+      {
+        "from_ns": 864353000,
+        "next_cpu": 0,
+        "ordinal": 6,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 235000,
+          "other_named": 183000,
+          "other_platform_services": 1450000,
+          "recorder_app": 166000,
+          "system_server": 8795000,
+          "unmapped_process": 5388000
+        },
+        "reply": false,
+        "to_ns": 880570000
+      },
+      {
+        "from_ns": 881015000,
+        "next_cpu": 0,
+        "ordinal": 6,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "codec_hardware_or_manager": 185000,
+          "logd": 200000,
+          "other_named": 1146000,
+          "other_platform_services": 12931000,
+          "surfaceflinger": 278000,
+          "system_server": 16442000,
+          "unmapped_process": 4821000
+        },
+        "reply": true,
+        "to_ns": 917018000
+      },
+      {
+        "from_ns": 1027916000,
+        "next_cpu": 0,
+        "ordinal": 8,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 217000,
+          "other_named": 2177000,
+          "other_platform_services": 2028000,
+          "recorder_app": 171000,
+          "system_server": 1400000,
+          "unmapped_process": 4955000
+        },
+        "reply": false,
+        "to_ns": 1038864000
+      },
+      {
+        "from_ns": 1156180000,
+        "next_cpu": 0,
+        "ordinal": 9,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 189000,
+          "recorder_app": 161000,
+          "surfaceflinger": 159000,
+          "system_server": 769000
+        },
+        "reply": false,
+        "to_ns": 1157458000
+      },
+      {
+        "from_ns": 1216963000,
+        "next_cpu": 0,
+        "ordinal": 10,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 271000,
+          "other_platform_services": 850000,
+          "recorder_app": 159000,
+          "surfaceflinger": 278000,
+          "unmapped_process": 12646000
+        },
+        "reply": false,
+        "to_ns": 1231167000
+      },
+      {
+        "from_ns": 1316040000,
+        "next_cpu": 0,
+        "ordinal": 11,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "recorder_app": 162000
+        },
+        "reply": false,
+        "to_ns": 1316202000
+      },
+      {
+        "from_ns": 1316966000,
+        "next_cpu": 0,
+        "ordinal": 12,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "recorder_app": 158000
+        },
+        "reply": false,
+        "to_ns": 1317124000
+      },
+      {
+        "from_ns": 1342839000,
+        "next_cpu": 0,
+        "ordinal": 13,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "codec_hardware_or_manager": 183000,
+          "other_named": 1990000,
+          "other_platform_services": 11304000,
+          "surfaceflinger": 1074000,
+          "system_server": 13190000,
+          "unmapped_process": 15858000
+        },
+        "reply": true,
+        "to_ns": 1386438000
+      },
+      {
+        "from_ns": 1386787000,
+        "next_cpu": 0,
+        "ordinal": 14,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 247000,
+          "other_named": 4081000,
+          "other_platform_services": 7616000,
+          "recorder_app": 162000,
+          "surfaceflinger": 281000,
+          "system_server": 3701000,
+          "unmapped_process": 18192000
+        },
+        "reply": false,
+        "to_ns": 1421067000
+      },
+      {
+        "from_ns": 1421451000,
+        "next_cpu": 0,
+        "ordinal": 14,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "codec_hardware_or_manager": 183000,
+          "logd": 2415000,
+          "other_google_packages": 6855000,
+          "other_named": 3385000,
+          "other_platform_services": 24330000,
+          "surfaceflinger": 2575000,
+          "system_server": 38639000,
+          "unmapped_process": 27372000
+        },
+        "reply": true,
+        "to_ns": 1527205000
+      },
+      {
+        "from_ns": 1527635000,
+        "next_cpu": 0,
+        "ordinal": 15,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "recorder_app": 160000
+        },
+        "reply": false,
+        "to_ns": 1527795000
+      },
+      {
+        "from_ns": 1528589000,
+        "next_cpu": 0,
+        "ordinal": 16,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "recorder_app": 159000
+        },
+        "reply": false,
+        "to_ns": 1528748000
+      },
+      {
+        "from_ns": 1529508000,
+        "next_cpu": 0,
+        "ordinal": 17,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "recorder_app": 180000
+        },
+        "reply": false,
+        "to_ns": 1529688000
+      },
+      {
+        "from_ns": 1530517000,
+        "next_cpu": 0,
+        "ordinal": 18,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "recorder_app": 160000
+        },
+        "reply": false,
+        "to_ns": 1530677000
+      },
+      {
+        "from_ns": 1532376000,
+        "next_cpu": 0,
+        "ordinal": 19,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "recorder_app": 163000
+        },
+        "reply": false,
+        "to_ns": 1532539000
+      },
+      {
+        "from_ns": 1533317000,
+        "next_cpu": 0,
+        "ordinal": 20,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "recorder_app": 170000
+        },
+        "reply": false,
+        "to_ns": 1533487000
+      },
+      {
+        "from_ns": 1535558000,
+        "next_cpu": 0,
+        "ordinal": 21,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "recorder_app": 160000
+        },
+        "reply": false,
+        "to_ns": 1535718000
+      },
+      {
+        "from_ns": 1536644000,
+        "next_cpu": 0,
+        "ordinal": 22,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "recorder_app": 159000
+        },
+        "reply": false,
+        "to_ns": 1536803000
+      },
+      {
+        "from_ns": 1537186000,
+        "next_cpu": 0,
+        "ordinal": 22,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "codec_hardware_or_manager": 183000,
+          "other_named": 759000,
+          "other_platform_services": 7468000,
+          "surfaceflinger": 435000,
+          "system_server": 1778000
+        },
+        "reply": true,
+        "to_ns": 1547809000
+      },
+      {
+        "from_ns": 1548163000,
+        "next_cpu": 0,
+        "ordinal": 23,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "recorder_app": 1217000
+        },
+        "reply": false,
+        "to_ns": 1549380000
+      },
+      {
+        "from_ns": 1549756000,
+        "next_cpu": 0,
+        "ordinal": 23,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "codec_hardware_or_manager": 178000,
+          "logd": 420000,
+          "other_google_packages": 609000,
+          "other_named": 4824000,
+          "other_platform_services": 24416000,
+          "surfaceflinger": 1664000,
+          "system_server": 24839000,
+          "unmapped_process": 39557000
+        },
+        "reply": true,
+        "to_ns": 1646263000
+      }
+    ],
+    "first30": [
+      {
+        "from_ns": 1730308000,
+        "next_cpu": 0,
+        "ordinal": 1,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 279000,
+          "other_google_packages": 627000,
+          "other_named": 747000,
+          "other_platform_services": 5056000,
+          "software_codec": 192000,
+          "surfaceflinger": 586000,
+          "system_server": 2940000,
+          "unmapped_process": 20349000
+        },
+        "reply": true,
+        "to_ns": 1761084000
+      },
+      {
+        "from_ns": 1761437000,
+        "next_cpu": 0,
+        "ordinal": 2,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 189000,
+          "other_google_packages": 600000,
+          "other_platform_services": 1204000,
+          "recorder_app": 5636000,
+          "surfaceflinger": 265000,
+          "system_server": 12486000,
+          "unmapped_process": 260000
+        },
+        "reply": false,
+        "to_ns": 1782077000
+      },
+      {
+        "from_ns": 1782623000,
+        "next_cpu": 0,
+        "ordinal": 2,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 2816000,
+          "other_google_packages": 2952000,
+          "other_named": 1011000,
+          "other_platform_services": 5956000,
+          "software_codec": 184000,
+          "surfaceflinger": 993000,
+          "system_server": 14604000,
+          "unmapped_process": 8031000
+        },
+        "reply": true,
+        "to_ns": 1819170000
+      },
+      {
+        "from_ns": 1820392000,
+        "next_cpu": 0,
+        "ordinal": 3,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 1248000,
+          "other_named": 1160000,
+          "other_platform_services": 6112000,
+          "software_codec": 184000,
+          "surfaceflinger": 563000,
+          "system_server": 1313000,
+          "unmapped_process": 13228000
+        },
+        "reply": true,
+        "to_ns": 1844200000
+      },
+      {
+        "from_ns": 1844542000,
+        "next_cpu": 0,
+        "ordinal": 4,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 2995000,
+          "other_named": 637000,
+          "other_platform_services": 20809000,
+          "recorder_app": 158000,
+          "surfaceflinger": 585000,
+          "system_server": 5229000,
+          "unmapped_process": 11282000
+        },
+        "reply": false,
+        "to_ns": 1886237000
+      },
+      {
+        "from_ns": 1886586000,
+        "next_cpu": 0,
+        "ordinal": 4,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 275000,
+          "other_named": 590000,
+          "other_platform_services": 6566000,
+          "software_codec": 177000,
+          "surfaceflinger": 436000,
+          "system_server": 6125000,
+          "unmapped_process": 18694000
+        },
+        "reply": true,
+        "to_ns": 1919449000
+      },
+      {
+        "from_ns": 2104784000,
+        "next_cpu": 0,
+        "ordinal": 6,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "other_named": 8880000,
+          "other_platform_services": 5734000,
+          "recorder_app": 165000,
+          "surfaceflinger": 3095000,
+          "unmapped_process": 3610000
+        },
+        "reply": false,
+        "to_ns": 2126268000
+      },
+      {
+        "from_ns": 2315108000,
+        "next_cpu": 0,
+        "ordinal": 7,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 200000,
+          "other_named": 10507000,
+          "other_platform_services": 13949000,
+          "software_codec": 606000,
+          "surfaceflinger": 1032000,
+          "system_server": 5632000,
+          "unmapped_process": 10499000
+        },
+        "reply": true,
+        "to_ns": 2357533000
+      },
+      {
+        "from_ns": 2357903000,
+        "next_cpu": 0,
+        "ordinal": 8,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 191000,
+          "other_named": 1078000,
+          "other_platform_services": 20803000,
+          "recorder_app": 157000,
+          "software_codec": 282000,
+          "surfaceflinger": 2609000,
+          "system_server": 33848000
+        },
+        "reply": false,
+        "to_ns": 2416871000
+      },
+      {
+        "from_ns": 2417311000,
+        "next_cpu": 0,
+        "ordinal": 8,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "software_codec": 175000,
+          "system_server": 332000,
+          "unmapped_process": 171000
+        },
+        "reply": true,
+        "to_ns": 2417989000
+      },
+      {
+        "from_ns": 2418397000,
+        "next_cpu": 0,
+        "ordinal": 9,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 191000,
+          "other_named": 1491000,
+          "other_platform_services": 1647000,
+          "recorder_app": 158000,
+          "system_server": 3800000,
+          "unmapped_process": 5583000
+        },
+        "reply": false,
+        "to_ns": 2431267000
+      },
+      {
+        "from_ns": 2431626000,
+        "next_cpu": 0,
+        "ordinal": 9,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "other_named": 2751000,
+          "other_platform_services": 8168000,
+          "recorder_app": 4217000,
+          "software_codec": 174000,
+          "surfaceflinger": 345000,
+          "system_server": 32735000,
+          "unmapped_process": 9566000
+        },
+        "reply": true,
+        "to_ns": 2489582000
+      },
+      {
+        "from_ns": 2507924000,
+        "next_cpu": 0,
+        "ordinal": 10,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "other_named": 1332000,
+          "other_platform_services": 845000,
+          "software_codec": 181000,
+          "surfaceflinger": 272000,
+          "system_server": 7978000,
+          "unmapped_process": 5530000
+        },
+        "reply": true,
+        "to_ns": 2524062000
+      },
+      {
+        "from_ns": 2526002000,
+        "next_cpu": 0,
+        "ordinal": 11,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "com.android.systemui": 6704000,
+          "logd": 199000,
+          "other_named": 2066000,
+          "other_platform_services": 5156000,
+          "recorder_app": 169000,
+          "surfaceflinger": 268000,
+          "system_server": 3267000,
+          "unmapped_process": 4180000
+        },
+        "reply": false,
+        "to_ns": 2548011000
+      },
+      {
+        "from_ns": 2628654000,
+        "next_cpu": 0,
+        "ordinal": 12,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "other_named": 419000,
+          "other_platform_services": 505000,
+          "recorder_app": 160000,
+          "surfaceflinger": 1580000,
+          "system_server": 4376000
+        },
+        "reply": false,
+        "to_ns": 2635694000
+      },
+      {
+        "from_ns": 2636109000,
+        "next_cpu": 0,
+        "ordinal": 12,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "other_named": 5569000,
+          "other_platform_services": 1401000,
+          "software_codec": 224000,
+          "system_server": 4772000
+        },
+        "reply": true,
+        "to_ns": 2648075000
+      },
+      {
+        "from_ns": 2649139000,
+        "next_cpu": 0,
+        "ordinal": 13,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "other_named": 167000,
+          "recorder_app": 252000,
+          "surfaceflinger": 159000,
+          "system_server": 6895000
+        },
+        "reply": false,
+        "to_ns": 2656612000
+      },
+      {
+        "from_ns": 2657045000,
+        "next_cpu": 0,
+        "ordinal": 13,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 499000,
+          "other_named": 12281000,
+          "other_platform_services": 22326000,
+          "software_codec": 210000,
+          "surfaceflinger": 4213000,
+          "system_server": 33879000,
+          "unmapped_process": 14504000
+        },
+        "reply": true,
+        "to_ns": 2744957000
+      },
+      {
+        "from_ns": 2745557000,
+        "next_cpu": 0,
+        "ordinal": 14,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "recorder_app": 256000,
+          "system_server": 820000
+        },
+        "reply": false,
+        "to_ns": 2746633000
+      },
+      {
+        "from_ns": 2747147000,
+        "next_cpu": 0,
+        "ordinal": 14,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 275000,
+          "other_named": 3934000,
+          "other_platform_services": 14966000,
+          "software_codec": 224000,
+          "surfaceflinger": 936000,
+          "system_server": 2612000,
+          "unmapped_process": 13084000
+        },
+        "reply": true,
+        "to_ns": 2783178000
+      },
+      {
+        "from_ns": 2783846000,
+        "next_cpu": 0,
+        "ordinal": 15,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 265000,
+          "other_named": 202000,
+          "other_platform_services": 551000,
+          "recorder_app": 1510000,
+          "surfaceflinger": 347000,
+          "unmapped_process": 748000
+        },
+        "reply": false,
+        "to_ns": 2787469000
+      },
+      {
+        "from_ns": 2810810000,
+        "next_cpu": 0,
+        "ordinal": 16,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 286000,
+          "other_named": 3841000,
+          "other_platform_services": 8466000,
+          "recorder_app": 211000,
+          "surfaceflinger": 805000,
+          "system_server": 5619000,
+          "unmapped_process": 3146000
+        },
+        "reply": false,
+        "to_ns": 2833184000
+      },
+      {
+        "from_ns": 2833525000,
+        "next_cpu": 0,
+        "ordinal": 16,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "other_named": 157000,
+          "other_platform_services": 419000,
+          "recorder_app": 2160000,
+          "software_codec": 176000,
+          "surfaceflinger": 268000,
+          "system_server": 1143000,
+          "unmapped_process": 2129000
+        },
+        "reply": true,
+        "to_ns": 2839977000
+      },
+      {
+        "from_ns": 2840325000,
+        "next_cpu": 0,
+        "ordinal": 17,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 181000,
+          "other_named": 2486000,
+          "other_platform_services": 9874000,
+          "recorder_app": 255000,
+          "surfaceflinger": 541000,
+          "system_server": 16022000,
+          "unmapped_process": 26511000
+        },
+        "reply": false,
+        "to_ns": 2896195000
+      },
+      {
+        "from_ns": 2896543000,
+        "next_cpu": 0,
+        "ordinal": 17,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 524000,
+          "other_named": 2164000,
+          "other_platform_services": 2182000,
+          "software_codec": 178000,
+          "surfaceflinger": 578000,
+          "system_server": 5803000,
+          "unmapped_process": 10957000
+        },
+        "reply": true,
+        "to_ns": 2918929000
+      },
+      {
+        "from_ns": 2919289000,
+        "next_cpu": 0,
+        "ordinal": 18,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "other_named": 2648000,
+          "other_platform_services": 8956000,
+          "recorder_app": 157000,
+          "surfaceflinger": 420000,
+          "system_server": 1375000,
+          "unmapped_process": 5039000
+        },
+        "reply": false,
+        "to_ns": 2937884000
+      },
+      {
+        "from_ns": 2938224000,
+        "next_cpu": 0,
+        "ordinal": 18,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 191000,
+          "other_named": 731000,
+          "other_platform_services": 18414000,
+          "software_codec": 174000,
+          "surfaceflinger": 693000,
+          "system_server": 1170000,
+          "unmapped_process": 14896000
+        },
+        "reply": true,
+        "to_ns": 2974493000
+      },
+      {
+        "from_ns": 2974844000,
+        "next_cpu": 0,
+        "ordinal": 19,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "recorder_app": 156000,
+          "unmapped_process": 779000
+        },
+        "reply": false,
+        "to_ns": 2975779000
+      },
+      {
+        "from_ns": 2976113000,
+        "next_cpu": 0,
+        "ordinal": 19,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "software_codec": 173000,
+          "unmapped_process": 2705000
+        },
+        "reply": true,
+        "to_ns": 2978991000
+      },
+      {
+        "from_ns": 2979337000,
+        "next_cpu": 0,
+        "ordinal": 20,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "recorder_app": 156000,
+          "unmapped_process": 456000
+        },
+        "reply": false,
+        "to_ns": 2979949000
+      },
+      {
+        "from_ns": 2980277000,
+        "next_cpu": 0,
+        "ordinal": 20,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 189000,
+          "other_named": 1373000,
+          "other_platform_services": 9119000,
+          "software_codec": 173000,
+          "surfaceflinger": 422000,
+          "system_server": 14237000,
+          "unmapped_process": 3114000
+        },
+        "reply": true,
+        "to_ns": 3008904000
+      },
+      {
+        "from_ns": 3009253000,
+        "next_cpu": 0,
+        "ordinal": 21,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "other_named": 1451000,
+          "other_platform_services": 6383000,
+          "recorder_app": 288000,
+          "surfaceflinger": 420000,
+          "system_server": 3788000,
+          "unmapped_process": 552000
+        },
+        "reply": false,
+        "to_ns": 3022135000
+      },
+      {
+        "from_ns": 3022474000,
+        "next_cpu": 0,
+        "ordinal": 21,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "other_google_packages": 713000,
+          "software_codec": 175000,
+          "unmapped_process": 2735000
+        },
+        "reply": true,
+        "to_ns": 3026097000
+      },
+      {
+        "from_ns": 3026449000,
+        "next_cpu": 0,
+        "ordinal": 22,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "com.android.systemui": 16975000,
+          "other_google_packages": 2239000,
+          "other_named": 1828000,
+          "other_platform_services": 11293000,
+          "recorder_app": 395000,
+          "surfaceflinger": 724000,
+          "system_server": 7229000,
+          "unmapped_process": 6379000
+        },
+        "reply": false,
+        "to_ns": 3073511000
+      },
+      {
+        "from_ns": 3073857000,
+        "next_cpu": 0,
+        "ordinal": 22,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 745000,
+          "other_named": 929000,
+          "other_platform_services": 10489000,
+          "software_codec": 177000,
+          "surfaceflinger": 897000,
+          "system_server": 17365000,
+          "unmapped_process": 2804000
+        },
+        "reply": true,
+        "to_ns": 3107263000
+      },
+      {
+        "from_ns": 3107623000,
+        "next_cpu": 0,
+        "ordinal": 23,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 702000,
+          "other_named": 1144000,
+          "other_platform_services": 817000,
+          "recorder_app": 159000,
+          "surfaceflinger": 425000,
+          "system_server": 5033000
+        },
+        "reply": false,
+        "to_ns": 3115903000
+      },
+      {
+        "from_ns": 3116246000,
+        "next_cpu": 0,
+        "ordinal": 23,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "other_google_packages": 3204000,
+          "other_named": 329000,
+          "other_platform_services": 8045000,
+          "software_codec": 175000,
+          "surfaceflinger": 426000,
+          "system_server": 3844000,
+          "unmapped_process": 4767000
+        },
+        "reply": true,
+        "to_ns": 3137036000
+      },
+      {
+        "from_ns": 3137400000,
+        "next_cpu": 0,
+        "ordinal": 24,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "com.android.systemui": 20688000,
+          "logd": 996000,
+          "other_named": 2878000,
+          "other_platform_services": 21506000,
+          "recorder_app": 162000,
+          "surfaceflinger": 1322000,
+          "system_server": 42827000,
+          "unmapped_process": 1420000
+        },
+        "reply": false,
+        "to_ns": 3229199000
+      },
+      {
+        "from_ns": 3229573000,
+        "next_cpu": 0,
+        "ordinal": 24,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "other_named": 166000,
+          "software_codec": 191000,
+          "system_server": 756000,
+          "unmapped_process": 4596000
+        },
+        "reply": true,
+        "to_ns": 3235282000
+      },
+      {
+        "from_ns": 3235631000,
+        "next_cpu": 0,
+        "ordinal": 25,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "recorder_app": 157000,
+          "system_server": 593000
+        },
+        "reply": false,
+        "to_ns": 3236381000
+      },
+      {
+        "from_ns": 3236722000,
+        "next_cpu": 0,
+        "ordinal": 25,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "other_named": 730000,
+          "other_platform_services": 1503000,
+          "software_codec": 173000,
+          "system_server": 7729000,
+          "unmapped_process": 2648000
+        },
+        "reply": true,
+        "to_ns": 3249505000
+      },
+      {
+        "from_ns": 3249880000,
+        "next_cpu": 0,
+        "ordinal": 26,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "com.android.systemui": 17203000,
+          "logd": 1067000,
+          "other_google_packages": 13614000,
+          "other_named": 16699000,
+          "other_platform_services": 31954000,
+          "recorder_app": 156000,
+          "software_codec": 335000,
+          "surfaceflinger": 5597000,
+          "system_server": 28504000,
+          "unmapped_process": 8007000
+        },
+        "reply": false,
+        "to_ns": 3373016000
+      },
+      {
+        "from_ns": 3373369000,
+        "next_cpu": 0,
+        "ordinal": 26,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "other_platform_services": 1343000,
+          "software_codec": 173000,
+          "system_server": 1160000,
+          "unmapped_process": 1462000
+        },
+        "reply": true,
+        "to_ns": 3377507000
+      },
+      {
+        "from_ns": 3388313000,
+        "next_cpu": 0,
+        "ordinal": 27,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 379000,
+          "other_named": 1233000,
+          "other_platform_services": 9046000,
+          "recorder_app": 158000,
+          "surfaceflinger": 277000,
+          "system_server": 4764000,
+          "unmapped_process": 450000
+        },
+        "reply": false,
+        "to_ns": 3404620000
+      },
+      {
+        "from_ns": 3436729000,
+        "next_cpu": 0,
+        "ordinal": 28,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 354000,
+          "other_named": 8024000,
+          "other_platform_services": 22373000,
+          "recorder_app": 158000,
+          "surfaceflinger": 1433000,
+          "system_server": 23357000,
+          "unmapped_process": 6095000
+        },
+        "reply": false,
+        "to_ns": 3498523000
+      },
+      {
+        "from_ns": 3498864000,
+        "next_cpu": 0,
+        "ordinal": 28,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "software_codec": 173000,
+          "system_server": 156000,
+          "unmapped_process": 2054000
+        },
+        "reply": true,
+        "to_ns": 3501247000
+      },
+      {
+        "from_ns": 3501593000,
+        "next_cpu": 0,
+        "ordinal": 29,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 201000,
+          "other_named": 13792000,
+          "other_platform_services": 46669000,
+          "recorder_app": 9549000,
+          "surfaceflinger": 6747000,
+          "system_server": 6270000,
+          "unmapped_process": 5675000
+        },
+        "reply": false,
+        "to_ns": 3590496000
+      },
+      {
+        "from_ns": 3591033000,
+        "next_cpu": 0,
+        "ordinal": 29,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 293000,
+          "other_named": 5946000,
+          "other_platform_services": 14115000,
+          "software_codec": 243000,
+          "surfaceflinger": 567000,
+          "system_server": 4560000,
+          "unmapped_process": 12480000
+        },
+        "reply": true,
+        "to_ns": 3629237000
+      },
+      {
+        "from_ns": 3629654000,
+        "next_cpu": 0,
+        "ordinal": 30,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "logd": 526000,
+          "other_named": 159000,
+          "other_platform_services": 2351000,
+          "recorder_app": 161000,
+          "surfaceflinger": 433000,
+          "system_server": 9047000,
+          "unmapped_process": 2085000
+        },
+        "reply": false,
+        "to_ns": 3644416000
+      },
+      {
+        "from_ns": 3644744000,
+        "next_cpu": 0,
+        "ordinal": 30,
+        "other_cpu_ns": {},
+        "receiver_cpu_ns": {
+          "software_codec": 168000,
+          "system_server": 1231000,
+          "unmapped_process": 1015000
+        },
+        "reply": true,
+        "to_ns": 3647158000
+      }
+    ]
+  },
+  {
+    "early": [
+      {
+        "from_ns": 124334000,
+        "next_cpu": 0,
+        "ordinal": 1,
+        "other_cpu_ns": {
+          "other_named": 679000,
+          "other_platform_services": 2632000,
+          "recorder_app": 287000,
+          "system_server": 3558000
+        },
+        "receiver_cpu_ns": {
+          "other_google_packages": 2447000,
+          "other_named": 261000,
+          "other_platform_services": 4002000,
+          "recorder_app": 248000,
+          "surfaceflinger": 198000
+        },
+        "reply": false,
+        "to_ns": 131490000
+      },
+      {
+        "from_ns": 131991000,
+        "next_cpu": 0,
+        "ordinal": 1,
+        "other_cpu_ns": {
+          "other_google_packages": 1544000,
+          "other_named": 5422000,
+          "other_platform_services": 3919000,
+          "surfaceflinger": 118000,
+          "system_server": 7297000
+        },
+        "receiver_cpu_ns": {
+          "codec_hardware_or_manager": 122000,
+          "other_named": 1459000,
+          "other_platform_services": 1318000,
+          "play_services": 11159000,
+          "surfaceflinger": 324000,
+          "system_server": 3918000
+        },
+        "reply": true,
+        "to_ns": 150291000
+      },
+      {
+        "from_ns": 150510000,
+        "next_cpu": 0,
+        "ordinal": 2,
+        "other_cpu_ns": {
+          "other_google_packages": 116000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 116000
+        },
+        "reply": false,
+        "to_ns": 150626000
+      },
+      {
+        "from_ns": 150858000,
+        "next_cpu": 0,
+        "ordinal": 2,
+        "other_cpu_ns": {
+          "other_google_packages": 4311000,
+          "other_named": 2344000,
+          "surfaceflinger": 1501000
+        },
+        "receiver_cpu_ns": {
+          "codec_hardware_or_manager": 118000,
+          "other_named": 674000,
+          "other_platform_services": 2575000,
+          "play_services": 4789000
+        },
+        "reply": true,
+        "to_ns": 159014000
+      },
+      {
+        "from_ns": 160053000,
+        "next_cpu": 0,
+        "ordinal": 3,
+        "other_cpu_ns": {
+          "other_named": 174000
+        },
+        "receiver_cpu_ns": {
+          "codec_hardware_or_manager": 174000
+        },
+        "reply": true,
+        "to_ns": 160227000
+      },
+      {
+        "from_ns": 168504000,
+        "next_cpu": 0,
+        "ordinal": 4,
+        "other_cpu_ns": {
+          "other_platform_services": 135000
+        },
+        "receiver_cpu_ns": {
+          "codec_hardware_or_manager": 135000
+        },
+        "reply": true,
+        "to_ns": 168639000
+      },
+      {
+        "from_ns": 293255000,
+        "next_cpu": 0,
+        "ordinal": 5,
+        "other_cpu_ns": {
+          "other_named": 1622000,
+          "other_platform_services": 3456000,
+          "system_server": 1153000
+        },
+        "receiver_cpu_ns": {
+          "codec_hardware_or_manager": 170000,
+          "logd": 1755000,
+          "other_named": 278000,
+          "other_platform_services": 857000,
+          "surfaceflinger": 134000,
+          "system_server": 3037000
+        },
+        "reply": true,
+        "to_ns": 299486000
+      },
+      {
+        "from_ns": 299776000,
+        "next_cpu": 0,
+        "ordinal": 6,
+        "other_cpu_ns": {
+          "system_server": 130000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 130000
+        },
+        "reply": false,
+        "to_ns": 299906000
+      },
+      {
+        "from_ns": 300184000,
+        "next_cpu": 0,
+        "ordinal": 6,
+        "other_cpu_ns": {
+          "system_server": 145000
+        },
+        "receiver_cpu_ns": {
+          "codec_hardware_or_manager": 145000
+        },
+        "reply": true,
+        "to_ns": 300329000
+      },
+      {
+        "from_ns": 301757000,
+        "next_cpu": 0,
+        "ordinal": 8,
+        "other_cpu_ns": {
+          "system_server": 135000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 135000
+        },
+        "reply": false,
+        "to_ns": 301892000
+      },
+      {
+        "from_ns": 303411000,
+        "next_cpu": 0,
+        "ordinal": 9,
+        "other_cpu_ns": {
+          "system_server": 140000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 140000
+        },
+        "reply": false,
+        "to_ns": 303551000
+      },
+      {
+        "from_ns": 304226000,
+        "next_cpu": 0,
+        "ordinal": 10,
+        "other_cpu_ns": {
+          "system_server": 142000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 142000
+        },
+        "reply": false,
+        "to_ns": 304368000
+      },
+      {
+        "from_ns": 352431000,
+        "next_cpu": 0,
+        "ordinal": 11,
+        "other_cpu_ns": {
+          "other_platform_services": 116000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 116000
+        },
+        "reply": false,
+        "to_ns": 352547000
+      },
+      {
+        "from_ns": 353136000,
+        "next_cpu": 0,
+        "ordinal": 12,
+        "other_cpu_ns": {
+          "other_platform_services": 139000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 139000
+        },
+        "reply": false,
+        "to_ns": 353275000
+      },
+      {
+        "from_ns": 448382000,
+        "next_cpu": 0,
+        "ordinal": 13,
+        "other_cpu_ns": {
+          "other_named": 871000,
+          "other_platform_services": 11545000,
+          "play_services": 4372000,
+          "surfaceflinger": 218000,
+          "system_server": 261000
+        },
+        "receiver_cpu_ns": {
+          "codec_hardware_or_manager": 140000,
+          "other_named": 4097000,
+          "other_platform_services": 2077000,
+          "play_services": 299000,
+          "surfaceflinger": 439000,
+          "system_server": 10215000
+        },
+        "reply": true,
+        "to_ns": 465649000
+      },
+      {
+        "from_ns": 465961000,
+        "next_cpu": 0,
+        "ordinal": 14,
+        "other_cpu_ns": {
+          "other_named": 3178000,
+          "other_platform_services": 6149000,
+          "system_server": 237000
+        },
+        "receiver_cpu_ns": {
+          "other_named": 3936000,
+          "other_platform_services": 981000,
+          "recorder_app": 156000,
+          "surfaceflinger": 470000,
+          "system_server": 4021000
+        },
+        "reply": false,
+        "to_ns": 475525000
+      },
+      {
+        "from_ns": 475856000,
+        "next_cpu": 0,
+        "ordinal": 14,
+        "other_cpu_ns": {
+          "other_platform_services": 2065000,
+          "recorder_app": 1418000
+        },
+        "receiver_cpu_ns": {
+          "codec_hardware_or_manager": 126000,
+          "logd": 142000,
+          "other_google_packages": 810000,
+          "surfaceflinger": 143000,
+          "system_server": 2262000
+        },
+        "reply": true,
+        "to_ns": 479339000
+      },
+      {
+        "from_ns": 479607000,
+        "next_cpu": 0,
+        "ordinal": 15,
+        "other_cpu_ns": {
+          "other_platform_services": 131000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 131000
+        },
+        "reply": false,
+        "to_ns": 479738000
+      },
+      {
+        "from_ns": 480321000,
+        "next_cpu": 0,
+        "ordinal": 16,
+        "other_cpu_ns": {
+          "other_platform_services": 114000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 114000
+        },
+        "reply": false,
+        "to_ns": 480435000
+      },
+      {
+        "from_ns": 481113000,
+        "next_cpu": 0,
+        "ordinal": 17,
+        "other_cpu_ns": {
+          "other_named": 67000,
+          "other_platform_services": 65000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 132000
+        },
+        "reply": false,
+        "to_ns": 481245000
+      },
+      {
+        "from_ns": 481778000,
+        "next_cpu": 0,
+        "ordinal": 18,
+        "other_cpu_ns": {
+          "other_named": 109000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 109000
+        },
+        "reply": false,
+        "to_ns": 481887000
+      },
+      {
+        "from_ns": 482451000,
+        "next_cpu": 0,
+        "ordinal": 19,
+        "other_cpu_ns": {
+          "other_named": 120000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 120000
+        },
+        "reply": false,
+        "to_ns": 482571000
+      },
+      {
+        "from_ns": 483124000,
+        "next_cpu": 0,
+        "ordinal": 20,
+        "other_cpu_ns": {
+          "other_named": 97000,
+          "other_platform_services": 307000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 404000
+        },
+        "reply": false,
+        "to_ns": 483528000
+      },
+      {
+        "from_ns": 486296000,
+        "next_cpu": 0,
+        "ordinal": 21,
+        "other_cpu_ns": {
+          "other_platform_services": 140000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 140000
+        },
+        "reply": false,
+        "to_ns": 486436000
+      },
+      {
+        "from_ns": 487124000,
+        "next_cpu": 0,
+        "ordinal": 22,
+        "other_cpu_ns": {
+          "other_platform_services": 131000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 131000
+        },
+        "reply": false,
+        "to_ns": 487255000
+      },
+      {
+        "from_ns": 487572000,
+        "next_cpu": 0,
+        "ordinal": 22,
+        "other_cpu_ns": {
+          "other_platform_services": 152000
+        },
+        "receiver_cpu_ns": {
+          "codec_hardware_or_manager": 152000
+        },
+        "reply": true,
+        "to_ns": 487724000
+      },
+      {
+        "from_ns": 488002000,
+        "next_cpu": 0,
+        "ordinal": 23,
+        "other_cpu_ns": {
+          "play_services": 925000,
+          "recorder_app": 153000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 1078000
+        },
+        "reply": false,
+        "to_ns": 489080000
+      },
+      {
+        "from_ns": 489348000,
+        "next_cpu": 0,
+        "ordinal": 23,
+        "other_cpu_ns": {
+          "play_services": 121000
+        },
+        "receiver_cpu_ns": {
+          "codec_hardware_or_manager": 121000
+        },
+        "reply": true,
+        "to_ns": 489469000
+      }
+    ],
+    "first30": [
+      {
+        "from_ns": 610151000,
+        "next_cpu": 1,
+        "ordinal": 1,
+        "other_cpu_ns": {
+          "other_named": 127000,
+          "other_platform_services": 15438000,
+          "play_services": 14353000,
+          "surfaceflinger": 957000,
+          "system_server": 3278000
+        },
+        "receiver_cpu_ns": {
+          "other_google_packages": 3221000,
+          "other_named": 18341000,
+          "other_platform_services": 11242000,
+          "software_codec": 127000,
+          "system_server": 1222000
+        },
+        "reply": true,
+        "to_ns": 644304000
+      },
+      {
+        "from_ns": 644573000,
+        "next_cpu": 1,
+        "ordinal": 2,
+        "other_cpu_ns": {
+          "play_services": 16933000
+        },
+        "receiver_cpu_ns": {
+          "other_google_packages": 902000,
+          "other_named": 4856000,
+          "recorder_app": 121000,
+          "system_server": 11054000
+        },
+        "reply": false,
+        "to_ns": 661506000
+      },
+      {
+        "from_ns": 682448000,
+        "next_cpu": 1,
+        "ordinal": 2,
+        "other_cpu_ns": {
+          "system_server": 154000
+        },
+        "receiver_cpu_ns": {
+          "software_codec": 154000
+        },
+        "reply": true,
+        "to_ns": 682602000
+      },
+      {
+        "from_ns": 683494000,
+        "next_cpu": 1,
+        "ordinal": 3,
+        "other_cpu_ns": {
+          "other_google_packages": 218000
+        },
+        "receiver_cpu_ns": {
+          "software_codec": 218000
+        },
+        "reply": true,
+        "to_ns": 683712000
+      },
+      {
+        "from_ns": 684053000,
+        "next_cpu": 1,
+        "ordinal": 4,
+        "other_cpu_ns": {
+          "other_google_packages": 149000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 149000
+        },
+        "reply": false,
+        "to_ns": 684202000
+      },
+      {
+        "from_ns": 684482000,
+        "next_cpu": 1,
+        "ordinal": 4,
+        "other_cpu_ns": {
+          "other_google_packages": 112000
+        },
+        "receiver_cpu_ns": {
+          "software_codec": 112000
+        },
+        "reply": true,
+        "to_ns": 684594000
+      },
+      {
+        "from_ns": 891202000,
+        "next_cpu": 1,
+        "ordinal": 6,
+        "other_cpu_ns": {
+          "system_server": 135000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 135000
+        },
+        "reply": false,
+        "to_ns": 891337000
+      },
+      {
+        "from_ns": 1842683000,
+        "next_cpu": 0,
+        "ordinal": 7,
+        "other_cpu_ns": {
+          "other_android_packages": 1041000,
+          "other_named": 2754000,
+          "other_platform_services": 734000,
+          "system_server": 5215000
+        },
+        "receiver_cpu_ns": {
+          "logd": 432000,
+          "other_google_packages": 935000,
+          "other_named": 415000,
+          "other_platform_services": 3002000,
+          "software_codec": 672000,
+          "surfaceflinger": 141000,
+          "system_server": 4147000
+        },
+        "reply": true,
+        "to_ns": 1852427000
+      },
+      {
+        "from_ns": 1852862000,
+        "next_cpu": 0,
+        "ordinal": 8,
+        "other_cpu_ns": {
+          "other_named": 1943000,
+          "other_platform_services": 5026000
+        },
+        "receiver_cpu_ns": {
+          "logd": 364000,
+          "other_named": 255000,
+          "other_platform_services": 1410000,
+          "recorder_app": 2961000,
+          "software_codec": 239000,
+          "surfaceflinger": 548000,
+          "system_server": 1192000
+        },
+        "reply": false,
+        "to_ns": 1859831000
+      },
+      {
+        "from_ns": 1860106000,
+        "next_cpu": 0,
+        "ordinal": 8,
+        "other_cpu_ns": {
+          "other_named": 1297000,
+          "other_platform_services": 2678000,
+          "play_services": 1481000
+        },
+        "receiver_cpu_ns": {
+          "other_google_packages": 2973000,
+          "other_named": 129000,
+          "software_codec": 143000,
+          "system_server": 2211000
+        },
+        "reply": true,
+        "to_ns": 1865562000
+      },
+      {
+        "from_ns": 1865814000,
+        "next_cpu": 0,
+        "ordinal": 9,
+        "other_cpu_ns": {
+          "other_platform_services": 130000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 130000
+        },
+        "reply": false,
+        "to_ns": 1865944000
+      },
+      {
+        "from_ns": 1866218000,
+        "next_cpu": 0,
+        "ordinal": 9,
+        "other_cpu_ns": {
+          "other_platform_services": 154000
+        },
+        "receiver_cpu_ns": {
+          "software_codec": 154000
+        },
+        "reply": true,
+        "to_ns": 1866372000
+      },
+      {
+        "from_ns": 1867261000,
+        "next_cpu": 0,
+        "ordinal": 10,
+        "other_cpu_ns": {
+          "other_platform_services": 140000
+        },
+        "receiver_cpu_ns": {
+          "software_codec": 140000
+        },
+        "reply": true,
+        "to_ns": 1867401000
+      },
+      {
+        "from_ns": 1870599000,
+        "next_cpu": 0,
+        "ordinal": 11,
+        "other_cpu_ns": {
+          "other_google_packages": 789000,
+          "other_named": 492000,
+          "surfaceflinger": 421000,
+          "system_server": 2968000
+        },
+        "receiver_cpu_ns": {
+          "other_named": 2472000,
+          "other_platform_services": 969000,
+          "recorder_app": 180000,
+          "system_server": 1049000
+        },
+        "reply": false,
+        "to_ns": 1875269000
+      },
+      {
+        "from_ns": 1886727000,
+        "next_cpu": 0,
+        "ordinal": 12,
+        "other_cpu_ns": {
+          "other_google_packages": 11261000,
+          "other_named": 4972000,
+          "other_platform_services": 6860000,
+          "surfaceflinger": 207000
+        },
+        "receiver_cpu_ns": {
+          "other_named": 955000,
+          "other_platform_services": 6582000,
+          "recorder_app": 139000,
+          "surfaceflinger": 608000,
+          "system_server": 15016000
+        },
+        "reply": false,
+        "to_ns": 1910027000
+      },
+      {
+        "from_ns": 1911682000,
+        "next_cpu": 0,
+        "ordinal": 12,
+        "other_cpu_ns": {
+          "other_named": 4267000,
+          "other_platform_services": 20257000
+        },
+        "receiver_cpu_ns": {
+          "other_named": 250000,
+          "other_platform_services": 4552000,
+          "software_codec": 1228000,
+          "surfaceflinger": 1584000,
+          "system_server": 16910000
+        },
+        "reply": true,
+        "to_ns": 1936206000
+      },
+      {
+        "from_ns": 2009823000,
+        "next_cpu": 0,
+        "ordinal": 13,
+        "other_cpu_ns": {
+          "other_google_packages": 442000,
+          "play_services": 4597000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 189000,
+          "software_codec": 185000,
+          "surfaceflinger": 151000,
+          "system_server": 4514000
+        },
+        "reply": false,
+        "to_ns": 2014862000
+      },
+      {
+        "from_ns": 2015363000,
+        "next_cpu": 1,
+        "ordinal": 13,
+        "other_cpu_ns": {
+          "other_google_packages": 10208000,
+          "other_named": 518000,
+          "other_platform_services": 12521000,
+          "software_codec": 200000,
+          "surfaceflinger": 478000,
+          "system_server": 2664000
+        },
+        "receiver_cpu_ns": {
+          "logd": 809000,
+          "other_google_packages": 6200000,
+          "other_named": 3543000,
+          "other_platform_services": 6108000,
+          "play_services": 1437000,
+          "system_server": 8101000,
+          "unmapped_process": 391000
+        },
+        "reply": true,
+        "to_ns": 2041952000
+      },
+      {
+        "from_ns": 2042452000,
+        "next_cpu": 1,
+        "ordinal": 14,
+        "other_cpu_ns": {
+          "logd": 188000,
+          "other_google_packages": 1007000,
+          "other_platform_services": 2789000,
+          "surfaceflinger": 154000,
+          "system_server": 833000
+        },
+        "receiver_cpu_ns": {
+          "com.android.systemui": 2019000,
+          "other_google_packages": 360000,
+          "recorder_app": 148000,
+          "system_server": 2444000
+        },
+        "reply": false,
+        "to_ns": 2047423000
+      },
+      {
+        "from_ns": 2047734000,
+        "next_cpu": 1,
+        "ordinal": 14,
+        "other_cpu_ns": {
+          "logd": 643000,
+          "other_google_packages": 6544000,
+          "other_named": 637000,
+          "other_platform_services": 20552000,
+          "surfaceflinger": 719000,
+          "system_server": 963000
+        },
+        "receiver_cpu_ns": {
+          "logd": 2173000,
+          "other_google_packages": 24799000,
+          "other_named": 346000,
+          "other_platform_services": 2591000,
+          "software_codec": 149000
+        },
+        "reply": true,
+        "to_ns": 2077792000
+      },
+      {
+        "from_ns": 2078136000,
+        "next_cpu": 1,
+        "ordinal": 15,
+        "other_cpu_ns": {
+          "system_server": 154000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 154000
+        },
+        "reply": false,
+        "to_ns": 2078290000
+      },
+      {
+        "from_ns": 2084517000,
+        "next_cpu": 1,
+        "ordinal": 16,
+        "other_cpu_ns": {
+          "other_google_packages": 627000
+        },
+        "receiver_cpu_ns": {
+          "other_google_packages": 330000,
+          "recorder_app": 297000
+        },
+        "reply": false,
+        "to_ns": 2085144000
+      },
+      {
+        "from_ns": 2085495000,
+        "next_cpu": 1,
+        "ordinal": 16,
+        "other_cpu_ns": {
+          "other_google_packages": 233000,
+          "play_services": 722000
+        },
+        "receiver_cpu_ns": {
+          "software_codec": 159000,
+          "system_server": 796000
+        },
+        "reply": true,
+        "to_ns": 2086450000
+      },
+      {
+        "from_ns": 2086731000,
+        "next_cpu": 1,
+        "ordinal": 17,
+        "other_cpu_ns": {
+          "system_server": 145000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 145000
+        },
+        "reply": false,
+        "to_ns": 2086876000
+      },
+      {
+        "from_ns": 2087200000,
+        "next_cpu": 1,
+        "ordinal": 17,
+        "other_cpu_ns": {
+          "system_server": 159000
+        },
+        "receiver_cpu_ns": {
+          "software_codec": 159000
+        },
+        "reply": true,
+        "to_ns": 2087359000
+      },
+      {
+        "from_ns": 2087573000,
+        "next_cpu": 1,
+        "ordinal": 18,
+        "other_cpu_ns": {
+          "system_server": 150000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 150000
+        },
+        "reply": false,
+        "to_ns": 2087723000
+      },
+      {
+        "from_ns": 2088050000,
+        "next_cpu": 1,
+        "ordinal": 18,
+        "other_cpu_ns": {
+          "other_google_packages": 445000,
+          "system_server": 326000
+        },
+        "receiver_cpu_ns": {
+          "software_codec": 167000,
+          "system_server": 604000
+        },
+        "reply": true,
+        "to_ns": 2088821000
+      },
+      {
+        "from_ns": 2089123000,
+        "next_cpu": 1,
+        "ordinal": 19,
+        "other_cpu_ns": {
+          "system_server": 141000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 141000
+        },
+        "reply": false,
+        "to_ns": 2089264000
+      },
+      {
+        "from_ns": 2089586000,
+        "next_cpu": 1,
+        "ordinal": 19,
+        "other_cpu_ns": {
+          "other_google_packages": 2191000,
+          "other_platform_services": 834000,
+          "play_services": 4091000,
+          "surfaceflinger": 267000,
+          "system_server": 2602000
+        },
+        "receiver_cpu_ns": {
+          "logd": 2036000,
+          "other_named": 259000,
+          "play_services": 2197000,
+          "software_codec": 264000,
+          "system_server": 576000,
+          "unmapped_process": 4653000
+        },
+        "reply": true,
+        "to_ns": 2099571000
+      },
+      {
+        "from_ns": 2099887000,
+        "next_cpu": 1,
+        "ordinal": 20,
+        "other_cpu_ns": {
+          "other_platform_services": 2228000
+        },
+        "receiver_cpu_ns": {
+          "other_platform_services": 603000,
+          "recorder_app": 152000,
+          "system_server": 1473000
+        },
+        "reply": false,
+        "to_ns": 2102115000
+      },
+      {
+        "from_ns": 2107018000,
+        "next_cpu": 1,
+        "ordinal": 20,
+        "other_cpu_ns": {
+          "other_platform_services": 130000
+        },
+        "receiver_cpu_ns": {
+          "software_codec": 130000
+        },
+        "reply": true,
+        "to_ns": 2107148000
+      },
+      {
+        "from_ns": 2107437000,
+        "next_cpu": 1,
+        "ordinal": 21,
+        "other_cpu_ns": {
+          "other_platform_services": 139000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 139000
+        },
+        "reply": false,
+        "to_ns": 2107576000
+      },
+      {
+        "from_ns": 2107931000,
+        "next_cpu": 1,
+        "ordinal": 21,
+        "other_cpu_ns": {
+          "other_platform_services": 156000
+        },
+        "receiver_cpu_ns": {
+          "software_codec": 156000
+        },
+        "reply": true,
+        "to_ns": 2108087000
+      },
+      {
+        "from_ns": 2108405000,
+        "next_cpu": 1,
+        "ordinal": 22,
+        "other_cpu_ns": {
+          "other_platform_services": 161000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 161000
+        },
+        "reply": false,
+        "to_ns": 2108566000
+      },
+      {
+        "from_ns": 2108882000,
+        "next_cpu": 1,
+        "ordinal": 22,
+        "other_cpu_ns": {
+          "other_platform_services": 294000
+        },
+        "receiver_cpu_ns": {
+          "software_codec": 294000
+        },
+        "reply": true,
+        "to_ns": 2109176000
+      },
+      {
+        "from_ns": 2109477000,
+        "next_cpu": 1,
+        "ordinal": 23,
+        "other_cpu_ns": {
+          "other_platform_services": 206000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 206000
+        },
+        "reply": false,
+        "to_ns": 2109683000
+      },
+      {
+        "from_ns": 2109990000,
+        "next_cpu": 1,
+        "ordinal": 23,
+        "other_cpu_ns": {
+          "other_platform_services": 142000
+        },
+        "receiver_cpu_ns": {
+          "software_codec": 142000
+        },
+        "reply": true,
+        "to_ns": 2110132000
+      },
+      {
+        "from_ns": 2110384000,
+        "next_cpu": 1,
+        "ordinal": 24,
+        "other_cpu_ns": {
+          "other_platform_services": 129000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 129000
+        },
+        "reply": false,
+        "to_ns": 2110513000
+      },
+      {
+        "from_ns": 2110753000,
+        "next_cpu": 1,
+        "ordinal": 24,
+        "other_cpu_ns": {
+          "other_platform_services": 138000
+        },
+        "receiver_cpu_ns": {
+          "software_codec": 138000
+        },
+        "reply": true,
+        "to_ns": 2110891000
+      },
+      {
+        "from_ns": 2111175000,
+        "next_cpu": 1,
+        "ordinal": 25,
+        "other_cpu_ns": {
+          "other_platform_services": 164000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 164000
+        },
+        "reply": false,
+        "to_ns": 2111339000
+      },
+      {
+        "from_ns": 2111618000,
+        "next_cpu": 1,
+        "ordinal": 25,
+        "other_cpu_ns": {
+          "other_platform_services": 152000
+        },
+        "receiver_cpu_ns": {
+          "software_codec": 152000
+        },
+        "reply": true,
+        "to_ns": 2111770000
+      },
+      {
+        "from_ns": 2112062000,
+        "next_cpu": 1,
+        "ordinal": 26,
+        "other_cpu_ns": {
+          "other_platform_services": 156000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 156000
+        },
+        "reply": false,
+        "to_ns": 2112218000
+      },
+      {
+        "from_ns": 2112540000,
+        "next_cpu": 1,
+        "ordinal": 26,
+        "other_cpu_ns": {
+          "other_platform_services": 146000
+        },
+        "receiver_cpu_ns": {
+          "software_codec": 146000
+        },
+        "reply": true,
+        "to_ns": 2112686000
+      },
+      {
+        "from_ns": 2113028000,
+        "next_cpu": 1,
+        "ordinal": 27,
+        "other_cpu_ns": {
+          "other_platform_services": 301000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 301000
+        },
+        "reply": false,
+        "to_ns": 2113329000
+      },
+      {
+        "from_ns": 2114108000,
+        "next_cpu": 1,
+        "ordinal": 28,
+        "other_cpu_ns": {
+          "other_platform_services": 142000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 142000
+        },
+        "reply": false,
+        "to_ns": 2114250000
+      },
+      {
+        "from_ns": 2114542000,
+        "next_cpu": 1,
+        "ordinal": 28,
+        "other_cpu_ns": {
+          "other_platform_services": 143000
+        },
+        "receiver_cpu_ns": {
+          "software_codec": 143000
+        },
+        "reply": true,
+        "to_ns": 2114685000
+      },
+      {
+        "from_ns": 2114975000,
+        "next_cpu": 1,
+        "ordinal": 29,
+        "other_cpu_ns": {
+          "other_platform_services": 153000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 153000
+        },
+        "reply": false,
+        "to_ns": 2115128000
+      },
+      {
+        "from_ns": 2115416000,
+        "next_cpu": 1,
+        "ordinal": 29,
+        "other_cpu_ns": {
+          "other_platform_services": 168000
+        },
+        "receiver_cpu_ns": {
+          "software_codec": 168000
+        },
+        "reply": true,
+        "to_ns": 2115584000
+      },
+      {
+        "from_ns": 2115862000,
+        "next_cpu": 1,
+        "ordinal": 30,
+        "other_cpu_ns": {
+          "other_platform_services": 125000
+        },
+        "receiver_cpu_ns": {
+          "recorder_app": 125000
+        },
+        "reply": false,
+        "to_ns": 2115987000
+      },
+      {
+        "from_ns": 2116323000,
+        "next_cpu": 1,
+        "ordinal": 30,
+        "other_cpu_ns": {
+          "other_platform_services": 125000
+        },
+        "receiver_cpu_ns": {
+          "software_codec": 125000
+        },
+        "reply": true,
+        "to_ns": 2116448000
+      }
+    ]
+  }
+]
