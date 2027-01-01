@@ -1,0 +1,5 @@
+18398243048 missing-or-invalid-terminal missing-or-invalid-terminal 1
+18397742955 missing-or-invalid-terminal terminal-fail 1
+18398731149 terminal-pass terminal-pass 0
+18398337251 terminal-pass terminal-pass 0
+18401281902 missing-or-invalid-terminal terminal-fail 1

@@ -1,0 +1,33 @@
+{
+  "app_create_ms": 3925,
+  "artifact": 18401281902,
+  "bytes": 31663,
+  "checks": 0,
+  "cpus": 1,
+  "encoder_queued_frames": 0,
+  "entries": 48,
+  "exit_codes": [
+    10,
+    21
+  ],
+  "host_execution_ms": 7732.349,
+  "host_timeout": false,
+  "pre_sample_idle_ms": 0,
+  "pre_sample_ms": 232380,
+  "precommand_idle_ns": 0,
+  "precommand_ms": 10180,
+  "relative_to_allocate_ms": {
+    "allocate": 0,
+    "component": 1912,
+    "queryLog": 3382,
+    "released": 5062,
+    "type": 2036,
+    "watchdog": 3311
+  },
+  "setup": {
+    "seconds": 39.993,
+    "stage": "installed-rev9"
+  },
+  "sha256": "4e790193c5b055275bc00e4885759d658e977e766270eb5edd10f33fd8c5c08f",
+  "trace": false
+}

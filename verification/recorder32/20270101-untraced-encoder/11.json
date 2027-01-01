@@ -1,0 +1,30 @@
+{
+  "app_create_ms": 5068,
+  "artifact": 18397742955,
+  "bytes": 753056,
+  "checks": 0,
+  "cpus": 1,
+  "encoder_queued_frames": 0,
+  "entries": 48,
+  "exit_codes": [
+    10,
+    21
+  ],
+  "host_execution_ms": 10908.082,
+  "host_timeout": false,
+  "pre_sample_idle_ms": 0,
+  "pre_sample_ms": 232370,
+  "precommand_idle_ns": 0,
+  "precommand_ms": 10310,
+  "relative_to_allocate_ms": {
+    "allocate": 0,
+    "component": 2294,
+    "queryLog": 4451,
+    "released": 5806,
+    "type": 2418,
+    "watchdog": 3516
+  },
+  "setup": null,
+  "sha256": "68e8b12fe6b989d33e6ad6eaae636a0b6b3d3fff39a7ee4b20211cfa41475d5d",
+  "trace": true
+}
