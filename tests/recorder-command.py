@@ -60,6 +60,14 @@ class Status:
                 self.final.get('recorder_run_nonce') == self.nonce and
                 self.final.get('recorder_media_pid') == str(self.pid))
 
+    def failed(self, key):
+        # Android instrumentation explicitly finishes(0, result) on a
+        # fixture failure. This is a diagnostic outcome, never a success.
+        return (self.created is not None and self.result_code == '0' and
+                self.final.get(key) == 'FAIL' and
+                self.final.get('recorder_run_nonce') == self.nonce and
+                self.final.get('recorder_media_pid') == str(self.pid))
+
 
 def cleanup(package, deadline, run=subprocess.run, clock=time.monotonic):
     # Only the known synthetic target package on this disposable emulator.
@@ -126,10 +134,14 @@ def main():
             native_code = child.wait(timeout=max(.001, state.deadline() - time.monotonic()))
             if time.monotonic() >= state.deadline():
                 raise TimeoutError('startup' if state.created is None else 'execution')
-            if pending or not state.passed(key) or native_code != 0:
+            if pending or native_code != 0:
                 code, reason = 1, 'missing-or-invalid-terminal'
-            else:
+            elif state.passed(key):
                 code, reason = 0, 'terminal-pass'
+            elif state.failed(key):
+                code, reason = 1, 'terminal-fail'
+            else:
+                code, reason = 1, 'missing-or-invalid-terminal'
     except (TimeoutError, subprocess.TimeoutExpired):
         code, reason = 124, 'startup' if state.created is None else 'execution'
     except (OSError, ValueError) as failure:

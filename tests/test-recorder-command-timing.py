@@ -150,3 +150,62 @@ for reached_created in (False, True):
             finally:
                 os.chdir(old)
         print('PASS original timeout survives local cleanup', reached_created, reaped)
+
+# A full, matching negative terminal is evidence of a fixture failure.
+# A crashed process may also return Android code 0 but lacks that terminal.
+def assert_terminal(mode, expected, *, value='FAIL', term='0', key=None, created=True,
+                    wrong_nonce=False, pid='42', native=0, trailing=False, clean='stopped-and-absent'):
+    target = 'recorder_media' if mode == 'integration' else 'recorder_decoder_probe'
+    children = []
+
+    def spawn(command, **kwargs):
+        assert command[7] == mode and command[9] == 'recorder_run_nonce'
+        token = command[10]
+        text = (f'INSTRUMENTATION_STATUS: recorder_run_nonce={token}\n'
+                'INSTRUMENTATION_STATUS: recorder_media_pid=42\n'
+                'INSTRUMENTATION_STATUS: recorder_media_stage=created\n'
+                'INSTRUMENTATION_STATUS_CODE: 0\n') if created else ''
+        if value is None:
+            text += 'INSTRUMENTATION_RESULT: shortMsg=Process crashed.\n'
+        else:
+            reply = 'mismatch' if wrong_nonce else token
+            text += (f'INSTRUMENTATION_RESULT: {key or target}={value}\n'
+                     f'INSTRUMENTATION_RESULT: recorder_run_nonce={reply}\n'
+                     f'INSTRUMENTATION_RESULT: recorder_media_pid={pid}\n')
+        text += f'INSTRUMENTATION_CODE: {term}\n'
+        if trailing:
+            text += 'partial'
+        child = real_popen([sys.executable, '-c',
+                            'import sys;sys.stdout.write(sys.argv[1]);sys.exit(int(sys.argv[2]))',
+                            text, str(native)], **kwargs)
+        children.append(child)
+        return child
+
+    args = ['recorder-command.py', 'org.androidcontrol.app', mode,
+            'org.androidcontrol.app.test/org.androidcontrol.app.regression.RecorderMediaInstrumentation']
+    with tempfile.TemporaryDirectory() as directory:
+        original = os.getcwd()
+        try:
+            os.chdir(directory)
+            Path('recorder-media-results').mkdir()
+            with patch.object(m.subprocess, 'Popen', spawn), patch.object(m, 'cleanup', return_value=clean), patch.object(m.sys, 'argv', args):
+                code = m.main()
+            data = json.loads(Path('recorder-media-results/media-command.json').read_text())
+            assert all(c.poll() is not None for c in children)
+            assert data['outcome'] == expected, (mode, expected, data['outcome'])
+            assert data['commandExitCode'] == code == data['exitCode'] == int(expected != 'terminal-pass')
+            assert data['finalPassVerified'] == (expected == 'terminal-pass')
+            assert data['totalCeilingAdhered'] and not data['timedOut']
+        finally:
+            os.chdir(original)
+
+
+for mode in ('integration', 'decoder-only'):
+    other_key = 'recorder_decoder_probe' if mode == 'integration' else 'recorder_media'
+    assert_terminal(mode, 'terminal-fail')
+    assert_terminal(mode, 'terminal-fail', clean='unavailable')
+    assert_terminal(mode, 'terminal-pass', value='PASS', term='-1')
+    for change in (dict(wrong_nonce=True), dict(pid='43'), dict(native=1), dict(trailing=True),
+                   dict(created=False), dict(key=other_key), dict(value=None), dict(term='-1'), dict(value='PASS')):
+        assert_terminal(mode, 'missing-or-invalid-terminal', **change)
+    print('PASS explicit failure, crash, identity, mode and acceptance controls', mode)

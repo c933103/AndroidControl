@@ -93,3 +93,42 @@ for reason, label in enumerate(module.REASON_LABELS):
     print('PASS official-reason', reason, label)
 assert not select(record().replace('reason=3 (LOW_MEMORY)', 'reason=3 (UNTRUSTED VALUE)'))
 print('PASS unknown-label-excluded')
+
+# Android system start rejection stays separate from a generic reason 13,
+# and the immediately following metadata line must belong to the same record.
+def invalid_start(description, **kwargs):
+    return record(**kwargs).replace(
+        'reason=3 (LOW_MEMORY) subreason=0 (UNKNOWN)',
+        'reason=13 (OTHER KILLS BY SYSTEM) subreason=13 (INVALID START)').replace(
+        'description=DO_NOT_RETAIN', 'description=' + description)
+
+
+for description, wanted in (
+    ('killedByAm=true;', ['already-killed']),
+    ('No entry in mProcessNames;', ['process-record-missing']),
+    ('pendingStart=false;', ['pending-start-cleared']),
+    ('seq=87654321,expected=77777;', ['newer-start-sequence']),
+    ('Package is frozen;', ['package-not-startable']),
+    ('pendingStart=false;seq=87654321,expected=77777;',
+     ['pending-start-cleared', 'newer-start-sequence']),
+    ('pendingStart=false;DO_NOT_RETAIN;', None),
+    ('pendingStart=false;pendingStart=false;', None),
+    ('bad prefix pendingStart=false;', None),
+    ('pendingStart=false', None),
+    ('seq=87654321,expected=a-token;', None),
+    ('pendingStart=false;' * 50, None),
+):
+    result = select(invalid_start(description))
+    assert len(result) == 1 and result[0].get('invalidStartPredicates') == wanted, result
+    assert not any(x in str(result) for x in ('DO_NOT_RETAIN','87654321','77777','a-token'))
+print('PASS allowlisted invalid-start predicates; no raw description, token, sequence, or trace retained')
+assert not select(invalid_start('pendingStart=false;', pid=456))
+unmatched = invalid_start('pendingStart=false;', process='another.app')
+assert not select(unmatched)
+other = invalid_start('pendingStart=false;').replace('subreason=13 (INVALID START)', 'subreason=0 (UNKNOWN)')
+assert 'invalidStartPredicates' not in select(other)[0]
+# Missing metadata must not consume the next record's description.
+without_metadata = '\n'.join(invalid_start('pendingStart=false;').splitlines()[:-1]) + '\n'
+result = select(without_metadata + invalid_start('Package is frozen;', pid=999))
+assert len(result) == 1 and 'invalidStartPredicates' not in result[0]
+print('PASS invalid-start fields stay bound to the exact record')
